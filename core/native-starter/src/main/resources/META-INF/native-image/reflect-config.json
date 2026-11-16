@@ -1,0 +1,14 @@
+[
+  {
+    "name": "org.apache.logging.log4j.core.config.arbiters.SystemPropertyArbiter$Builder",
+    "fields": [
+      { "name": "ATTR_PROPERTY_NAME" },
+      { "name": "ATTR_PROPERTY_VALUE" },
+      { "name": "propertyName" },
+      { "name": "propertyValue" }
+    ],
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  }
+]
