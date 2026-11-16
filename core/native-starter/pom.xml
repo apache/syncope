@@ -30,7 +30,7 @@ under the License.
   <name>Apache Syncope Core Spring Boot Native</name>
   <description>Apache Syncope Core Spring Boot Native</description>
   <groupId>org.apache.syncope.core</groupId>
-  <artifactId>syncope-core-metrics-native</artifactId>
+  <artifactId>syncope-core-native-starter</artifactId>
   <packaging>jar</packaging>
   
   <properties>
@@ -60,9 +60,15 @@ under the License.
     </dependency>
 
     <dependency>
+      <groupId>org.apache.syncope.core.cache</groupId>
+      <artifactId>syncope-core-cache-ehcache</artifactId>      
+      <version>${project.version}</version>
+    </dependency>
+
+    <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
-    </dependency>    
+    </dependency>
   </dependencies>
 
   <build>
@@ -70,6 +76,11 @@ under the License.
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
+        <configuration>
+          <profiles>
+            <profile>native</profile>
+          </profiles>
+        </configuration>
         <executions>
           <execution>
             <id>process-aot</id>

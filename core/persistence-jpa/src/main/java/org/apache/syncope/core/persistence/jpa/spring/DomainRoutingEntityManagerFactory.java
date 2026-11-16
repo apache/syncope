@@ -89,8 +89,7 @@ public class DomainRoutingEntityManagerFactory implements EntityManagerFactory, 
 
         emf.getJpaPropertyMap().putAll(vendorAdapter.getJpaPropertyMap());
 
-        Optional.ofNullable(dbSchema).
-                ifPresent(s -> emf.getJpaPropertyMap().put("hibernate.default_schema", s));
+        Optional.ofNullable(dbSchema).ifPresent(s -> emf.getJpaPropertyMap().put("hibernate.default_schema", s));
 
         emf.getJpaPropertyMap().put("hibernate.cache.region_prefix", domain);
     }

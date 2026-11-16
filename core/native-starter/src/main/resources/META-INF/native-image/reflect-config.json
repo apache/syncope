@@ -10,5 +10,288 @@
     "methods": [
       { "name": "<init>", "parameterTypes": [] }
     ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.hibernate.DomainJCacheRegionFactory",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.hibernate.SyncopePostgreSQLDialect",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.entity.AbstractAny"
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.entity.AbstractAnyTemplate"
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.entity.AbstractExec"
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.entity.AbstractGeneratedKeyEntity"
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.entity.AbstractProvidedKeyEntity"
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.entity.AbstractTypeExtension"
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.entity.am.AbstractClientApp"
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.entity.policy.AbstractCorrelationRuleEntity"
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.entity.policy.AbstractProvisioningPolicy"
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.entity.task.AbstractInboundTask"
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.entity.task.AbstractProvisioningTask"
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.entity.task.AbstractSchedTask"
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.entity.task.AbstractTask"
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.entity.task.AbstractTaskExec"
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.AccessPolicyConfConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.AttrListConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.AttrReleasePolicyConfConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.AttrRepoConfConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.AuthModuleConfConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.AuthPolicyConfConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.ConnConfPropertyListConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.ConnectorCapabilitySetConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.ConnPoolConfConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.GoogleMfaAuthAccountListConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.GoogleMfaAuthTokenListConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.ImpersonationAccountListConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.ItemListConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.Locale2StringMapConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.MfaTrustedDeviceListConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.OIDCGrantTypeSetConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.OIDCResponseTypeSetConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.OrgUnitConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.PasswordManagementConfConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.PlainAttrListConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.ProvisionListConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.String2SetOfStringMapConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.String2StringMapConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.StringListConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.StringSetConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.TicketExpirationPolicyConfConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.UsernameAttributeProviderConfConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.WAConsentDecisionListConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.WebAuthnDeviceCredentialListConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.converters.XmlSecAlgorithmListConverter",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "org.hibernate.persister.entity.JoinedSubclassEntityPersister",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [
+          "org.hibernate.mapping.PersistentClass",
+          "org.hibernate.cache.spi.access.EntityDataAccess",
+          "org.hibernate.cache.spi.access.NaturalIdDataAccess",
+          "org.hibernate.metamodel.spi.RuntimeModelCreationContext"
+      ]}
+    ]
+  },
+  {
+    "name": "org.hibernate.persister.entity.SingleTableEntityPersister",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [
+          "org.hibernate.mapping.PersistentClass",
+          "org.hibernate.cache.spi.access.EntityDataAccess",
+          "org.hibernate.cache.spi.access.NaturalIdDataAccess",
+          "org.hibernate.metamodel.spi.RuntimeModelCreationContext"
+      ]}
+    ]
+  },
+  {
+    "name": "org.hibernate.persister.entity.UnionSubclassEntityPersister",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [
+          "org.hibernate.mapping.PersistentClass",
+          "org.hibernate.cache.spi.access.EntityDataAccess",
+          "org.hibernate.cache.spi.access.NaturalIdDataAccess",
+          "org.hibernate.metamodel.spi.RuntimeModelCreationContext"
+      ]}
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.spring.SyncopeJPARepository",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [
+          "org.springframework.data.jpa.repository.support.JpaEntityInformation",
+          "jakarta.persistence.EntityManager"
+      ]},
+      { "name": "<init>", "parameterTypes": [
+          "java.lang.Class",
+          "jakarta.persistence.EntityManager"
+      ]}
+    ]
+  },
+  {
+    "name": "org.apache.syncope.core.persistence.jpa.entity.keymaster.JPANetworkService"
   }
 ]

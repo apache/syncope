@@ -1,6 +1,25 @@
 {
   "reflection": [
     {
+      "type": {
+        "proxy": [
+          "jakarta.persistence.EntityManager",
+          "org.springframework.orm.jpa.EntityManagerProxy"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "org.apache.syncope.core.persistence.jpa.dao.repo.NetworkServiceRepo",
+          "org.springframework.data.repository.Repository",
+          "org.springframework.transaction.interceptor.TransactionalProxy",
+          "org.springframework.aop.framework.Advised",
+          "org.springframework.core.DecoratingProxy"
+        ]
+      }
+    },
+    {
       "type": "boolean[]"
     },
     {

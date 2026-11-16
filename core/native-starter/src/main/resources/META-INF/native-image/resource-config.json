@@ -2,6 +2,18 @@
   "resources": [
     {
       "pattern": "org/apache/cxf/.*"
+    },
+    {
+      "pattern": "org/hibernate/.*"
+    },
+    {
+      "pattern": "META-INF/spring-orm\\.xml"
+    },
+    {
+      "pattern": "META-INF/views\\.xml"
+    },
+    {
+      "pattern": "META-INF/indexes\\.xml"
     }
   ]
 }
