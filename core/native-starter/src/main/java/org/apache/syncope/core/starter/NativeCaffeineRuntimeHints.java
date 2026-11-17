@@ -31,8 +31,9 @@ import org.springframework.aot.hint.RuntimeHintsRegistrar;
  * classes to be instantiated for several settings (store-by-value copier, executor, scheduler, listeners, ...), which
  * are then loaded reflectively. The defaults are applied to every cache, so the classes referenced by the default
  * configuration have to be registered for reflection even when the corresponding feature is disabled.
+ * </p>
  */
-public class NativeCacheRuntimeHints implements RuntimeHintsRegistrar {
+public class NativeCaffeineRuntimeHints implements RuntimeHintsRegistrar {
 
     /**
      * Classes instantiated reflectively from Caffeine's default JCache configuration.

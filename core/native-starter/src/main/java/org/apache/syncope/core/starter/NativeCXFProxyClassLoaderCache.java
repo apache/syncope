@@ -28,12 +28,14 @@ import org.apache.cxf.common.util.ProxyClassLoaderCache;
  * {@link org.apache.cxf.common.util.ProxyClassLoader} unless all the interfaces to proxy are part of the CXF or JDK
  * packages: this happens, for example, with the {@code @Context} fields whose type is not a standard JAX-RS context
  * (such as Syncope's {@code SearchContext}).
+ * </p>
  *
  * <p>
  * In a native image, proxies can only be created by a known class loader, so passing a custom one makes
  * {@code Proxy.newProxyInstance} fail with {@code Interface(s) not visible to the provided class loader}. The proxy
  * metadata for the interfaces involved is registered by {@link NativeRestRuntimeHints}, so it is enough to let CXF
  * use the application class loader.
+ * </p>
  */
 public class NativeCXFProxyClassLoaderCache extends ProxyClassLoaderCache {
 

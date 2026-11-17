@@ -18,6 +18,7 @@
  */
 package org.apache.syncope.core.starter;
 
+import org.identityconnectors.common.logging.slf4j.SLF4JLog;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -39,7 +40,7 @@ public class NativeConnIdContext {
      * Logging SPI implementation used by ConnId, see {@code META-INF/services/org.identityconnectors.common.logging}
      * in the {@code net.tirasa.connid:slf4j-logging} artifact.
      */
-    private static final String LOG_SPI = "org.identityconnectors.common.logging.slf4j.SLF4JLog";
+    private static final String LOG_SPI = SLF4JLog.class.getName();
 
     /**
      * Selects ConnId's logging SPI explicitly.
@@ -52,6 +53,9 @@ public class NativeConnIdContext {
      * without an actual ConnId location configured. Pinning the property skips the failing lookup and yields the same
      * SPI implementation that would be selected on the JVM (from the service resource), which routes ConnId logging
      * through SLF4J.
+     * </p>
+     *
+     * @return BeanFactoryPostProcessor
      */
     @Bean
     public static BeanFactoryPostProcessor connIdLogSpiInitializer() {

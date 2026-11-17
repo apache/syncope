@@ -36,6 +36,7 @@ import org.springframework.util.ClassUtils;
  * and no field metadata ({@code getDeclaredFields()} returns nothing, so {@code @Autowired} field injection is silently
  * skipped). Superclasses are registered as well because the constructors and the {@code @Autowired} fields are declared
  * there (e.g. {@code Job#jobStatusDAO}, {@code TaskJob#domainHolder}).
+ * </p>
  */
 public class NativeJobRuntimeHints implements RuntimeHintsRegistrar {
 

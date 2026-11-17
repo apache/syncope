@@ -36,10 +36,12 @@ import org.springframework.core.type.filter.AssignableTypeFilter;
  * {@code BeanFactory#createBean(Class)} - which needs the no-arg constructor to be available via reflection. The
  * listener itself is loaded, instantiated and invoked reflectively by Hibernate as an entity listener, so it is
  * registered as well.
+ * </p>
  *
  * <p>
  * Spring AOT does not know about these classes: they are plain implementation classes, not Spring beans, so they are
  * discovered here by scanning the base package where the validators live.
+ * </p>
  */
 public class NativeValidationRuntimeHints implements RuntimeHintsRegistrar {
 

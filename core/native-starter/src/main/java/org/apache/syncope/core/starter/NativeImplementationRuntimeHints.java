@@ -42,10 +42,11 @@ import org.springframework.util.ClassUtils;
  * image, those classes are not reachable unless explicitly registered, making the lookup fail with
  * {@code ClassNotFoundException} while loading the default content and the instantiation fail with
  * {@code MissingReflectionRegistrationError}.
- *
+ * </p>
  * <p>
  * The very same classpath scan performed at runtime is run here, at image build time, to register the constructors of
  * every discovered implementation.
+ * </p>
  */
 public class NativeImplementationRuntimeHints implements RuntimeHintsRegistrar {
 

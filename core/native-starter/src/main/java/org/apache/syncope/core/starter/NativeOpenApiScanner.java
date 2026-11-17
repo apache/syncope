@@ -35,6 +35,7 @@ import org.slf4j.LoggerFactory;
  * explicitly) and ClassGraph relies on classpath scanning and JDK-internal reflection that are not available in a
  * native image. This scanner simply returns the resource classes already configured on the
  * {@link OpenAPIConfiguration} (see {@link NativeCXFContext}).
+ * </p>
  */
 public class NativeOpenApiScanner implements JaxrsOpenApiScanner {
 

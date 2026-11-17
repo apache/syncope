@@ -34,6 +34,7 @@ import org.springframework.core.type.classreading.SimpleMetadataReaderFactory;
  * Nested classes are skipped by default: they are never instantiated on their own by the frameworks needing the hints
  * (Jackson, ConnId), and registering them would only bloat the image. Package descriptors are always skipped, as they
  * are not classes and Spring's AOT cannot turn their names into hints.
+ * </p>
  */
 final class NativeClassNames {
 

@@ -27577,9 +27577,6 @@
       "type": "org.springframework.data.repository.ListPagingAndSortingRepository"
     },
     {
-      "type": "org.springframework.data.repository.NoRepositoryBean"
-    },
-    {
       "type": "org.springframework.data.repository.PagingAndSortingRepository"
     },
     {

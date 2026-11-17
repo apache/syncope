@@ -19,67 +19,25 @@
 package org.apache.syncope.core.starter;
 
 import jakarta.persistence.EntityManager;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 import org.apache.syncope.core.persistence.jpa.spring.SyncopeJPARepository;
 import org.springframework.aop.SpringProxy;
 import org.springframework.aop.framework.Advised;
 import org.springframework.core.DecoratingProxy;
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
-import org.springframework.data.repository.NoRepositoryBean;
 import org.springframework.data.repository.core.RepositoryMetadata;
 import org.springframework.data.repository.core.support.RepositoryComposition.RepositoryFragments;
 import org.springframework.data.repository.core.support.RepositoryFragment;
-import org.springframework.data.repository.query.QueryMethod;
 import org.springframework.util.ClassUtils;
 
 /**
  * JPA repository factory used by the native image.
- *
- * <p>
- * In addition to skipping query derivation for methods declared on
- * {@link NoRepositoryBean @NoRepositoryBean}-annotated interfaces, this factory builds custom fragments from the
- * interfaces implemented by the custom implementation, rather than letting Spring Data use the implementation class as
- * signature contributor (see {@link #getRepository(Class, Object)}).
  */
 public class NativeJpaRepositoryFactory extends JpaRepositoryFactory {
 
-    private static Method getMethod(final QueryMethod qm) {
-        try {
-            Method getMethod = QueryMethod.class.getDeclaredMethod("getMethod");
-            getMethod.setAccessible(true);
-            return (Method) getMethod.invoke(qm);
-        } catch (Exception e) {
-            throw new IllegalStateException("Cannot access QueryMethod.getMethod()", e);
-        }
-    }
-
-    private static boolean isDeclaredOnNoRepositoryBeanInterface(final Class<?> clazz) {
-        if (clazz == null || clazz == Object.class) {
-            return false;
-        }
-        if (clazz.isAnnotationPresent(NoRepositoryBean.class)) {
-            return true;
-        }
-        for (Class<?> parent : clazz.getInterfaces()) {
-            if (isDeclaredOnNoRepositoryBeanInterface(parent)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     public NativeJpaRepositoryFactory(final EntityManager entityManager) {
         super(entityManager);
-    }
-
-    @Override
-    protected List<QueryMethod> getQueryMethods() {
-        return super.getQueryMethods().stream().
-                filter(qm -> !isDeclaredOnNoRepositoryBeanInterface(getMethod(qm).getDeclaringClass())).
-                collect(Collectors.toList());
     }
 
     @Override
@@ -98,6 +56,10 @@ public class NativeJpaRepositoryFactory extends JpaRepositoryFactory {
      * <p>
      * The fragments are therefore built from the interfaces implemented by the given custom implementation, so that
      * Spring Data can resolve custom methods via their (registered) interface declarations.
+     * </p>
+     *
+     * @param <T> the implemented repository interface.
+     * @return the implemented repository interface.
      */
     @Override
     public <T> T getRepository(final Class<T> repositoryInterface, final Object customImplementation) {
@@ -112,7 +74,7 @@ public class NativeJpaRepositoryFactory extends JpaRepositoryFactory {
         return getRepository(repositoryInterface, RepositoryFragments.from(fragments));
     }
 
-    private static <T> RepositoryFragment<T> fragment(final Class<T> iface, final Object implementation) {
-        return RepositoryFragment.implemented(iface, iface.cast(implementation));
+    private static <T> RepositoryFragment<T> fragment(final Class<T> iface, final Object customImplementation) {
+        return RepositoryFragment.implemented(iface, iface.cast(customImplementation));
     }
 }

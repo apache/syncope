@@ -49,6 +49,8 @@ public class NativeJaxbContext {
      * image requires the service to be registered at build time; pinning the property makes {@code ContextFinder} load
      * the very same implementation that would be selected on the JVM, by class name, and fail early and clearly if it
      * is not available.
+     * </p>
+     * @return BeanFactoryPostProcessor
      */
     @Bean
     public static BeanFactoryPostProcessor jaxbContextFactoryInitializer() {

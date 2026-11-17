@@ -31,6 +31,7 @@ import org.springframework.aot.hint.RuntimeHintsRegistrar;
  * {@code SyncopeUser}, {@code SyncopeGroup} and {@code AnyObject} as {@code jsonb} and registers the
  * {@code EntityValidationListener}; without it Hibernate maps {@code plainAttrs} as {@code varchar(255)}, the JSON
  * queries over those columns - and the GIN indexes over them - fail, and Bean Validation is not applied to entities.
+ * </p>
  *
  * <p>
  * Hibernate parses that file through {@code org.hibernate.boot.jaxb.internal.MappingBinder}, which builds a
@@ -39,10 +40,12 @@ import org.springframework.aot.hint.RuntimeHintsRegistrar;
  * classes and on the JAXB annotations, none of which is reachable in a native image unless registered. Hibernate's own
  * reachability metadata only covers the {@code persistence.xml} classes
  * ({@code org.hibernate.boot.jaxb.configuration}), not the mapping ones.
+ * </p>
  *
  * <p>
  * The JAXB context factory is registered as well: {@link NativeJaxbContext} selects it through the
  * {@code jakarta.xml.bind.context.factory} system property, so that it is not looked up through {@code ServiceLoader}.
+ * </p>
  */
 public class NativeJaxbRuntimeHints implements RuntimeHintsRegistrar {
 

@@ -19,17 +19,22 @@
 package org.apache.syncope.core.starter;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceConfiguration;
+import jakarta.persistence.ValidationMode;
+import java.util.HashMap;
+import java.util.Map;
 import javax.cache.CacheManager;
-import org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO;
+import javax.sql.DataSource;
+import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.core.persistence.jpa.PersistenceProperties;
+import org.apache.syncope.core.persistence.jpa.hibernate.DomainJCacheRegionFactory;
 import org.apache.syncope.core.persistence.jpa.spring.CommonEntityManagerFactoryConf;
-import org.apache.syncope.core.persistence.jpa.spring.DomainRoutingEntityManagerFactory;
-import org.apache.syncope.core.provisioning.api.ConnectorManager;
+import org.hibernate.cache.jcache.ConfigSettings;
+import org.hibernate.cfg.AvailableSettings;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.ImportRuntimeHints;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.springframework.jndi.JndiObjectFactoryBean;
 
@@ -37,30 +42,46 @@ import org.springframework.jndi.JndiObjectFactoryBean;
 @ImportRuntimeHints({
     NativeRepositoryRuntimeHints.class,
     NativeAopRuntimeHints.class,
-    NativeRestRuntimeHints.class,
+    NativeRESTRuntimeHints.class,
     NativeImplementationRuntimeHints.class,
     NativeJobRuntimeHints.class,
     NativeSpelRuntimeHints.class,
     NativeJacksonRuntimeHints.class,
     NativeSwaggerRuntimeHints.class,
-    NativeCacheRuntimeHints.class,
+    NativeCaffeineRuntimeHints.class,
     NativeValidationRuntimeHints.class })
 public class NativePersistenceContext {
 
     @Bean
-    public DomainRoutingEntityManagerFactory entityManagerFactory(
+    public CommonEntityManagerFactoryConf commonEMFConf(
             final PersistenceProperties props,
             @Qualifier("MasterDataSource")
             final JndiObjectFactoryBean masterDataSource,
-            final CommonEntityManagerFactoryConf commonEMFConf,
-            final @Lazy ConnectorManager connectorManager,
-            final @Lazy ExternalResourceDAO resourceDAO,
             final CacheManager cacheManager) {
 
-        NativeDomainRoutingEntityManagerFactory emf = new NativeDomainRoutingEntityManagerFactory(
-                commonEMFConf, connectorManager, resourceDAO);
-        emf.master(props, masterDataSource, cacheManager);
-        return emf;
+        CommonEntityManagerFactoryConf commonEMFConf = new CommonEntityManagerFactoryConf();
+        commonEMFConf.setValidationMode(ValidationMode.NONE);
+        commonEMFConf.setPersistenceUnitPostProcessors(new NativePersistenceUnitPostProcessor());
+        Map<String, Object> jpaPropertyMap = new HashMap<>();
+
+        jpaPropertyMap.put(PersistenceConfiguration.SCHEMAGEN_DATABASE_ACTION, "update");
+
+        // JSR-107 store-by-value copiers rely on Java serialization, which in a native image requires
+        // registering for serialization the whole JPA entity graph (and all the JDK types it references).
+        // The second-level and query caches are therefore disabled in native mode; they can be enabled again
+        // once a serialization-free copier (or the full serialization metadata) is available.
+        jpaPropertyMap.put(AvailableSettings.USE_SECOND_LEVEL_CACHE, "false");
+        jpaPropertyMap.put(AvailableSettings.USE_QUERY_CACHE, "false");
+        jpaPropertyMap.put(AvailableSettings.CACHE_REGION_FACTORY, DomainJCacheRegionFactory.class.getName());
+        jpaPropertyMap.put(ConfigSettings.CACHE_MANAGER, cacheManager);
+
+        jpaPropertyMap.putAll(props.getAdditionalJPAProperties());
+
+        commonEMFConf.setJpaPropertyMap(jpaPropertyMap);
+
+        commonEMFConf.getDomains().put(SyncopeConstants.MASTER_DOMAIN, (DataSource) masterDataSource.getObject());
+
+        return commonEMFConf;
     }
 
     @Bean

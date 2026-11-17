@@ -31,11 +31,12 @@ import org.springframework.aot.hint.RuntimeHintsRegistrar;
  * arguments, ...): in a native image they have no fields, methods or constructors available via reflection, so Jackson
  * cannot introspect their properties (payloads are serialized as empty objects and received payloads cannot be
  * populated) and cannot instantiate them.
- *
+ * </p>
  * <p>
  * The classes are registered with constructors, fields and public methods, which is what Jackson needs to build its
  * {@code BeanDeserializer}/{@code BeanSerializer} for each of them; the {@code @JsonTypeInfo} hierarchies used by
  * {@code SyncopeJsonMapper} are covered as well, as all classes of the scanned packages are registered.
+ * </p>
  */
 public class NativeJacksonRuntimeHints implements RuntimeHintsRegistrar {
 

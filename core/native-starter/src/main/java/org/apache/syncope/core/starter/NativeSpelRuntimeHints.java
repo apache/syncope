@@ -32,8 +32,8 @@ import org.springframework.web.context.support.StandardServletEnvironment;
  * Syncope guards several services with expressions such as
  * {@code @PreAuthorize("@environment.getProperty('keymaster.username') == authentication.name")}: SpEL evaluates the
  * {@code @environment} bean method reference through {@code ReflectiveMethodExecutor}, which needs the target methods
- * to
- * be registered for reflection in a native image.
+ * to be registered for reflection in a native image.
+ * </p>
  */
 public class NativeSpelRuntimeHints implements RuntimeHintsRegistrar {
 

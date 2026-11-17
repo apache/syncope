@@ -46,8 +46,9 @@ import org.springframework.util.ClassUtils;
  * reflection: {@code getMethods()} returns no methods at all for unregistered classes and annotations are only
  * retained for registered elements (and annotation types). When that happens CXF finds no resource method, discards
  * every {@code ClassResourceInfo} and fails with {@code No resource classes found}.
+ * </p>
  */
-public class NativeRestRuntimeHints implements RuntimeHintsRegistrar {
+public class NativeRESTRuntimeHints implements RuntimeHintsRegistrar {
 
     /**
      * Packages holding the JAX-RS service implementations, providers and filters.
@@ -145,11 +146,11 @@ public class NativeRestRuntimeHints implements RuntimeHintsRegistrar {
 
     @Override
     public void registerHints(final RuntimeHints hints, final ClassLoader classLoader) {
-        SERVICE_IMPLEMENTATIONS_PACKAGES.forEach(packageName ->
-                registerServiceImplementationHints(hints, packageName, classLoader));
+        SERVICE_IMPLEMENTATIONS_PACKAGES.forEach(packageName
+                -> registerServiceImplementationHints(hints, packageName, classLoader));
 
-        SERVICE_INTERFACES_PACKAGES.forEach(packageName ->
-                registerTypes(hints, packageName, classLoader));
+        SERVICE_INTERFACES_PACKAGES.forEach(packageName
+                -> registerTypes(hints, packageName, classLoader));
 
         JAXRS_ANNOTATIONS.forEach(annotation -> hints.reflection().
                 registerTypeIfPresent(classLoader, annotation, MemberCategory.INVOKE_PUBLIC_METHODS));

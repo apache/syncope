@@ -54,6 +54,7 @@ import org.springframework.util.ClassUtils;
  * During image execution, that causes Spring Data to attempt query derivation for methods which are actually
  * implemented by custom fragments, ending up in {@code PropertyReferenceException}s such as
  * {@code No property 'findAll' found for type 'JPARemediation'}.
+ * </p>
  */
 public class NativeRepositoryRuntimeHints implements RuntimeHintsRegistrar {
 

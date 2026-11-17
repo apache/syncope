@@ -25,9 +25,11 @@ import org.springframework.orm.jpa.persistenceunit.PersistenceUnitPostProcessor;
 /**
  * Native-image-specific persistence unit post processor.
  *
+ * <p>
  * Classpath scanning ({@code packagesToScan}) cannot resolve {@code *.class} resources in a native
  * image, so Hibernate would not see any managed entity class. The JPA entity classes are therefore
  * registered explicitly here.
+ * </p>
  */
 public class NativePersistenceUnitPostProcessor implements PersistenceUnitPostProcessor {
 

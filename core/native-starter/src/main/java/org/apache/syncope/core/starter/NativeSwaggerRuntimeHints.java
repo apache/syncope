@@ -39,6 +39,7 @@ import org.springframework.core.type.classreading.SimpleMetadataReaderFactory;
  * {@code io.swagger.v3.core.util.Json} (Jackson), which requires constructors, fields and accessors of those classes to
  * be available reflectively. The {@code io.swagger.v3.oas.annotations} package is included as well, as the OpenAPI
  * feature looks those annotations up on the JAX-RS resource classes.
+ * </p>
  */
 public class NativeSwaggerRuntimeHints implements RuntimeHintsRegistrar {
 

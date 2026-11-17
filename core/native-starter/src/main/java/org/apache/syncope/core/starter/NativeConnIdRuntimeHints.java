@@ -30,6 +30,7 @@ import org.springframework.aot.hint.TypeReference;
  * ConnId's {@code Log} looks its SPI implementation up by class name and instantiates it reflectively (see
  * {@link NativeConnIdContext}); both the SLF4J-based implementation and the {@code StdOutLogger} fallback are
  * registered, so switching between them does not require a rebuild of the native image.
+ * </p>
  */
 public class NativeConnIdRuntimeHints implements RuntimeHintsRegistrar {
 
@@ -41,8 +42,7 @@ public class NativeConnIdRuntimeHints implements RuntimeHintsRegistrar {
     /**
      * The {@code *ApiOp} implementations are instantiated reflectively, by constructor, when a facade is created.
      */
-    private static final String OPERATIONS_IMPLEMENTATIONS_PACKAGE =
-            "org.identityconnectors.framework.impl.api.local.operations";
+    private static final String OPERATIONS_IMPL_PACKAGE = "org.identityconnectors.framework.impl.api.local.operations";
 
     @Override
     public void registerHints(final RuntimeHints hints, final ClassLoader classLoader) {
@@ -76,9 +76,9 @@ public class NativeConnIdRuntimeHints implements RuntimeHintsRegistrar {
         NativeClassNames.of(OPERATIONS_PACKAGE, classLoader).
                 forEach(className -> hints.proxies().registerJdkProxy(TypeReference.of(className)));
 
-        NativeClassNames.of(OPERATIONS_IMPLEMENTATIONS_PACKAGE, classLoader).
+        NativeClassNames.of(OPERATIONS_IMPL_PACKAGE, classLoader).
                 forEach(className -> hints.reflection().registerTypeIfPresent(
-                classLoader, className, MemberCategory.INVOKE_DECLARED_CONSTRUCTORS));
+                        classLoader, className, MemberCategory.INVOKE_DECLARED_CONSTRUCTORS));
 
         hints.resources().registerPattern("META-INF/services/org.identityconnectors.common.logging");
 

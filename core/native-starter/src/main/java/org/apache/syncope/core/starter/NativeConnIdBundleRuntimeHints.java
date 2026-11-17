@@ -46,6 +46,7 @@ import org.springframework.aot.hint.TypeReference;
  * classes are therefore collected from the bundle jars themselves - which the image build classpath contains, see the
  * antrun execution in pom.xml - and registered by name. Native Image matches the reflection metadata of the classes
  * defined by custom class loaders by name, so registering it here is enough.
+ * </p>
  */
 public class NativeConnIdBundleRuntimeHints implements RuntimeHintsRegistrar {
 
@@ -67,9 +68,9 @@ public class NativeConnIdBundleRuntimeHints implements RuntimeHintsRegistrar {
         bundleLocations(classLoader).stream().
                 flatMap(location -> configurationClasses(location).stream()).
                 forEach(className -> hints.reflection().registerType(
-                TypeReference.of(className),
-                MemberCategory.INVOKE_DECLARED_CONSTRUCTORS,
-                MemberCategory.INVOKE_PUBLIC_METHODS));
+                        TypeReference.of(className),
+                        MemberCategory.INVOKE_DECLARED_CONSTRUCTORS,
+                        MemberCategory.INVOKE_PUBLIC_METHODS));
     }
 
     private static List<Path> bundleLocations(final ClassLoader classLoader) {

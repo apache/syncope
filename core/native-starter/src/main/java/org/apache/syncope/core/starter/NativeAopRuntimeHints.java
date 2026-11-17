@@ -47,27 +47,23 @@ import org.springframework.util.ClassUtils;
  * processing only sees the declared bean type (the interface), so it does not register the JDK proxies that will be
  * created at runtime for such beans. In a native image this makes bean creation fail with
  * {@code Cannot reflectively access the proxy class inheriting [...]}.
- *
+ * </p>
  * <p>
  * The annotations are therefore looked up on the implementation classes (and on their subclasses, as abstract base
  * classes carry them), and the JDK proxy hints are registered accordingly, mirroring what
  * {@code AbstractAutoProxyCreator} does: all interfaces of the target class, plus {@link SpringProxy}, {@link Advised}
  * and {@link DecoratingProxy}.
+ * </p>
  */
 public class NativeAopRuntimeHints implements RuntimeHintsRegistrar {
 
     private static final String PACKAGES = "org.apache.syncope.core";
 
-    private static final String TRANSACTIONAL = "org.springframework.transaction.annotation.Transactional";
-
-    private static final String JAKARTA_TRANSACTIONAL = "jakarta.transaction.Transactional";
-
-    private static final String ASYNC = "org.springframework.scheduling.annotation.Async";
-
-    private static final String VALIDATED = "org.springframework.validation.annotation.Validated";
-
-    private static final Set<String> PROXY_TRIGGERING_ANNOTATIONS =
-            Set.of(TRANSACTIONAL, JAKARTA_TRANSACTIONAL, ASYNC, VALIDATED);
+    private static final Set<String> PROXY_TRIGGERING_ANNOTATIONS = Set.of(
+            org.springframework.transaction.annotation.Transactional.class.getName(),
+            jakarta.transaction.Transactional.class.getName(),
+            org.springframework.scheduling.annotation.Async.class.getName(),
+            org.springframework.validation.annotation.Validated.class.getName());
 
     private static final List<Class<?>> SPRING_PROXY_INTERFACES =
             List.of(SpringProxy.class, Advised.class, DecoratingProxy.class);
@@ -113,8 +109,8 @@ public class NativeAopRuntimeHints implements RuntimeHintsRegistrar {
     }
 
     private static boolean isProxyTriggering(final AnnotationMetadata metadata) {
-        return PROXY_TRIGGERING_ANNOTATIONS.stream().anyMatch(annotation ->
-                metadata.hasAnnotation(annotation) || !metadata.getAnnotatedMethods(annotation).isEmpty());
+        return PROXY_TRIGGERING_ANNOTATIONS.stream().
+                anyMatch(ann -> metadata.hasAnnotation(ann) || !metadata.getAnnotatedMethods(ann).isEmpty());
     }
 
     private static void registerProxyHints(final RuntimeHints hints, final Class<?> type) {
