@@ -18,16 +18,10 @@
  */
 package org.apache.syncope.core.starter;
 
-import java.io.IOException;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
-import org.springframework.core.type.classreading.SimpleMetadataReaderFactory;
 
 /**
  * Registers the reflection hints needed by Jackson to (de)serialize the beans exchanged over REST.
@@ -47,16 +41,22 @@ public class NativeJacksonRuntimeHints implements RuntimeHintsRegistrar {
 
     /**
      * Packages holding the beans shared with clients and the REST API beans.
+     *
+     * <p>
+     * {@code persistence.api} is included as well: the JPA attribute converters (see
+     * {@code org.apache.syncope.core.persistence.jpa.converters}) store entity beans (e.g. {@code PlainAttr}) as JSON,
+     * so Jackson needs to introspect them too.
      */
     private static final List<String> PACKAGES = List.of(
             "org.apache.syncope.common.lib",
             "org.apache.syncope.common.rest.api",
-            "org.apache.syncope.common.keymaster");
+            "org.apache.syncope.common.keymaster",
+            "org.apache.syncope.core.persistence.api.entity");
 
     @Override
     public void registerHints(final RuntimeHints hints, final ClassLoader classLoader) {
         for (String packageName : PACKAGES) {
-            for (String className : classNames(packageName, classLoader)) {
+            for (String className : NativeClassNames.of(packageName, classLoader)) {
                 hints.reflection().registerTypeIfPresent(
                         classLoader,
                         className,
@@ -65,26 +65,5 @@ public class NativeJacksonRuntimeHints implements RuntimeHintsRegistrar {
                         MemberCategory.INVOKE_PUBLIC_METHODS);
             }
         }
-    }
-
-    private static Set<String> classNames(final String packageName, final ClassLoader classLoader) {
-        Set<String> classNames = new LinkedHashSet<>();
-
-        PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver(classLoader);
-        SimpleMetadataReaderFactory metadataReaderFactory = new SimpleMetadataReaderFactory(classLoader);
-        try {
-            for (Resource resource : resolver.
-                    getResources("classpath*:" + packageName.replace('.', '/') + "/**/*.class")) {
-
-                String className = metadataReaderFactory.getMetadataReader(resource).getClassMetadata().getClassName();
-                if (className.indexOf('$') == -1) {
-                    classNames.add(className);
-                }
-            }
-        } catch (IOException e) {
-            throw new IllegalStateException("Could not scan " + packageName, e);
-        }
-
-        return classNames;
     }
 }

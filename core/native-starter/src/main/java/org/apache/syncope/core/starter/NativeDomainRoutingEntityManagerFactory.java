@@ -35,20 +35,15 @@ import org.springframework.jndi.JndiObjectFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 
 /**
- * Extension of {@link DomainRoutingEntityManagerFactory} that does <b>not</b> register the
- * {@code META-INF/spring-orm.xml} mapping resource.
+ * Extension of {@link DomainRoutingEntityManagerFactory} for the native image.
  *
  * <p>
- * That file is parsed through glassfish Jakarta XML Binding, which requires reflection on the
- * {@code org.hibernate.boot.jaxb.**} mapping classes - not supported in a native image.
- * Skipping it avoids JAXB altogether: entities are mapped through annotations only
- * ({@code plainAttrs} is already {@link jakarta.persistence.Convert}ted) and is stored as text
- * instead of native JSONB.
+ * Classpath scanning ({@code packagesToScan}) cannot resolve {@code *.class} resources in a native image, so the JPA
+ * entity classes are registered explicitly through a {@link NativePersistenceUnitPostProcessor}.
  *
  * <p>
- * Classpath scanning ({@code packagesToScan}) cannot resolve {@code *.class} resources in a native
- * image either, so the JPA entity classes are registered explicitly through a
- * {@link NativePersistenceUnitPostProcessor}.
+ * The {@code META-INF/spring-orm.xml} mapping resource is registered as in the JVM deployment: it is parsed with
+ * Jakarta XML Binding, whose hints are registered by {@link NativeJaxbRuntimeHints}.
  */
 public class NativeDomainRoutingEntityManagerFactory extends DomainRoutingEntityManagerFactory {
 
@@ -75,7 +70,7 @@ public class NativeDomainRoutingEntityManagerFactory extends DomainRoutingEntity
 
         DomainEntityManagerFactoryBean emf = new DomainEntityManagerFactoryBean(cacheManager);
         emf.setPersistenceUnitName(SyncopeConstants.MASTER_DOMAIN);
-        // NOTE: intentionally not calling setMappingResources(...) to avoid JAXB parsing of spring-orm.xml
+        emf.setMappingResources(props.getDomain().getFirst().getOrm());
         emf.setDataSource(Objects.requireNonNull((DataSource) dataSource.getObject()));
         emf.setJpaVendorAdapter(vendorAdapter);
         emf.setCommonEntityManagerFactoryConf(commonEMFConf);
@@ -112,7 +107,7 @@ public class NativeDomainRoutingEntityManagerFactory extends DomainRoutingEntity
 
         DomainEntityManagerFactoryBean emf = new DomainEntityManagerFactoryBean(cacheManager);
         emf.setPersistenceUnitName(domain.getKey());
-        // NOTE: intentionally not calling setMappingResources(...) to avoid JAXB parsing of spring-orm.xml
+        emf.setMappingResources(domain.getOrm());
         emf.setDataSource(dataSource);
         emf.setJpaVendorAdapter(vendorAdapter);
         emf.setCommonEntityManagerFactoryConf(commonEMFConf);

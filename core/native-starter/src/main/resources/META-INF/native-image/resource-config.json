@@ -29,6 +29,12 @@
     },
     {
       "pattern": "domains/.*"
+    },
+    {
+      "pattern": "reference\\.conf"
+    },
+    {
+      "pattern": "caffeine\\.conf"
     }
   ]
 }

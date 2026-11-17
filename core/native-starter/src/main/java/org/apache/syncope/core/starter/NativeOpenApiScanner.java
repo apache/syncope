@@ -32,9 +32,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>
  * Swagger's {@code JaxrsAnnotationScanner} always instantiates ClassGraph (even when the resource classes are provided
- * explicitly) and ClassGraph relies on classpath scanning and JDK-internal reflection that are not available in a native
- * image. This scanner simply returns the resource classes already configured on the {@link OpenAPIConfiguration}
- * (see {@link NativeCxfContext}).
+ * explicitly) and ClassGraph relies on classpath scanning and JDK-internal reflection that are not available in a
+ * native image. This scanner simply returns the resource classes already configured on the
+ * {@link OpenAPIConfiguration} (see {@link NativeCXFContext}).
  */
 public class NativeOpenApiScanner implements JaxrsOpenApiScanner {
 

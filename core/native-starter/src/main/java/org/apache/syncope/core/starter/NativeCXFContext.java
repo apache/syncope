@@ -35,7 +35,7 @@ import org.springframework.util.ReflectionUtils;
 /**
  * CXF customizations needed by the native image:
  * <ul>
- * <li>replaces the CXF proxy class loader caches with {@link NativeCxfProxyClassLoaderCache}; both caches are replaced
+ * <li>replaces the CXF proxy class loader caches with {@link NativeCXFProxyClassLoaderCache}; both caches are replaced
  * because CXF uses {@code InjectionUtils} for {@code @Context} field injection and {@code ProxyHelper} for other
  * on-the-fly proxies;</li>
  * <li>configures CXF's {@code OpenApiFeature} with the explicit list of JAX-RS resource classes, as the Swagger
@@ -44,12 +44,12 @@ import org.springframework.util.ReflectionUtils;
  * </ul>
  */
 @Configuration(proxyBeanMethods = false)
-public class NativeCxfContext {
+public class NativeCXFContext {
 
     @Bean
     public static BeanFactoryPostProcessor cxfProxyClassLoaderCacheInitializer() {
         return beanFactory -> {
-            NativeCxfProxyClassLoaderCache cache = new NativeCxfProxyClassLoaderCache();
+            NativeCXFProxyClassLoaderCache cache = new NativeCXFProxyClassLoaderCache();
 
             setStaticField("org.apache.cxf.jaxrs.utils.InjectionUtils", "proxyClassLoaderCache", cache);
             setInstanceField("org.apache.cxf.common.util.ProxyHelper", "proxyClassLoaderCache", cache);
@@ -121,8 +121,7 @@ public class NativeCxfContext {
 
     private static Field findField(final String className, final String fieldName) {
         try {
-            return ClassUtils.forName(className, NativeCxfContext.class.getClassLoader()).
-                    getDeclaredField(fieldName);
+            return ClassUtils.forName(className, NativeCXFContext.class.getClassLoader()).getDeclaredField(fieldName);
         } catch (ClassNotFoundException | NoSuchFieldException e) {
             return null;
         }

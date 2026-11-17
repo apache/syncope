@@ -35,9 +35,21 @@ under the License.
   
   <properties>
     <rootpom.basedir>${basedir}/../..</rootpom.basedir>
+    <connid.bundles.dir>${basedir}/../provisioning-java/target/bundles</connid.bundles.dir>
   </properties>
 
   <dependencies>
+    <dependency>
+      <groupId>org.apache.syncope.core.idm</groupId>
+      <artifactId>syncope-core-idm-rest-cxf</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.core.am</groupId>
+      <artifactId>syncope-core-am-rest-cxf</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+
     <dependency>
       <groupId>org.apache.syncope.core</groupId>
       <artifactId>syncope-core-self-keymaster-starter</artifactId>
@@ -61,7 +73,7 @@ under the License.
 
     <dependency>
       <groupId>org.apache.syncope.core.cache</groupId>
-      <artifactId>syncope-core-cache-ehcache</artifactId>      
+      <artifactId>syncope-core-cache-caffeine</artifactId>
       <version>${project.version}</version>
     </dependency>
 
@@ -73,6 +85,148 @@ under the License.
 
   <build>
     <plugins>
+      <!--
+        The ConnId bundles are not part of the application classpath: they are loaded at runtime by ConnId's
+        BundleClassLoader, from the directory configured via provisioning.connIdLocation.
+
+        A native image cannot define, at run time, a class whose supertypes are image classes, so every bundle type
+        that the image needs to know about (because a bundle class extends or implements it) must itself be an image
+        class: the bundles and the few libraries they embed are therefore appended to the image build classpath, which
+        is only used to build the image: at runtime the bundle classes are defined by ConnId's BundleClassLoader.
+
+        Only the libraries actually needed are listed, one version each: putting every library embedded in every bundle
+        on the build classpath would mix different versions of the same libraries (CXF, Jackson, Netty, ...) and make
+        Native Image fail with VerifyError.
+      -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>connid-native-classpath</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <exportAntProperties>true</exportAntProperties>
+              <target>
+                <delete dir="${project.build.directory}/connid-classpath"/>
+
+                <!-- Azure -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.azure-${connid.azure.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/azure">
+                  <patternset>
+                    <include name="lib/microsoft-graph-*.jar"/>
+                    <include name="lib/microsoft-kiota-abstractions-*.jar"/>
+                    <include name="lib/msal4j-*.jar"/>
+                    <include name="lib/okhttp-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!-- CSV directory -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.csvdir-${connid.csvdir.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/csvdir">
+                  <patternset>
+                    <include name="lib/hsqldb-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!-- Database: commons-db is shared with the CSV directory bundle, which embeds an older version -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.db-${connid.db.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/db">
+                  <patternset>
+                    <include name="lib/commons-db-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!-- Google Apps -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.googleapps-${connid.googleapps.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/googleapps">
+                  <patternset>
+                    <include name="lib/google-api-client-*.jar"/>
+                    <include name="lib/google-api-services-admin-directory-*.jar"/>
+                    <include name="lib/google-api-services-licensing-*.jar"/>
+                    <include name="lib/google-auth-library-credentials-*.jar"/>
+                    <include name="lib/google-auth-library-oauth2-http-*.jar"/>
+                    <include name="lib/google-http-client-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!-- Kafka -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.kafka-${connid.kafka.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/kafka">
+                  <patternset>
+                    <include name="lib/kafka-clients-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!-- LDAP user password (ldaptive) -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.ldup-${connid.ldup.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/ldup">
+                  <patternset>
+                    <include name="lib/ldaptive-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!-- Okta -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.okta-${connid.okta.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/okta">
+                  <patternset>
+                    <include name="lib/okta-sdk-api-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!--
+                  Shared by the scripted connectors (REST and ScriptedSQL): net.tirasa.connid.commons.scripted classes
+                  extend ConnId framework classes, hence they must be ordinary image classes.
+                -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.rest-${connid.rest.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/scripted">
+                  <patternset>
+                    <include name="lib/commons-scripted-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!-- SCIM: the bundle is built against JAX-RS 2.x, hence it needs the javax.ws.rs classes -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.scim-${connid.scim.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/scim">
+                  <patternset>
+                    <include name="lib/jakarta.ws.rs-api-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <pathconvert property="connid.classpath" pathsep=",">
+                  <path>
+                    <fileset dir="${connid.bundles.dir}" includes="*.jar"/>
+                    <fileset dir="${project.build.directory}/connid-classpath" includes="*/lib/*.jar"/>
+                  </path>
+                </pathconvert>
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>native-image-classpath</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>build-classpath</goal>
+            </goals>
+            <configuration>
+              <outputProperty>native.dependencies.classpath</outputProperty>
+              <includeScope>runtime</includeScope>
+              <pathSeparator>,</pathSeparator>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
@@ -101,13 +255,46 @@ under the License.
         <configuration>
           <mainClass>org.apache.syncope.core.starter.SyncopeCoreApplication</mainClass>
           <quickBuild>true</quickBuild>
+          <!--
+            The image build classpath also contains the ConnId bundles and the few libraries they embed which are needed
+            by the bundle classes extending application types, see the antrun execution above. It is only used to build
+            the image: the bundles are not part of the application classpath and, at runtime, their classes are defined
+            by ConnId's BundleClassLoader.
+          -->
+          <classpath>${project.build.outputDirectory},${native.dependencies.classpath},${connid.classpath}</classpath>
           <buildArgs>
             <buildArg>-H:Name=syncope</buildArg>
             <buildArg>-H:Path=${project.build.directory}/native</buildArg>
             <buildArg>-H:+ReportExceptionStackTraces</buildArg>
+            <!--
+              Overriding the classpath above makes the plugin skip this option, and with it the project reachability metadata
+              (src/main/resources/META-INF/native-image) plus the one that add-reachability-metadata copies from the
+              dependencies would be ignored: they end up inside BOOT-INF/classes of the repackaged Spring Boot jar, which is
+              not scanned by Native Image.
+            -->
+            <buildArg>-H:ConfigurationFileDirectories=${project.build.outputDirectory}/META-INF/native-image</buildArg>
+            <!--
+              The libraries embedded in the bundles ship their own native-image configuration, which assumes the bundle
+              is the whole application: it clashes with the application one (e.g. the Azure SDK forces
+              com.fasterxml.jackson.core.Base64Variants to be initialized at build time, and LoggerFactory to hold a
+              SubstituteServiceProvider in the image heap). Their reflection metadata is not needed either, as it is
+              already provided by the tracing agent.
+            -->
+            <buildArg>--exclude-config</buildArg>
+            <buildArg>.*/connid-classpath/.*</buildArg>
+            <buildArg>META-INF/native-image/.*</buildArg>
+            <buildArg>--exclude-config</buildArg>
+            <buildArg>.*/bundles/net\.tirasa\.connid.*</buildArg>
+            <buildArg>META-INF/native-image/.*</buildArg>
           </buildArgs>
         </configuration>
         <executions>
+          <execution>
+            <id>add-reachability-metadata</id>
+            <goals>
+              <goal>add-reachability-metadata</goal>
+            </goals>
+          </execution>
           <execution>
             <id>native-image</id>
             <goals>

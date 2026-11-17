@@ -35,7 +35,7 @@ import org.apache.cxf.common.util.ProxyClassLoaderCache;
  * metadata for the interfaces involved is registered by {@link NativeRestRuntimeHints}, so it is enough to let CXF
  * use the application class loader.
  */
-public class NativeCxfProxyClassLoaderCache extends ProxyClassLoaderCache {
+public class NativeCXFProxyClassLoaderCache extends ProxyClassLoaderCache {
 
     @Override
     public ClassLoader getProxyClassLoader(final ClassLoader parent, final Class<?>[] interfaces) {

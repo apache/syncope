@@ -21,7 +21,6 @@ package org.apache.syncope.core.starter;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
 import jakarta.persistence.MappedSuperclass;
-import java.io.IOException;
 import java.io.Serializable;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -34,9 +33,6 @@ import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
 import org.springframework.core.DecoratingProxy;
 import org.springframework.core.annotation.AnnotatedElementUtils;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
-import org.springframework.core.type.classreading.SimpleMetadataReaderFactory;
 import org.springframework.data.repository.Repository;
 import org.springframework.transaction.interceptor.TransactionalProxy;
 import org.springframework.util.ClassUtils;
@@ -86,7 +82,7 @@ public class NativeRepositoryRuntimeHints implements RuntimeHintsRegistrar {
                 MemberCategory.INVOKE_DECLARED_CONSTRUCTORS,
                 MemberCategory.INVOKE_PUBLIC_METHODS);
 
-        for (String className : classNames(REPOSITORIES_PACKAGE, classLoader)) {
+        for (String className : NativeClassNames.of(REPOSITORIES_PACKAGE, classLoader)) {
             Class<?> type = loadClass(className, classLoader);
             hints.reflection().registerType(type, MemberCategory.INVOKE_PUBLIC_METHODS);
 
@@ -109,7 +105,7 @@ public class NativeRepositoryRuntimeHints implements RuntimeHintsRegistrar {
      * available via reflection, otherwise no property at all is detected (see {@code TypeDiscoverer}).
      */
     private static void registerEntityHints(final RuntimeHints hints, final ClassLoader classLoader) {
-        for (String className : classNames(ENTITIES_PACKAGE, classLoader)) {
+        for (String className : NativeClassNames.of(ENTITIES_PACKAGE, classLoader)) {
             Class<?> type = loadClass(className, classLoader);
             if (AnnotatedElementUtils.hasAnnotation(type, Entity.class)
                     || AnnotatedElementUtils.hasAnnotation(type, MappedSuperclass.class)
@@ -133,27 +129,6 @@ public class NativeRepositoryRuntimeHints implements RuntimeHintsRegistrar {
         } catch (ClassNotFoundException e) {
             throw new IllegalStateException("Could not load " + className, e);
         }
-    }
-
-    private static Set<String> classNames(final String packageName, final ClassLoader classLoader) {
-        Set<String> classNames = new LinkedHashSet<>();
-
-        PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver(classLoader);
-        SimpleMetadataReaderFactory metadataReaderFactory = new SimpleMetadataReaderFactory(classLoader);
-        try {
-            for (Resource resource : resolver.
-                    getResources("classpath*:" + packageName.replace('.', '/') + "/**/*.class")) {
-
-                String className = metadataReaderFactory.getMetadataReader(resource).getClassMetadata().getClassName();
-                if (className.indexOf('$') == -1) {
-                    classNames.add(className);
-                }
-            }
-        } catch (IOException e) {
-            throw new IllegalStateException("Could not scan " + packageName, e);
-        }
-
-        return classNames;
     }
 
     /**

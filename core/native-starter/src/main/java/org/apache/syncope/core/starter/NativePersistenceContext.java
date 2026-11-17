@@ -42,7 +42,9 @@ import org.springframework.jndi.JndiObjectFactoryBean;
     NativeJobRuntimeHints.class,
     NativeSpelRuntimeHints.class,
     NativeJacksonRuntimeHints.class,
-    NativeSwaggerRuntimeHints.class })
+    NativeSwaggerRuntimeHints.class,
+    NativeCacheRuntimeHints.class,
+    NativeValidationRuntimeHints.class })
 public class NativePersistenceContext {
 
     @Bean
