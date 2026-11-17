@@ -70,7 +70,7 @@ public class NativeRESTRuntimeHints implements RuntimeHintsRegistrar {
     private static final String THREAD_LOCAL_PROXY = "org.apache.cxf.jaxrs.impl.tl.ThreadLocalProxy";
 
     /**
-     * CXF classes holding the proxy class loader caches replaced by {@link NativeCxfContext}.
+     * CXF classes holding the proxy class loader caches replaced by {@link NativeCXFContext}.
      */
     private static final List<String> PROXY_CLASS_LOADER_CACHE_HOLDERS = List.of(
             "org.apache.cxf.jaxrs.utils.InjectionUtils",

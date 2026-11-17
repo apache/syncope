@@ -18678,7 +18678,7 @@
       "type": "org.apache.syncope.core.starter.NativeCXFContext$1"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeCacheRuntimeHints"
+      "type": "org.apache.syncope.core.starter.NativeCaffeineRuntimeHints"
     },
     {
       "type": "org.apache.syncope.core.starter.NativeConnIdContext",
@@ -18695,18 +18695,6 @@
     },
     {
       "type": "org.apache.syncope.core.starter.NativeConnIdRuntimeHints"
-    },
-    {
-      "type": "org.apache.syncope.core.starter.NativeCxfContext",
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
-      "type": "org.apache.syncope.core.starter.NativeDomainRoutingEntityManagerFactory"
     },
     {
       "type": "org.apache.syncope.core.starter.NativeImplementationRuntimeHints"
@@ -18737,13 +18725,10 @@
           "parameterTypes": []
         },
         {
-          "name": "entityManagerFactory",
+          "name": "commonEMFConf",
           "parameterTypes": [
             "org.apache.syncope.core.persistence.jpa.PersistenceProperties",
             "org.springframework.jndi.JndiObjectFactoryBean",
-            "org.apache.syncope.core.persistence.jpa.spring.CommonEntityManagerFactoryConf",
-            "org.apache.syncope.core.provisioning.api.ConnectorManager",
-            "org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO",
             "javax.cache.CacheManager"
           ]
         },
@@ -18759,7 +18744,7 @@
       "type": "org.apache.syncope.core.starter.NativeRepositoryRuntimeHints"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeRestRuntimeHints"
+      "type": "org.apache.syncope.core.starter.NativeRESTRuntimeHints"
     },
     {
       "type": "org.apache.syncope.core.starter.NativeSpelRuntimeHints"
@@ -33857,9 +33842,6 @@
     },
     {
       "glob": "org/apache/syncope/core/starter/NativeConnIdContext.class"
-    },
-    {
-      "glob": "org/apache/syncope/core/starter/NativeCxfContext.class"
     },
     {
       "glob": "org/apache/syncope/core/starter/NativePersistenceContext.class"

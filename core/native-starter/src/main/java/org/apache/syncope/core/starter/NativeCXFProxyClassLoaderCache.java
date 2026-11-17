@@ -33,7 +33,7 @@ import org.apache.cxf.common.util.ProxyClassLoaderCache;
  * <p>
  * In a native image, proxies can only be created by a known class loader, so passing a custom one makes
  * {@code Proxy.newProxyInstance} fail with {@code Interface(s) not visible to the provided class loader}. The proxy
- * metadata for the interfaces involved is registered by {@link NativeRestRuntimeHints}, so it is enough to let CXF
+ * metadata for the interfaces involved is registered by {@link NativeRESTRuntimeHints}, so it is enough to let CXF
  * use the application class loader.
  * </p>
  */
