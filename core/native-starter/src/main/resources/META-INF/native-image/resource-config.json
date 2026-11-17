@@ -14,6 +14,21 @@
     },
     {
       "pattern": "META-INF/indexes\\.xml"
+    },
+    {
+      "pattern": "META-INF/cxf/.*"
+    },
+    {
+      "pattern": "META-INF/services/jakarta\\.ws\\.rs\\..*"
+    },
+    {
+      "pattern": "errorMessages\\.properties"
+    },
+    {
+      "pattern": "META-INF/groovy\\.blacklist"
+    },
+    {
+      "pattern": "domains/.*"
     }
   ]
 }

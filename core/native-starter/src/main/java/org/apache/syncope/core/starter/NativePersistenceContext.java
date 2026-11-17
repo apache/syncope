@@ -28,11 +28,21 @@ import org.apache.syncope.core.provisioning.api.ConnectorManager;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.ImportRuntimeHints;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.springframework.jndi.JndiObjectFactoryBean;
 
 @Configuration(proxyBeanMethods = false)
+@ImportRuntimeHints({
+    NativeRepositoryRuntimeHints.class,
+    NativeAopRuntimeHints.class,
+    NativeRestRuntimeHints.class,
+    NativeImplementationRuntimeHints.class,
+    NativeJobRuntimeHints.class,
+    NativeSpelRuntimeHints.class,
+    NativeJacksonRuntimeHints.class,
+    NativeSwaggerRuntimeHints.class })
 public class NativePersistenceContext {
 
     @Bean

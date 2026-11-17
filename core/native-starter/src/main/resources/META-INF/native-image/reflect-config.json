@@ -1,5 +1,19 @@
 [
   {
+    "name": "java.lang.Object",
+    "methods": [
+      { "name": "<init>", "parameterTypes": [] }
+    ]
+  },
+  {
+    "name": "java.text.Normalizer",
+    "allPublicMethods": true
+  },
+  {
+    "name": "java.text.Normalizer$Form",
+    "allPublicFields": true
+  },
+  {
     "name": "org.apache.logging.log4j.core.config.arbiters.SystemPropertyArbiter$Builder",
     "fields": [
       { "name": "ATTR_PROPERTY_NAME" },
@@ -293,5 +307,25 @@
   },
   {
     "name": "org.apache.syncope.core.persistence.jpa.entity.keymaster.JPANetworkService"
+  },
+  {
+    "name": "org.apache.commons.jexl3.internal.introspection.Introspector$CacheMiss",
+    "allDeclaredConstructors": true
+  },
+  {
+    "name": "org.ehcache.jsr107.Eh107IdentityCopier",
+    "allDeclaredConstructors": true
+  },
+  {
+    "name": "org.hibernate.cache.internal.BasicCacheKeyImplementation",
+    "allDeclaredConstructors": true,
+    "allDeclaredFields": true,
+    "allPublicMethods": true
+  },
+  {
+    "name": "org.hibernate.cache.internal.CacheKeyImplementation",
+    "allDeclaredConstructors": true,
+    "allDeclaredFields": true,
+    "allPublicMethods": true
   }
 ]

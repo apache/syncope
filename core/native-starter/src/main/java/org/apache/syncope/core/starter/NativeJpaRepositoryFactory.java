@@ -20,23 +20,29 @@ package org.apache.syncope.core.starter;
 
 import jakarta.persistence.EntityManager;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.apache.syncope.core.persistence.jpa.spring.SyncopeJPARepository;
+import org.springframework.aop.SpringProxy;
+import org.springframework.aop.framework.Advised;
+import org.springframework.core.DecoratingProxy;
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.springframework.data.repository.NoRepositoryBean;
 import org.springframework.data.repository.core.RepositoryMetadata;
+import org.springframework.data.repository.core.support.RepositoryComposition.RepositoryFragments;
+import org.springframework.data.repository.core.support.RepositoryFragment;
 import org.springframework.data.repository.query.QueryMethod;
+import org.springframework.util.ClassUtils;
 
 /**
- * JPA repository factory that skips query derivation for methods declared on
- * {@link NoRepositoryBean @NoRepositoryBean}-annotated interfaces.
+ * JPA repository factory used by the native image.
  *
- * When a {@code *Repo} interface extends a {@code *DAO} interface annotated with
- * {@code @NoRepositoryBean}, Spring Data would otherwise try to derive queries from the
- * {@code *DAO} methods (e.g. {@code deleteAll(Entity)}), failing with
- * {@code PropertyReferenceException}. This factory filters those methods out so they are
- * treated as custom implementations instead.
+ * <p>
+ * In addition to skipping query derivation for methods declared on
+ * {@link NoRepositoryBean @NoRepositoryBean}-annotated interfaces, this factory builds custom fragments from the
+ * interfaces implemented by the custom implementation, rather than letting Spring Data use the implementation class as
+ * signature contributor (see {@link #getRepository(Class, Object)}).
  */
 public class NativeJpaRepositoryFactory extends JpaRepositoryFactory {
 
@@ -79,5 +85,34 @@ public class NativeJpaRepositoryFactory extends JpaRepositoryFactory {
     @Override
     protected Class<?> getRepositoryBaseClass(final RepositoryMetadata metadata) {
         return SyncopeJPARepository.class;
+    }
+
+    /**
+     * Custom implementations are passed as generic {@link Object}s, so that Spring Data uses the implementation class
+     * as
+     * signature contributor; in a native image, {@code Class#getMethods()} does not return any method for such classes
+     * unless they are registered for reflection. More importantly, when the custom implementation is an AOP proxy (as
+     * it
+     * happens for {@code *RepoExt} beans with {@code @Transactional} methods), no interface method at all is visible.
+     *
+     * <p>
+     * The fragments are therefore built from the interfaces implemented by the given custom implementation, so that
+     * Spring Data can resolve custom methods via their (registered) interface declarations.
+     */
+    @Override
+    public <T> T getRepository(final Class<T> repositoryInterface, final Object customImplementation) {
+        List<RepositoryFragment<?>> fragments = new ArrayList<>();
+
+        for (Class<?> iface : ClassUtils.getAllInterfacesForClassAsSet(customImplementation.getClass())) {
+            if (iface != SpringProxy.class && iface != Advised.class && iface != DecoratingProxy.class) {
+                fragments.add(fragment(iface, customImplementation));
+            }
+        }
+
+        return getRepository(repositoryInterface, RepositoryFragments.from(fragments));
+    }
+
+    private static <T> RepositoryFragment<T> fragment(final Class<T> iface, final Object implementation) {
+        return RepositoryFragment.implemented(iface, iface.cast(implementation));
     }
 }

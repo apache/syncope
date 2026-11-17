@@ -15,3 +15,4 @@
 # specific language governing permissions and limitations
 # under the License.
 org.apache.syncope.core.starter.NativePersistenceContext
+org.apache.syncope.core.starter.NativeCxfContext
