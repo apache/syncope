@@ -23,19 +23,19 @@ under the License.
 
   <parent>
     <groupId>org.apache.syncope</groupId>
-    <artifactId>syncope-core</artifactId>
+    <artifactId>syncope-docker</artifactId>
     <version>5.0.0-SNAPSHOT</version>
   </parent>
 
-  <name>Apache Syncope Core Spring Boot Native</name>
-  <description>Apache Syncope Core Spring Boot Native</description>
-  <groupId>org.apache.syncope.core</groupId>
-  <artifactId>syncope-core-native-starter</artifactId>
+  <name>Apache Syncope Docker Core Native</name>
+  <description>Apache Syncope Docker Core Native</description>
+  <groupId>org.apache.syncope</groupId>
+  <artifactId>syncope-docker-core-native</artifactId>
   <packaging>jar</packaging>
-  
+
   <properties>
     <rootpom.basedir>${basedir}/../..</rootpom.basedir>
-    <connid.bundles.dir>${basedir}/../provisioning-java/target/bundles</connid.bundles.dir>
+    <connid.bundles.dir>${rootpom.basedir}/core/provisioning-java/target/bundles</connid.bundles.dir>
   </properties>
 
   <dependencies>
@@ -86,6 +86,64 @@ under the License.
   <build>
     <plugins>
       <!--
+        Dockerfile and runtime configuration are not classpath resources: they are copied into the Docker build context
+        assembled under target/native, where Native Image writes the executable and the antrun executions add the ConnId
+        bundles. Nothing is filtered here, as the properties files contain Spring's own ${...} placeholders.
+      -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>docker-context</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/native</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>src/main/docker</directory>
+                  <filtering>false</filtering>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+
+          <execution>
+            <id>docker-context-conf</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/native/conf</outputDirectory>
+              <resources>
+                <!-- Kept on the classpath for local runs, mounted in the image to allow customizing the logging -->
+                <resource>
+                  <directory>src/main/resources</directory>
+                  <includes>
+                    <include>log4j2.xml</include>
+                  </includes>
+                  <filtering>false</filtering>
+                </resource>
+
+                <!-- Database-specific runtime configuration, shared with the JVM-based Docker image -->
+                <resource>
+                  <directory>${basedir}/../core/src/main/resources</directory>
+                  <includes>
+                    <include>core-postgresql.properties</include>
+                  </includes>
+                  <filtering>false</filtering>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!--
         The ConnId bundles are not part of the application classpath: they are loaded at runtime by ConnId's
         BundleClassLoader, from the directory configured via provisioning.connIdLocation.
 
@@ -132,7 +190,7 @@ under the License.
                   </patternset>
                 </unzip>
 
-                <!-- Database: commons-db is shared with the CSV directory bundle, which embeds an older version -->
+                <!-- Database: commons-db is shared with the CSV directory bundle -->
                 <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.db-${connid.db.version}-bundle.jar"
                        dest="${project.build.directory}/connid-classpath/db">
                   <patternset>
@@ -205,6 +263,25 @@ under the License.
               </target>
             </configuration>
           </execution>
+
+          <!--
+            Assemble the Docker build context: the native executable is written there directly by Native Image
+            (see -H:Path below), while the ConnId bundles are loaded at runtime from /opt/syncope/bundles.
+          -->
+          <execution>
+            <id>docker-context</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <target>
+                <copy todir="${project.build.directory}/native/bundles" flatten="true">
+                  <fileset dir="${connid.bundles.dir}" includes="*.jar"/>
+                </copy>
+              </target>
+            </configuration>
+          </execution>
         </executions>
       </plugin>
 
@@ -244,6 +321,17 @@ under the License.
             <phase>process-classes</phase>
             <configuration>
               <mainClass>org.apache.syncope.core.starter.SyncopeCoreApplication</mainClass>
+              <!--
+                Build-time only: NativeConnIdBundleRuntimeHints reads the bundle locations to register the reflection
+                hints of the connector configuration classes, which are defined at run time by ConnId's
+                BundleClassLoader and can therefore not be recorded by the tracing agent. The keymaster address is
+                passed as a system property so that the self-keymaster auto-configuration is part of the generated
+                context, without relying on a build-time properties file.
+              -->
+              <systemPropertyVariables>
+                <provisioning.connIdLocation>file://${connid.bundles.dir}</provisioning.connIdLocation>
+                <keymaster.address>http://localhost:8080/syncope/rest/keymaster</keymaster.address>
+              </systemPropertyVariables>
             </configuration>
           </execution>
         </executions>
@@ -267,10 +355,10 @@ under the License.
             <buildArg>-H:Path=${project.build.directory}/native</buildArg>
             <buildArg>-H:+ReportExceptionStackTraces</buildArg>
             <!--
-              Overriding the classpath above makes the plugin skip this option, and with it the project reachability metadata
-              (src/main/resources/META-INF/native-image) plus the one that add-reachability-metadata copies from the
-              dependencies would be ignored: they end up inside BOOT-INF/classes of the repackaged Spring Boot jar, which is
-              not scanned by Native Image.
+              Overriding the classpath above makes the plugin pick the paths from it instead of the defaults, hence
+              the reachability metadata directory (src/main/resources/META-INF/native-image, populated by the
+              spring-boot-maven-plugin process-aot execution and the add-reachability-metadata goal) must be passed
+              explicitly here.
             -->
             <buildArg>-H:ConfigurationFileDirectories=${project.build.outputDirectory}/META-INF/native-image</buildArg>
             <!--
@@ -306,16 +394,64 @@ under the License.
       </plugin>
 
       <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-checkstyle-plugin</artifactId>
+        <groupId>io.fabric8</groupId>
+        <artifactId>docker-maven-plugin</artifactId>
+        <configuration>
+          <verbose>true</verbose>
+          <images>
+            <image>
+              <name>apache/syncope-native:%v</name>
+              <build>
+                <dockerFileDir>${project.build.directory}/native</dockerFileDir>
+              </build>
+            </image>
+          </images>
+        </configuration>
+        <executions>
+          <execution>
+            <id>remove-syncope-native</id>
+            <phase>initialize</phase>
+            <goals>
+              <goal>remove</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>build-syncope-native</id>
+            <phase>package</phase>
+            <goals>
+              <goal>build</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
-    </plugins>
 
-    <resources>
-      <resource>
-        <directory>src/main/resources</directory>
-        <filtering>true</filtering>
-      </resource>
-    </resources>
+    </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <id>apache-release</id>
+
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-deploy-plugin</artifactId>
+            <configuration>
+              <skip>true</skip>
+            </configuration>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <inherited>false</inherited>
+            <configuration>
+              <skipSource>true</skipSource>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+
 </project>

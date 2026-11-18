@@ -19,13 +19,11 @@
 package org.apache.syncope.core.starter;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Properties;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.stream.Stream;
@@ -53,11 +51,10 @@ public class NativeConnIdBundleRuntimeHints implements RuntimeHintsRegistrar {
     private static final Logger LOG = LoggerFactory.getLogger(NativeConnIdBundleRuntimeHints.class);
 
     /**
-     * ConnId locations, comma-separated; read from the system properties if set, from {@link #PROPERTIES} otherwise.
+     * ConnId locations, comma-separated; set as a system property by the spring-boot-maven-plugin process-aot execution
+     * of the pom, pointing at the ConnId bundles used to build the native image.
      */
     private static final String LOCATIONS_PROPERTY = "provisioning.connIdLocation";
-
-    private static final String PROPERTIES = "core-native.properties";
 
     private static final String CLASS_SUFFIX = ".class";
 
@@ -76,9 +73,7 @@ public class NativeConnIdBundleRuntimeHints implements RuntimeHintsRegistrar {
     private static List<Path> bundleLocations(final ClassLoader classLoader) {
         String locations = System.getProperty(LOCATIONS_PROPERTY);
         if (locations == null) {
-            locations = property(classLoader, LOCATIONS_PROPERTY);
-        }
-        if (locations == null) {
+            LOG.debug("No {} set, no ConnId configuration class will be registered", LOCATIONS_PROPERTY);
             return List.of();
         }
 
@@ -94,22 +89,6 @@ public class NativeConnIdBundleRuntimeHints implements RuntimeHintsRegistrar {
             }
         }
         return bundleLocations;
-    }
-
-    private static String property(final ClassLoader classLoader, final String name) {
-        try (InputStream in = classLoader.getResourceAsStream(PROPERTIES)) {
-            if (in == null) {
-                LOG.debug("{} not found, no ConnId configuration class will be registered", PROPERTIES);
-                return null;
-            }
-
-            Properties properties = new Properties();
-            properties.load(in);
-            return properties.getProperty(name);
-        } catch (IOException e) {
-            LOG.warn("Could not read {}", PROPERTIES, e);
-            return null;
-        }
     }
 
     private static List<String> configurationClasses(final Path location) {

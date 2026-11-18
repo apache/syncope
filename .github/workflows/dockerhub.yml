@@ -54,11 +54,17 @@ jobs:
       run: df . -h
     - name: Checkout repository
       uses: actions/checkout@v7.0.1
-    - name: Setup Java JDK
-      uses: actions/setup-java@v6
+    - name: Setup GraalVM
+      uses: graalvm/setup-graalvm@v1
       with:
-        distribution: 'temurin'
-        java-version: 25
+        version: '25.0'
+        distribution: 'graalvm-community'
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+    - name: Check GraalVM
+      run: |
+        echo "GRAALVM_HOME=$GRAALVM_HOME"
+        java --version
+        native-image --version
     - name: Setup Maven
       uses: stCarolas/setup-maven@v5.1
       with:

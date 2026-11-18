@@ -99,7 +99,7 @@ root (parent POM) [5.0.0-SNAPSHOT]
 │   ├── enduser-reference/
 │   └── wa-reference/
 ├── standalone/               - Standalone distribution
-├── docker/                   - Docker images (console/, core/, enduser/, wa/)
+├── docker/                   - Docker images (console/, core/, core-native/, enduser/, wa/)
 ├── archetype/                - Maven archetype
 └── src/main/asciidoc/        - Reference guide / getting started sources
 ```

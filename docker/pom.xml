@@ -108,7 +108,25 @@ under the License.
           </plugin>
         </plugins>
       </build>
-    </profile>    
+    </profile>
+
+    <profile>
+      <!--
+        core-native needs GraalVM Native Image, which is not available on every build host: the module is only
+        added to the reactor when GRAALVM_HOME is set (actions/setup-java sets it for GraalVM distributions).
+      -->
+      <id>graalvm</id>
+
+      <activation>
+        <property>
+          <name>env.GRAALVM_HOME</name>
+        </property>
+      </activation>
+
+      <modules>
+        <module>core-native</module>
+      </modules>
+    </profile>
   </profiles>
 
   <modules>

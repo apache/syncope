@@ -47,6 +47,7 @@ import org.springframework.jndi.JndiObjectFactoryBean;
     NativeJobRuntimeHints.class,
     NativeSpelRuntimeHints.class,
     NativeJacksonRuntimeHints.class,
+    NativeEnumRuntimeHints.class,
     NativeSwaggerRuntimeHints.class,
     NativeCaffeineRuntimeHints.class,
     NativeValidationRuntimeHints.class })
