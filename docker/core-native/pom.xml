@@ -246,13 +246,11 @@ under the License.
                   </patternset>
                 </unzip>
 
-                <!-- SCIM: the bundle is built against JAX-RS 2.x, hence it needs the javax.ws.rs classes -->
-                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.scim-${connid.scim.version}-bundle.jar"
-                       dest="${project.build.directory}/connid-classpath/scim">
-                  <patternset>
-                    <include name="lib/jakarta.ws.rs-api-*.jar"/>
-                  </patternset>
-                </unzip>
+                <!--
+                  SCIM is built against JAX-RS 4 (jakarta.ws.rs-api 4.0.0), which the application already provides through
+                  Apache CXF: unlike its JAX-RS 2.x (javax.ws.rs) predecessors, none of its embedded libraries needs to
+                  be added to the image build classpath.
+                -->
 
                 <pathconvert property="connid.classpath" pathsep=",">
                   <path>
@@ -359,6 +357,11 @@ under the License.
               the reachability metadata directory (src/main/resources/META-INF/native-image, populated by the
               spring-boot-maven-plugin process-aot execution and the add-reachability-metadata goal) must be passed
               explicitly here.
+
+              When regenerating reachability-metadata.json with the tracing agent, make sure not to register
+              META-INF/services/org.hibernate.bytecode.spi.BytecodeProvider as a resource: that would defeat the
+              ServiceLoaderFeatureExcludeServices setting coming from spring-orm and make the image attempt to
+              generate ByteBuddy classes at run time.
             -->
             <buildArg>-H:ConfigurationFileDirectories=${project.build.outputDirectory}/META-INF/native-image</buildArg>
             <!--

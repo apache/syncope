@@ -25,6 +25,9 @@
       "type": "com.ctc.wstx.stax.WstxEventFactory"
     },
     {
+      "type": "com.ctc.wstx.stax.WstxInputFactory"
+    },
+    {
       "type": "com.fasterxml.jackson.annotation.JacksonAnnotation"
     },
     {
@@ -482,6 +485,15 @@
     },
     {
       "type": "com.sun.org.apache.xerces.internal.jaxp.DocumentBuilderFactoryImpl",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.org.apache.xerces.internal.jaxp.SAXParserFactoryImpl",
       "methods": [
         {
           "name": "<init>",
@@ -1663,6 +1675,9 @@
       "type": "jakarta.json.bind.Jsonb"
     },
     {
+      "type": "jakarta.mail.Provider"
+    },
+    {
       "type": "jakarta.mail.Session"
     },
     {
@@ -1777,6 +1792,13 @@
           ]
         },
         {
+          "name": "createNativeQuery",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.Class"
+          ]
+        },
+        {
           "name": "createQuery",
           "parameterTypes": [
             "jakarta.persistence.criteria.CriteriaSelect"
@@ -1815,6 +1837,18 @@
           "parameterTypes": [
             "java.lang.Object"
           ]
+        },
+        {
+          "name": "remove",
+          "parameterTypes": [
+            "java.lang.Object"
+          ]
+        },
+        {
+          "name": "unwrap",
+          "parameterTypes": [
+            "java.lang.Class"
+          ]
         }
       ]
     },
@@ -1832,6 +1866,16 @@
         {
           "name": "getPersistenceUnitUtil",
           "parameterTypes": []
+        },
+        {
+          "name": "getProperties",
+          "parameterTypes": []
+        },
+        {
+          "name": "unwrap",
+          "parameterTypes": [
+            "java.lang.Class"
+          ]
         }
       ]
     },
@@ -2120,6 +2164,9 @@
       "type": "jakarta.persistence.SequenceGenerators"
     },
     {
+      "type": "jakarta.persistence.SharedCacheMode"
+    },
+    {
       "type": "jakarta.persistence.SqlResultSetMapping"
     },
     {
@@ -2173,6 +2220,9 @@
       "type": "jakarta.persistence.UniqueConstraint[]"
     },
     {
+      "type": "jakarta.persistence.ValidationMode"
+    },
+    {
       "type": "jakarta.persistence.Version"
     },
     {
@@ -2221,7 +2271,15 @@
       "type": "jakarta.servlet.http.HttpServlet"
     },
     {
-      "type": "jakarta.servlet.http.HttpServletRequest"
+      "type": "jakarta.servlet.http.HttpServletRequest",
+      "methods": [
+        {
+          "name": "getHeader",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
     },
     {
       "type": "jakarta.servlet.jsp.jstl.core.Config"
@@ -2401,7 +2459,62 @@
       "type": "jakarta.xml.bind.JAXBContext"
     },
     {
-      "type": "jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter"
+      "type": "jakarta.xml.bind.annotation.XmlElement",
+      "methods": [
+        {
+          "name": "type",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "jakarta.xml.bind.annotation.XmlEnum",
+      "methods": [
+        {
+          "name": "value",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "jakarta.xml.bind.annotation.XmlSeeAlso",
+      "methods": [
+        {
+          "name": "value",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "jakarta.xml.bind.annotation.XmlType",
+      "methods": [
+        {
+          "name": "factoryClass",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter",
+      "methods": [
+        {
+          "name": "type",
+          "parameterTypes": []
+        },
+        {
+          "name": "value",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "jakarta.xml.ws.WebServiceContext"
@@ -2411,6 +2524,9 @@
     },
     {
       "type": "jakarta.xml.ws.WebServiceRef"
+    },
+    {
+      "type": "java.awt.Image"
     },
     {
       "type": "java.beans.PropertyVetoException"
@@ -2429,6 +2545,9 @@
     },
     {
       "type": "java.io.Closeable"
+    },
+    {
+      "type": "java.io.Console"
     },
     {
       "type": "java.io.DataInputStream"
@@ -2622,6 +2741,7 @@
     },
     {
       "type": "java.lang.Long",
+      "serializable": true,
       "fields": [
         {
           "name": "TYPE"
@@ -2640,7 +2760,8 @@
       ]
     },
     {
-      "type": "java.lang.Number"
+      "type": "java.lang.Number",
+      "serializable": true
     },
     {
       "type": "java.lang.Object",
@@ -2748,11 +2869,30 @@
         {
           "name": "isVirtual",
           "parameterTypes": []
+        },
+        {
+          "name": "ofVirtual",
+          "parameterTypes": []
         }
       ]
     },
     {
-      "type": "java.lang.Thread$Builder"
+      "type": "java.lang.Thread$Builder",
+      "methods": [
+        {
+          "name": "name",
+          "parameterTypes": [
+            "java.lang.String",
+            "long"
+          ]
+        },
+        {
+          "name": "start",
+          "parameterTypes": [
+            "java.lang.Runnable"
+          ]
+        }
+      ]
     },
     {
       "type": "java.lang.Throwable"
@@ -3079,6 +3219,9 @@
       "type": "java.sql.ResultSetMetaData"
     },
     {
+      "type": "java.sql.SQLException"
+    },
+    {
       "type": "java.sql.Statement[]"
     },
     {
@@ -3233,7 +3376,13 @@
       ]
     },
     {
+      "type": "java.text.NumberFormat"
+    },
+    {
       "type": "java.text.ParseException"
+    },
+    {
+      "type": "java.time.Duration"
     },
     {
       "type": "java.time.DurationEditor"
@@ -3299,7 +3448,17 @@
       "type": "java.util.AbstractMap"
     },
     {
-      "type": "java.util.ArrayList"
+      "type": "java.util.ArrayDeque",
+      "serializable": true
+    },
+    {
+      "type": "java.util.ArrayList",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "java.util.Arrays",
@@ -3321,6 +3480,18 @@
     },
     {
       "type": "java.util.Collection"
+    },
+    {
+      "type": "java.util.Collections$UnmodifiableCollection"
+    },
+    {
+      "type": "java.util.Collections$UnmodifiableList"
+    },
+    {
+      "type": "java.util.Collections$UnmodifiableMap"
+    },
+    {
+      "type": "java.util.Collections$UnmodifiableRandomAccessList"
     },
     {
       "type": "java.util.Comparator"
@@ -3354,6 +3525,21 @@
           "parameterTypes": []
         }
       ]
+    },
+    {
+      "type": "java.util.ImmutableCollections$AbstractImmutableCollection"
+    },
+    {
+      "type": "java.util.ImmutableCollections$AbstractImmutableList"
+    },
+    {
+      "type": "java.util.ImmutableCollections$AbstractImmutableMap"
+    },
+    {
+      "type": "java.util.ImmutableCollections$ListN"
+    },
+    {
+      "type": "java.util.ImmutableCollections$MapN"
     },
     {
       "type": "java.util.Iterator"
@@ -3401,6 +3587,9 @@
       "type": "java.util.Random"
     },
     {
+      "type": "java.util.RandomAccess"
+    },
+    {
       "type": "java.util.ResourceBundle"
     },
     {
@@ -3438,6 +3627,9 @@
     },
     {
       "type": "java.util.concurrent.BlockingQueue"
+    },
+    {
+      "type": "java.util.concurrent.Callable"
     },
     {
       "type": "java.util.concurrent.Executor"
@@ -6416,6 +6608,14 @@
           "parameterTypes": []
         },
         {
+          "name": "getAuthHttpHeaderName",
+          "parameterTypes": []
+        },
+        {
+          "name": "getAuthHttpHeaderValue",
+          "parameterTypes": []
+        },
+        {
           "name": "getBaseAddress",
           "parameterTypes": []
         },
@@ -6437,6 +6637,14 @@
         },
         {
           "name": "getCustomAttributesJSON",
+          "parameterTypes": []
+        },
+        {
+          "name": "getEnableMemberRemovalByPath",
+          "parameterTypes": []
+        },
+        {
+          "name": "getEnableURLPathEncoding",
           "parameterTypes": []
         },
         {
@@ -9147,6 +9355,14 @@
           "parameterTypes": [
             "java.lang.String"
           ]
+        },
+        {
+          "name": "set",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.Object"
+          ]
         }
       ]
     },
@@ -9253,6 +9469,9 @@
       "type": "org.apache.syncope.common.lib.clientapps.UsernameAttributeProviderConf"
     },
     {
+      "type": "org.apache.syncope.common.lib.collections.CircularFifoQueue"
+    },
+    {
       "type": "org.apache.syncope.common.lib.command.CommandArgs"
     },
     {
@@ -9263,6 +9482,171 @@
     },
     {
       "type": "org.apache.syncope.common.lib.form.SyncopeForm"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.info.JavaImplInfo",
+      "methods": [
+        {
+          "name": "classes",
+          "parameterTypes": []
+        },
+        {
+          "name": "type",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.common.lib.info.NumbersInfo",
+      "methods": [
+        {
+          "name": "any1ByRealm",
+          "parameterTypes": []
+        },
+        {
+          "name": "any2ByRealm",
+          "parameterTypes": []
+        },
+        {
+          "name": "anyType1",
+          "parameterTypes": []
+        },
+        {
+          "name": "anyType2",
+          "parameterTypes": []
+        },
+        {
+          "name": "confCompleteness",
+          "parameterTypes": []
+        },
+        {
+          "name": "groupsByRealm",
+          "parameterTypes": []
+        },
+        {
+          "name": "totalAny1",
+          "parameterTypes": []
+        },
+        {
+          "name": "totalAny2",
+          "parameterTypes": []
+        },
+        {
+          "name": "totalGroups",
+          "parameterTypes": []
+        },
+        {
+          "name": "totalResources",
+          "parameterTypes": []
+        },
+        {
+          "name": "totalRoles",
+          "parameterTypes": []
+        },
+        {
+          "name": "totalUsers",
+          "parameterTypes": []
+        },
+        {
+          "name": "usersByRealm",
+          "parameterTypes": []
+        },
+        {
+          "name": "usersByStatus",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.common.lib.info.PlatformInfo",
+      "methods": [
+        {
+          "name": "anyTypeClasses",
+          "parameterTypes": []
+        },
+        {
+          "name": "anyTypes",
+          "parameterTypes": []
+        },
+        {
+          "name": "connIdLocations",
+          "parameterTypes": []
+        },
+        {
+          "name": "entitlements",
+          "parameterTypes": []
+        },
+        {
+          "name": "implementationTypes",
+          "parameterTypes": []
+        },
+        {
+          "name": "javaImplInfos",
+          "parameterTypes": []
+        },
+        {
+          "name": "resources",
+          "parameterTypes": []
+        },
+        {
+          "name": "userClasses",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.common.lib.info.SystemInfo",
+      "methods": [
+        {
+          "name": "availableProcessors",
+          "parameterTypes": []
+        },
+        {
+          "name": "hostname",
+          "parameterTypes": []
+        },
+        {
+          "name": "jvm",
+          "parameterTypes": []
+        },
+        {
+          "name": "load",
+          "parameterTypes": []
+        },
+        {
+          "name": "os",
+          "parameterTypes": []
+        },
+        {
+          "name": "startTime",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.common.lib.info.SystemInfo$LoadInstant",
+      "methods": [
+        {
+          "name": "freeMemory",
+          "parameterTypes": []
+        },
+        {
+          "name": "maxMemory",
+          "parameterTypes": []
+        },
+        {
+          "name": "systemLoadAverage",
+          "parameterTypes": []
+        },
+        {
+          "name": "totalMemory",
+          "parameterTypes": []
+        },
+        {
+          "name": "uptime",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.common.lib.password.PasswordManagementConf"
@@ -9385,7 +9769,51 @@
           "parameterTypes": []
         },
         {
+          "name": "getAdminRealm",
+          "parameterTypes": []
+        },
+        {
+          "name": "getBundleName",
+          "parameterTypes": []
+        },
+        {
+          "name": "getCapabilities",
+          "parameterTypes": []
+        },
+        {
           "name": "getConf",
+          "parameterTypes": []
+        },
+        {
+          "name": "getConnRequestTimeout",
+          "parameterTypes": []
+        },
+        {
+          "name": "getConnectorName",
+          "parameterTypes": []
+        },
+        {
+          "name": "getDisplayName",
+          "parameterTypes": []
+        },
+        {
+          "name": "getKey",
+          "parameterTypes": []
+        },
+        {
+          "name": "getLocation",
+          "parameterTypes": []
+        },
+        {
+          "name": "getPoolConf",
+          "parameterTypes": []
+        },
+        {
+          "name": "getVersion",
+          "parameterTypes": []
+        },
+        {
+          "name": "isErrored",
           "parameterTypes": []
         },
         {
@@ -9425,6 +9853,9 @@
           ]
         }
       ]
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ConnInstanceTO[]"
     },
     {
       "type": "org.apache.syncope.common.lib.to.ConnObject"
@@ -9595,7 +10026,64 @@
       "type": "org.apache.syncope.common.lib.to.NamedEntityTO"
     },
     {
-      "type": "org.apache.syncope.common.lib.to.NotificationTO"
+      "type": "org.apache.syncope.common.lib.to.NotificationTO",
+      "methods": [
+        {
+          "name": "getAbouts",
+          "parameterTypes": []
+        },
+        {
+          "name": "getEvents",
+          "parameterTypes": []
+        },
+        {
+          "name": "getKey",
+          "parameterTypes": []
+        },
+        {
+          "name": "getRecipientAttrName",
+          "parameterTypes": []
+        },
+        {
+          "name": "getRecipientsFIQL",
+          "parameterTypes": []
+        },
+        {
+          "name": "getRecipientsProvider",
+          "parameterTypes": []
+        },
+        {
+          "name": "getSender",
+          "parameterTypes": []
+        },
+        {
+          "name": "getStaticRecipients",
+          "parameterTypes": []
+        },
+        {
+          "name": "getSubject",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTemplate",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTraceLevel",
+          "parameterTypes": []
+        },
+        {
+          "name": "isActive",
+          "parameterTypes": []
+        },
+        {
+          "name": "isSelfAsRecipient",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.NotificationTO[]"
     },
     {
       "type": "org.apache.syncope.common.lib.to.OIDCOpEntityTO"
@@ -9799,6 +10287,9 @@
       "type": "org.apache.syncope.common.lib.to.ReportTO"
     },
     {
+      "type": "org.apache.syncope.common.lib.to.ReportTO[]"
+    },
+    {
       "type": "org.apache.syncope.common.lib.to.ResourceTO",
       "methods": [
         {
@@ -9824,7 +10315,13 @@
       ]
     },
     {
+      "type": "org.apache.syncope.common.lib.to.ResourceTO[]"
+    },
+    {
       "type": "org.apache.syncope.common.lib.to.RoleTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.RoleTO[]"
     },
     {
       "type": "org.apache.syncope.common.lib.to.SAML2IdPEntityTO"
@@ -9837,6 +10334,9 @@
     },
     {
       "type": "org.apache.syncope.common.lib.to.SecurityQuestionTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.SecurityQuestionTO[]"
     },
     {
       "type": "org.apache.syncope.common.lib.to.TaskTO"
@@ -10161,7 +10661,37 @@
       "type": "org.apache.syncope.common.rest.api.beans.AccessTokenQuery"
     },
     {
-      "type": "org.apache.syncope.common.rest.api.beans.AnyQuery"
+      "type": "org.apache.syncope.common.rest.api.beans.AnyQuery",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "setDetails",
+          "parameterTypes": [
+            "java.lang.Boolean"
+          ]
+        },
+        {
+          "name": "setFiql",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "setRealm",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "setRecursive",
+          "parameterTypes": [
+            "java.lang.Boolean"
+          ]
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.common.rest.api.beans.AuditQuery"
@@ -10385,6 +10915,13 @@
         {
           "name": "list",
           "parameterTypes": []
+        },
+        {
+          "name": "set",
+          "parameterTypes": [
+            "java.lang.String",
+            "tools.jackson.databind.JsonNode"
+          ]
         }
       ]
     },
@@ -10604,7 +11141,19 @@
       ]
     },
     {
-      "type": "org.apache.syncope.core.logic.AnyCRUDLogicOp"
+      "type": "org.apache.syncope.core.logic.AnyCRUDLogicOp",
+      "methods": [
+        {
+          "name": "search",
+          "parameterTypes": [
+            "org.apache.syncope.core.persistence.api.dao.search.SearchCond",
+            "org.springframework.data.domain.Pageable",
+            "java.lang.String",
+            "boolean",
+            "boolean"
+          ]
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.logic.AnyObjectLogic"
@@ -10754,8 +11303,27 @@
           ]
         },
         {
+          "name": "delete",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
           "name": "getBundles",
           "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "list",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "read",
+          "parameterTypes": [
+            "java.lang.String",
             "java.lang.String"
           ]
         }
@@ -11294,7 +11862,13 @@
       ]
     },
     {
-      "type": "org.apache.syncope.core.logic.NotificationLogic"
+      "type": "org.apache.syncope.core.logic.NotificationLogic",
+      "methods": [
+        {
+          "name": "list",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.logic.NotificationLogic$$SpringCGLIB$$0",
@@ -11416,7 +11990,13 @@
       ]
     },
     {
-      "type": "org.apache.syncope.core.logic.ReportLogic"
+      "type": "org.apache.syncope.core.logic.ReportLogic",
+      "methods": [
+        {
+          "name": "list",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.logic.ReportLogic$$SpringCGLIB$$0",
@@ -11437,6 +12017,10 @@
           "parameterTypes": [
             "org.apache.syncope.common.lib.to.ResourceTO"
           ]
+        },
+        {
+          "name": "list",
+          "parameterTypes": []
         }
       ]
     },
@@ -11452,7 +12036,13 @@
       ]
     },
     {
-      "type": "org.apache.syncope.core.logic.RoleLogic"
+      "type": "org.apache.syncope.core.logic.RoleLogic",
+      "methods": [
+        {
+          "name": "list",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.logic.RoleLogic$$SpringCGLIB$$0",
@@ -11494,7 +12084,13 @@
       ]
     },
     {
-      "type": "org.apache.syncope.core.logic.SecurityQuestionLogic"
+      "type": "org.apache.syncope.core.logic.SecurityQuestionLogic",
+      "methods": [
+        {
+          "name": "list",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.logic.SecurityQuestionLogic$$SpringCGLIB$$0",
@@ -11771,7 +12367,15 @@
       ]
     },
     {
-      "type": "org.apache.syncope.core.persistence.api.dao.AnyDAO"
+      "type": "org.apache.syncope.core.persistence.api.dao.AnyDAO",
+      "methods": [
+        {
+          "name": "findByKeys",
+          "parameterTypes": [
+            "java.util.List"
+          ]
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.persistence.api.dao.AnyMatchDAO"
@@ -11780,7 +12384,34 @@
       "type": "org.apache.syncope.core.persistence.api.dao.AnyObjectDAO"
     },
     {
-      "type": "org.apache.syncope.core.persistence.api.dao.AnySearchDAO"
+      "type": "org.apache.syncope.core.persistence.api.dao.AnySearchDAO",
+      "methods": [
+        {
+          "name": "count",
+          "parameterTypes": [
+            "org.apache.syncope.core.persistence.api.entity.Realm",
+            "boolean",
+            "java.util.Set",
+            "org.apache.syncope.core.persistence.api.dao.search.SearchCond",
+            "org.apache.syncope.common.lib.types.AnyTypeKind"
+          ]
+        },
+        {
+          "name": "getAllMatchingCond",
+          "parameterTypes": []
+        },
+        {
+          "name": "search",
+          "parameterTypes": [
+            "org.apache.syncope.core.persistence.api.entity.Realm",
+            "boolean",
+            "java.util.Set",
+            "org.apache.syncope.core.persistence.api.dao.search.SearchCond",
+            "org.springframework.data.domain.Pageable",
+            "org.apache.syncope.common.lib.types.AnyTypeKind"
+          ]
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.persistence.api.dao.AnyTypeClassDAO"
@@ -11804,7 +12435,13 @@
       "type": "org.apache.syncope.core.persistence.api.dao.AuthProfileDAO"
     },
     {
-      "type": "org.apache.syncope.core.persistence.api.dao.BatchDAO"
+      "type": "org.apache.syncope.core.persistence.api.dao.BatchDAO",
+      "methods": [
+        {
+          "name": "deleteExpired",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.persistence.api.dao.CASSPClientAppDAO"
@@ -11836,7 +12473,15 @@
       "type": "org.apache.syncope.core.persistence.api.dao.EntityCacheDAO"
     },
     {
-      "type": "org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO"
+      "type": "org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO",
+      "methods": [
+        {
+          "name": "findByConnInstance",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.persistence.api.dao.FIQLQueryDAO"
@@ -11851,8 +12496,19 @@
       "type": "org.apache.syncope.core.persistence.api.dao.JobStatusDAO",
       "methods": [
         {
+          "name": "findAll",
+          "parameterTypes": []
+        },
+        {
           "name": "lock",
           "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "set",
+          "parameterTypes": [
+            "java.lang.String",
             "java.lang.String"
           ]
         },
@@ -11922,6 +12578,13 @@
           ]
         },
         {
+          "name": "findDescendants",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String"
+          ]
+        },
+        {
           "name": "getAllMatchingCond",
           "parameterTypes": []
         },
@@ -11969,6 +12632,13 @@
           "name": "findAll",
           "parameterTypes": [
             "org.apache.syncope.common.lib.types.TaskType"
+          ]
+        },
+        {
+          "name": "findById",
+          "parameterTypes": [
+            "org.apache.syncope.common.lib.types.TaskType",
+            "java.lang.String"
           ]
         }
       ]
@@ -12020,6 +12690,10 @@
       "methods": [
         {
           "name": "anyTypeKind",
+          "parameterTypes": []
+        },
+        {
+          "name": "dao",
           "parameterTypes": []
         },
         {
@@ -12516,6 +13190,9 @@
       "type": "org.apache.syncope.core.persistence.common.entity.UMembershipType"
     },
     {
+      "type": "org.apache.syncope.core.persistence.common.validation.AbstractValidator"
+    },
+    {
       "type": "org.apache.syncope.core.persistence.common.validation.AnyObjectCheck"
     },
     {
@@ -12525,7 +13202,30 @@
       "type": "org.apache.syncope.core.persistence.common.validation.AttributableCheck"
     },
     {
-      "type": "org.apache.syncope.core.persistence.common.validation.ConnInstanceCheck"
+      "type": "org.apache.syncope.core.persistence.common.validation.ConnInstanceCheck",
+      "methods": [
+        {
+          "name": "groups",
+          "parameterTypes": []
+        },
+        {
+          "name": "message",
+          "parameterTypes": []
+        },
+        {
+          "name": "payload",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.core.persistence.common.validation.ConnInstanceValidator",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.persistence.common.validation.DelegationCheck"
@@ -12543,7 +13243,30 @@
       "type": "org.apache.syncope.core.persistence.common.validation.ImplementationCheck"
     },
     {
-      "type": "org.apache.syncope.core.persistence.common.validation.NetworkServiceCheck"
+      "type": "org.apache.syncope.core.persistence.common.validation.NetworkServiceCheck",
+      "methods": [
+        {
+          "name": "groups",
+          "parameterTypes": []
+        },
+        {
+          "name": "message",
+          "parameterTypes": []
+        },
+        {
+          "name": "payload",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.core.persistence.common.validation.NetworkServiceValidator",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.persistence.common.validation.PasswordManagementCheck"
@@ -12950,6 +13673,17 @@
           "name": "entityManager",
           "parameterTypes": [
             "jakarta.persistence.EntityManagerFactory"
+          ]
+        },
+        {
+          "name": "entityManagerFactory",
+          "parameterTypes": [
+            "org.apache.syncope.core.persistence.jpa.PersistenceProperties",
+            "org.springframework.jndi.JndiObjectFactoryBean",
+            "org.apache.syncope.core.persistence.jpa.spring.CommonEntityManagerFactoryConf",
+            "org.apache.syncope.core.provisioning.api.ConnectorManager",
+            "org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO",
+            "javax.cache.CacheManager"
           ]
         },
         {
@@ -13667,7 +14401,13 @@
       "type": "org.apache.syncope.core.persistence.jpa.dao.repo.AnyObjectRepo"
     },
     {
-      "type": "org.apache.syncope.core.persistence.jpa.dao.repo.AnyObjectRepoExt"
+      "type": "org.apache.syncope.core.persistence.jpa.dao.repo.AnyObjectRepoExt",
+      "methods": [
+        {
+          "name": "countByType",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.persistence.jpa.dao.repo.AnyObjectRepoExtImpl"
@@ -13747,6 +14487,16 @@
           "parameterTypes": [
             "java.lang.String"
           ]
+        },
+        {
+          "name": "deleteById",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "findAll",
+          "parameterTypes": []
         }
       ]
     },
@@ -13802,7 +14552,13 @@
       "type": "org.apache.syncope.core.persistence.jpa.dao.repo.GroupRepo"
     },
     {
-      "type": "org.apache.syncope.core.persistence.jpa.dao.repo.GroupRepoExt"
+      "type": "org.apache.syncope.core.persistence.jpa.dao.repo.GroupRepoExt",
+      "methods": [
+        {
+          "name": "countByRealm",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.persistence.jpa.dao.repo.GroupRepoExtImpl"
@@ -13922,7 +14678,17 @@
       "type": "org.apache.syncope.core.persistence.jpa.dao.repo.UserRepo"
     },
     {
-      "type": "org.apache.syncope.core.persistence.jpa.dao.repo.UserRepoExt"
+      "type": "org.apache.syncope.core.persistence.jpa.dao.repo.UserRepoExt",
+      "methods": [
+        {
+          "name": "countByRealm",
+          "parameterTypes": []
+        },
+        {
+          "name": "countByStatus",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.persistence.jpa.dao.repo.UserRepoExtImpl"
@@ -14023,6 +14789,21 @@
     },
     {
       "type": "org.apache.syncope.core.persistence.jpa.entity.AbstractTypeExtension_"
+    },
+    {
+      "type": "org.apache.syncope.core.persistence.jpa.entity.EntityValidationListener",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "validate",
+          "parameterTypes": [
+            "java.lang.Object"
+          ]
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.persistence.jpa.entity.JPAAccessToken"
@@ -14242,6 +15023,18 @@
       "fields": [
         {
           "name": "adminRealm"
+        },
+        {
+          "name": "bundleName"
+        },
+        {
+          "name": "connectorName"
+        },
+        {
+          "name": "location"
+        },
+        {
+          "name": "version"
         }
       ]
     },
@@ -15193,7 +15986,15 @@
       "type": "org.apache.syncope.core.persistence.jpa.entity.keymaster.JPADomain_"
     },
     {
-      "type": "org.apache.syncope.core.persistence.jpa.entity.keymaster.JPANetworkService"
+      "type": "org.apache.syncope.core.persistence.jpa.entity.keymaster.JPANetworkService",
+      "fields": [
+        {
+          "name": "address"
+        },
+        {
+          "name": "type"
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.persistence.jpa.entity.keymaster.JPANetworkService$HibernateAccessOptimizer5address5domain5type",
@@ -16437,7 +17238,17 @@
       "type": "org.apache.syncope.core.provisioning.api.job.JobManager"
     },
     {
-      "type": "org.apache.syncope.core.provisioning.api.job.SchedTaskJobDelegate"
+      "type": "org.apache.syncope.core.provisioning.api.job.SchedTaskJobDelegate",
+      "methods": [
+        {
+          "name": "execute",
+          "parameterTypes": [
+            "org.apache.syncope.common.lib.types.TaskType",
+            "java.lang.String",
+            "org.apache.syncope.core.provisioning.api.job.JobExecutionContext"
+          ]
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.provisioning.api.job.StoppableJobDelegate"
@@ -16457,6 +17268,20 @@
     {
       "type": "org.apache.syncope.core.provisioning.api.notification.NotificationManager",
       "methods": [
+        {
+          "name": "createTasks",
+          "parameterTypes": [
+            "java.lang.String",
+            "org.apache.syncope.common.lib.types.OpEvent$CategoryType",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "org.apache.syncope.common.lib.types.OpEvent$Outcome",
+            "java.lang.Object",
+            "java.lang.Object",
+            "java.lang.Object[]"
+          ]
+        },
         {
           "name": "notificationsAvailable",
           "parameterTypes": [
@@ -17359,13 +18184,58 @@
       "type": "org.apache.syncope.core.provisioning.java.data.wa.WAClientAppDataBinderImpl"
     },
     {
+      "type": "org.apache.syncope.core.provisioning.java.job.AbstractSchedTaskJobDelegate",
+      "fields": [
+        {
+          "name": "auditManager"
+        },
+        {
+          "name": "notificationManager"
+        },
+        {
+          "name": "publisher"
+        },
+        {
+          "name": "securityProperties"
+        },
+        {
+          "name": "taskDAO"
+        },
+        {
+          "name": "taskUtilsFactory"
+        }
+      ]
+    },
+    {
       "type": "org.apache.syncope.core.provisioning.java.job.DefaultJobManager"
     },
     {
-      "type": "org.apache.syncope.core.provisioning.java.job.ExpiredAccessTokenCleanup"
+      "type": "org.apache.syncope.core.provisioning.java.job.ExpiredAccessTokenCleanup",
+      "fields": [
+        {
+          "name": "accessTokenDAO"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
     },
     {
-      "type": "org.apache.syncope.core.provisioning.java.job.ExpiredBatchCleanup"
+      "type": "org.apache.syncope.core.provisioning.java.job.ExpiredBatchCleanup",
+      "fields": [
+        {
+          "name": "batchDAO"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.provisioning.java.job.GroupMemberProvisionTaskJobDelegate"
@@ -17385,6 +18255,12 @@
           "name": "initComplete",
           "parameterTypes": [
             "org.apache.syncope.core.persistence.api.dao.JobStatusDAO"
+          ]
+        },
+        {
+          "name": "update",
+          "parameterTypes": [
+            "org.apache.syncope.core.provisioning.api.event.JobStatusEvent"
           ]
         }
       ]
@@ -18035,7 +18911,15 @@
       "type": "org.apache.syncope.core.rest.cxf.ThreadLocalCleanupOutInterceptor"
     },
     {
-      "type": "org.apache.syncope.core.rest.cxf.service.AbstractAnyService"
+      "type": "org.apache.syncope.core.rest.cxf.service.AbstractAnyService",
+      "methods": [
+        {
+          "name": "search",
+          "parameterTypes": [
+            "org.apache.syncope.common.rest.api.beans.AnyQuery"
+          ]
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.rest.cxf.service.AbstractExecutableService"
@@ -18061,7 +18945,15 @@
       "type": "org.apache.syncope.core.rest.cxf.service.AccessTokenServiceImpl"
     },
     {
-      "type": "org.apache.syncope.core.rest.cxf.service.AnyObjectServiceImpl"
+      "type": "org.apache.syncope.core.rest.cxf.service.AnyObjectServiceImpl",
+      "methods": [
+        {
+          "name": "search",
+          "parameterTypes": [
+            "org.apache.syncope.common.rest.api.beans.AnyQuery"
+          ]
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.rest.cxf.service.AnyTypeClassServiceImpl"
@@ -18106,8 +18998,27 @@
           ]
         },
         {
+          "name": "delete",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
           "name": "getBundles",
           "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "list",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "read",
+          "parameterTypes": [
+            "java.lang.String",
             "java.lang.String"
           ]
         }
@@ -18132,7 +19043,13 @@
       "type": "org.apache.syncope.core.rest.cxf.service.MfaServiceImpl"
     },
     {
-      "type": "org.apache.syncope.core.rest.cxf.service.NotificationServiceImpl"
+      "type": "org.apache.syncope.core.rest.cxf.service.NotificationServiceImpl",
+      "methods": [
+        {
+          "name": "list",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.rest.cxf.service.OIDCOpEntityServiceImpl"
@@ -18164,7 +19081,13 @@
       "type": "org.apache.syncope.core.rest.cxf.service.RemediationServiceImpl"
     },
     {
-      "type": "org.apache.syncope.core.rest.cxf.service.ReportServiceImpl"
+      "type": "org.apache.syncope.core.rest.cxf.service.ReportServiceImpl",
+      "methods": [
+        {
+          "name": "list",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.rest.cxf.service.ResourceServiceImpl",
@@ -18174,11 +19097,21 @@
           "parameterTypes": [
             "org.apache.syncope.common.lib.to.ResourceTO"
           ]
+        },
+        {
+          "name": "list",
+          "parameterTypes": []
         }
       ]
     },
     {
-      "type": "org.apache.syncope.core.rest.cxf.service.RoleServiceImpl"
+      "type": "org.apache.syncope.core.rest.cxf.service.RoleServiceImpl",
+      "methods": [
+        {
+          "name": "list",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.rest.cxf.service.SAML2IdPEntityServiceImpl"
@@ -18187,7 +19120,13 @@
       "type": "org.apache.syncope.core.rest.cxf.service.SchemaServiceImpl"
     },
     {
-      "type": "org.apache.syncope.core.rest.cxf.service.SecurityQuestionServiceImpl"
+      "type": "org.apache.syncope.core.rest.cxf.service.SecurityQuestionServiceImpl",
+      "methods": [
+        {
+          "name": "list",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.rest.cxf.service.SyncopeServiceImpl"
@@ -18265,6 +19204,13 @@
           "parameterTypes": [
             "java.util.Optional",
             "org.springframework.security.core.Authentication"
+          ]
+        },
+        {
+          "name": "getAuthorities",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String"
           ]
         }
       ]
@@ -18650,6 +19596,10 @@
       "type": "org.apache.syncope.core.spring.security.jws.AccessTokenJWSVerifier"
     },
     {
+      "type": "org.apache.syncope.core.spring.security.throttle.ThrottlerAttempts",
+      "serializable": true
+    },
+    {
       "type": "org.apache.syncope.core.spring.task.VirtualThreadPoolTaskExecutor"
     },
     {
@@ -18681,6 +19631,9 @@
       "type": "org.apache.syncope.core.starter.NativeCaffeineRuntimeHints"
     },
     {
+      "type": "org.apache.syncope.core.starter.NativeConnIdBundleRuntimeHints"
+    },
+    {
       "type": "org.apache.syncope.core.starter.NativeConnIdContext",
       "methods": [
         {
@@ -18697,10 +19650,29 @@
       "type": "org.apache.syncope.core.starter.NativeConnIdRuntimeHints"
     },
     {
+      "type": "org.apache.syncope.core.starter.NativeEnumRuntimeHints"
+    },
+    {
       "type": "org.apache.syncope.core.starter.NativeImplementationRuntimeHints"
     },
     {
       "type": "org.apache.syncope.core.starter.NativeJacksonRuntimeHints"
+    },
+    {
+      "type": "org.apache.syncope.core.starter.NativeJaxbContext",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "jaxbContextFactoryInitializer",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.core.starter.NativeJaxbRuntimeHints"
     },
     {
       "type": "org.apache.syncope.core.starter.NativeJobRuntimeHints"
@@ -18741,16 +19713,19 @@
       ]
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeRepositoryRuntimeHints"
+      "type": "org.apache.syncope.core.starter.NativeRESTRuntimeHints"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeRESTRuntimeHints"
+      "type": "org.apache.syncope.core.starter.NativeRepositoryRuntimeHints"
     },
     {
       "type": "org.apache.syncope.core.starter.NativeSpelRuntimeHints"
     },
     {
       "type": "org.apache.syncope.core.starter.NativeSwaggerRuntimeHints"
+    },
+    {
+      "type": "org.apache.syncope.core.starter.NativeValidationRuntimeHints"
     },
     {
       "type": "org.apache.syncope.core.starter.ProductionModeChecker",
@@ -19013,13 +19988,50 @@
       "type": "org.apache.syncope.core.starter.actuate.DomainsHealthIndicator"
     },
     {
-      "type": "org.apache.syncope.core.starter.actuate.EntityCacheEndpoint"
+      "type": "org.apache.syncope.core.starter.actuate.EntityCacheEndpoint",
+      "methods": [
+        {
+          "name": "clearCache",
+          "parameterTypes": []
+        },
+        {
+          "name": "statistics",
+          "parameterTypes": []
+        },
+        {
+          "name": "statistics",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.starter.actuate.ExternalResourcesHealthIndicator"
     },
     {
-      "type": "org.apache.syncope.core.starter.actuate.JobEndpoint"
+      "type": "org.apache.syncope.core.starter.actuate.JobEndpoint",
+      "methods": [
+        {
+          "name": "action",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "org.apache.syncope.common.lib.types.JobAction"
+          ]
+        },
+        {
+          "name": "forceUnlock",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "status",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.syncope.core.starter.actuate.SyncopeCoreInfoContributor",
@@ -19426,6 +20438,39 @@
       "type": "org.eclipse.angus.activation.MimeTypeRegistryProviderImpl"
     },
     {
+      "type": "org.eclipse.angus.mail.imap.IMAPProvider"
+    },
+    {
+      "type": "org.eclipse.angus.mail.imap.IMAPSSLProvider"
+    },
+    {
+      "type": "org.eclipse.angus.mail.pop3.POP3Provider"
+    },
+    {
+      "type": "org.eclipse.angus.mail.pop3.POP3SSLProvider"
+    },
+    {
+      "type": "org.eclipse.angus.mail.smtp.SMTPProvider"
+    },
+    {
+      "type": "org.eclipse.angus.mail.smtp.SMTPSSLProvider"
+    },
+    {
+      "type": "org.eclipse.angus.mail.smtp.SMTPTransport",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "jakarta.mail.Session",
+            "jakarta.mail.URLName"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.angus.mail.util.MailStreamProvider"
+    },
+    {
       "type": "org.eclipse.collections.api.list.ImmutableList"
     },
     {
@@ -19436,6 +20481,21 @@
     },
     {
       "type": "org.eclipse.persistence.jpa.JpaEntityManagerFactory"
+    },
+    {
+      "type": "org.glassfish.hk2.osgiresourcelocator.ServiceLoader"
+    },
+    {
+      "type": "org.glassfish.jaxb.core.v2.model.nav.ReflectionNavigator",
+      "methods": [
+        {
+          "name": "getInstance",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.glassfish.jaxb.runtime.v2.JAXBContextFactory"
     },
     {
       "type": "org.glassfish.jersey.server.ResourceConfig"
@@ -19495,6 +20555,12 @@
           "parameterTypes": [
             "java.lang.Object"
           ]
+        },
+        {
+          "name": "remove",
+          "parameterTypes": [
+            "java.lang.Object"
+          ]
         }
       ]
     },
@@ -19527,6 +20593,12 @@
         {
           "name": "close",
           "parameterTypes": []
+        },
+        {
+          "name": "doReturningWork",
+          "parameterTypes": [
+            "org.hibernate.jdbc.ReturningWork"
+          ]
         },
         {
           "name": "getTransaction",
@@ -20292,6 +21364,503 @@
     },
     {
       "type": "org.hibernate.boot.internal.Target"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.JaxbLogger_$logger",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jboss.logging.Logger"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.Adapter1",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbAnyDiscriminatorValueMappingImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbAnyMappingDiscriminatorImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbAnyMappingImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbAnyMappingKeyImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbAssociationOverrideImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbAttributeOverrideImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbAttributesContainerImpl",
+      "fields": [
+        {
+          "name": "basicAttributes"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbBasicImpl",
+      "fields": [
+        {
+          "name": "column"
+        },
+        {
+          "name": "name"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbCachingImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbCascadeTypeImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbCheckConstraintImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbCollectionIdImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbCollectionTableImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbCollectionUserTypeImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbCollectionUserTypeRegistrationImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbColumnImpl",
+      "fields": [
+        {
+          "name": "columnDefinition"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbColumnResultImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbCompositeUserTypeRegistrationImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbConfigurationParameterImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbConstructorResultImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbConvertImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbConverterImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbConverterRegistrationImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbCustomSqlImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbDatabaseObjectImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbDatabaseObjectImpl$JaxbDefinitionImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbDatabaseObjectScopeImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbDiscriminatorColumnImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbDiscriminatorFormulaImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbElementCollectionImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbEmbeddableAttributesContainerImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbEmbeddableImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbEmbeddableInstantiatorRegistrationImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbEmbeddedIdImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbEmbeddedImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbEmptyTypeImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbEntityImpl",
+      "fields": [
+        {
+          "name": "attributes"
+        },
+        {
+          "name": "clazz"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbEntityListenerContainerImpl",
+      "fields": [
+        {
+          "name": "entityListeners"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbEntityListenerImpl",
+      "fields": [
+        {
+          "name": "clazz"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbEntityMappingsImpl",
+      "fields": [
+        {
+          "name": "entities"
+        },
+        {
+          "name": "persistenceUnitMetadata"
+        },
+        {
+          "name": "version"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbEntityResultImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbFetchProfileImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbFetchProfileImpl$JaxbFetchImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbFieldResultImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbFilterDefImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbFilterDefImpl$JaxbFilterParamImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbFilterImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbFilterImpl$JaxbAliasesImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbForeignKeyImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbGeneratedValueImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbGenericIdGeneratorImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbHqlImportImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbIdClassImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbIdImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbIndexImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbInheritanceImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbJavaTypeRegistrationImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbJdbcTypeRegistrationImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbJoinColumnImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbJoinTableImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbLobImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbManyToManyImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbManyToOneImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbMapKeyClassImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbMapKeyColumnImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbMapKeyImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbMapKeyJoinColumnImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbMappedSuperclassImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbNamedAttributeNodeImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbNamedEntityGraphImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbNamedHqlQueryImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbNamedNativeQueryImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbNamedStoredProcedureQueryImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbNamedSubgraphImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbNationalizedImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbNaturalIdImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbOneToManyImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbOneToOneImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbOrderColumnImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbPersistenceUnitDefaultsImpl",
+      "fields": [
+        {
+          "name": "access"
+        },
+        {
+          "name": "entityListenerContainer"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbPersistenceUnitMetadataImpl",
+      "fields": [
+        {
+          "name": "persistenceUnitDefaults"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbPluralAnyMappingImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbPluralAnyMappingImpl$JaxbSortNaturalImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbPluralFetchModeImpl",
+      "fields": [
+        {
+          "name": "JOIN"
+        },
+        {
+          "name": "SELECT"
+        },
+        {
+          "name": "SUBSELECT"
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbPolymorphismTypeImpl",
+      "fields": [
+        {
+          "name": "EXPLICIT"
+        },
+        {
+          "name": "IMPLICIT"
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbPostLoadImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbPostPersistImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbPostRemoveImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbPostUpdateImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbPrePersistImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbPreRemoveImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbPreUpdateImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbPrimaryKeyJoinColumnImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbPropertyRefImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbQueryHintImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbQueryParamTypeImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbSecondaryTableImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbSequenceGeneratorImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbSingularFetchModeImpl",
+      "fields": [
+        {
+          "name": "JOIN"
+        },
+        {
+          "name": "SELECT"
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbSqlResultSetMappingImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbSqlSelectImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbStoredProcedureParameterImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbSynchronizedTableImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbTableGeneratorImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbTableImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbTenantIdImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbTransientImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbUniqueConstraintImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbUserTypeImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbUserTypeRegistrationImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbUuidGeneratorImpl"
+    },
+    {
+      "type": "org.hibernate.boot.jaxb.mapping.spi.JaxbVersionImpl"
     },
     {
       "type": "org.hibernate.boot.model.naming.ImplicitNamingStrategyJpaCompliantImpl",
@@ -21175,12 +22744,29 @@
       ]
     },
     {
+      "type": "org.hibernate.boot.models.annotations.internal.AccessJpaAnnotation",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.hibernate.models.spi.ModelsContext"
+          ]
+        }
+      ]
+    },
+    {
       "type": "org.hibernate.boot.models.annotations.internal.BasicJpaAnnotation",
       "methods": [
         {
           "name": "<init>",
           "parameterTypes": [
             "jakarta.persistence.Basic",
+            "org.hibernate.models.spi.ModelsContext"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
             "org.hibernate.models.spi.ModelsContext"
           ]
         }
@@ -21216,6 +22802,12 @@
           "name": "<init>",
           "parameterTypes": [
             "jakarta.persistence.Column",
+            "org.hibernate.models.spi.ModelsContext"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
             "org.hibernate.models.spi.ModelsContext"
           ]
         }
@@ -21396,6 +22988,30 @@
           "name": "<init>",
           "parameterTypes": [
             "jakarta.persistence.PostLoad",
+            "org.hibernate.models.spi.ModelsContext"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.models.annotations.internal.PrePersistJpaAnnotation",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "jakarta.persistence.PrePersist",
+            "org.hibernate.models.spi.ModelsContext"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.hibernate.boot.models.annotations.internal.PreUpdateJpaAnnotation",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "jakarta.persistence.PreUpdate",
             "org.hibernate.models.spi.ModelsContext"
           ]
         }
@@ -21666,6 +23282,17 @@
     },
     {
       "type": "org.hibernate.engine.jdbc.mutation.internal.StandardMutationExecutorService"
+    },
+    {
+      "type": "org.hibernate.engine.jdbc.spi.SQLExceptionLogging_$logger",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.jboss.logging.Logger"
+          ]
+        }
+      ]
     },
     {
       "type": "org.hibernate.engine.jdbc.spi.SqlStatementLogger"
@@ -22128,6 +23755,18 @@
       ]
     },
     {
+      "type": "org.hibernate.query.QueryProducer",
+      "methods": [
+        {
+          "name": "createNativeQuery",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.Class"
+          ]
+        }
+      ]
+    },
+    {
       "type": "org.hibernate.query.TypedParameterValue"
     },
     {
@@ -22179,6 +23818,9 @@
           ]
         }
       ]
+    },
+    {
+      "type": "org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode"
     },
     {
       "type": "org.hibernate.resource.transaction.backend.jdbc.internal.JdbcResourceLocalTransactionCoordinatorBuilderImpl",
@@ -23526,6 +25168,12 @@
       "type": "org.springframework.boot.actuate.endpoint.OperationFilter"
     },
     {
+      "type": "org.springframework.boot.actuate.endpoint.OperationResponseBody"
+    },
+    {
+      "type": "org.springframework.boot.actuate.endpoint.OperationResponseBodyMap"
+    },
+    {
       "type": "org.springframework.boot.actuate.endpoint.ShowEditor"
     },
     {
@@ -23581,6 +25229,19 @@
     },
     {
       "type": "org.springframework.boot.actuate.endpoint.web.ExposableWebEndpoint"
+    },
+    {
+      "type": "org.springframework.boot.actuate.endpoint.web.Link",
+      "methods": [
+        {
+          "name": "getHref",
+          "parameterTypes": []
+        },
+        {
+          "name": "isTemplated",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.springframework.boot.actuate.endpoint.web.PathMappedEndpoint"
@@ -23646,10 +25307,24 @@
       "type": "org.springframework.boot.actuate.info.GitInfoContributor"
     },
     {
-      "type": "org.springframework.boot.actuate.info.InfoContributor"
+      "type": "org.springframework.boot.actuate.info.InfoContributor",
+      "methods": [
+        {
+          "name": "contribute",
+          "parameterTypes": [
+            "org.springframework.boot.actuate.info.Info$Builder"
+          ]
+        }
+      ]
     },
     {
-      "type": "org.springframework.boot.actuate.info.InfoEndpoint"
+      "type": "org.springframework.boot.actuate.info.InfoEndpoint",
+      "methods": [
+        {
+          "name": "info",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.springframework.boot.actuate.info.InfoPropertiesInfoContributor"
@@ -23658,7 +25333,70 @@
       "type": "org.springframework.boot.actuate.logging.LogFileWebEndpoint"
     },
     {
-      "type": "org.springframework.boot.actuate.logging.LoggersEndpoint"
+      "type": "org.springframework.boot.actuate.logging.LoggersEndpoint",
+      "methods": [
+        {
+          "name": "configureLogLevel",
+          "parameterTypes": [
+            "java.lang.String",
+            "org.springframework.boot.logging.LogLevel"
+          ]
+        },
+        {
+          "name": "loggerLevels",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "loggers",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.springframework.boot.actuate.logging.LoggersEndpoint$GroupLoggerLevelsDescriptor",
+      "methods": [
+        {
+          "name": "getMembers",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.springframework.boot.actuate.logging.LoggersEndpoint$LoggerLevelsDescriptor",
+      "methods": [
+        {
+          "name": "getConfiguredLevel",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.springframework.boot.actuate.logging.LoggersEndpoint$LoggersDescriptor",
+      "methods": [
+        {
+          "name": "getGroups",
+          "parameterTypes": []
+        },
+        {
+          "name": "getLevels",
+          "parameterTypes": []
+        },
+        {
+          "name": "getLoggers",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.springframework.boot.actuate.logging.LoggersEndpoint$SingleLoggerLevelsDescriptor",
+      "methods": [
+        {
+          "name": "getEffectiveLevel",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.springframework.boot.actuate.management.HeapDumpWebEndpoint"
@@ -24730,6 +26468,23 @@
       ]
     },
     {
+      "type": "org.springframework.boot.health.actuate.endpoint.CompositeHealthDescriptor",
+      "methods": [
+        {
+          "name": "getComponents",
+          "parameterTypes": []
+        },
+        {
+          "name": "getDetails",
+          "parameterTypes": []
+        },
+        {
+          "name": "getStatus",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "org.springframework.boot.health.actuate.endpoint.HealthDescriptor"
     },
     {
@@ -24745,10 +26500,42 @@
       "type": "org.springframework.boot.health.actuate.endpoint.HealthEndpointSupport"
     },
     {
-      "type": "org.springframework.boot.health.actuate.endpoint.HealthEndpointWebExtension"
+      "type": "org.springframework.boot.health.actuate.endpoint.HealthEndpointWebExtension",
+      "methods": [
+        {
+          "name": "health",
+          "parameterTypes": [
+            "org.springframework.boot.actuate.endpoint.ApiVersion",
+            "org.springframework.boot.actuate.endpoint.web.WebServerNamespace",
+            "org.springframework.boot.actuate.endpoint.SecurityContext"
+          ]
+        },
+        {
+          "name": "health",
+          "parameterTypes": [
+            "org.springframework.boot.actuate.endpoint.ApiVersion",
+            "org.springframework.boot.actuate.endpoint.web.WebServerNamespace",
+            "org.springframework.boot.actuate.endpoint.SecurityContext",
+            "java.lang.String[]"
+          ]
+        }
+      ]
     },
     {
       "type": "org.springframework.boot.health.actuate.endpoint.HttpCodeStatusMapper"
+    },
+    {
+      "type": "org.springframework.boot.health.actuate.endpoint.IndicatedHealthDescriptor",
+      "methods": [
+        {
+          "name": "getDetails",
+          "parameterTypes": []
+        },
+        {
+          "name": "getStatus",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.springframework.boot.health.actuate.endpoint.SimpleHttpCodeStatusMapper"
@@ -24758,6 +26545,15 @@
     },
     {
       "type": "org.springframework.boot.health.actuate.endpoint.StatusAggregator"
+    },
+    {
+      "type": "org.springframework.boot.health.actuate.endpoint.SystemHealthDescriptor",
+      "methods": [
+        {
+          "name": "getGroups",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.springframework.boot.health.application.AvailabilityStateHealthIndicator"
@@ -25056,6 +26852,19 @@
       "type": "org.springframework.boot.health.contributor.PingHealthIndicator"
     },
     {
+      "type": "org.springframework.boot.health.contributor.Status",
+      "methods": [
+        {
+          "name": "getCode",
+          "parameterTypes": []
+        },
+        {
+          "name": "getDescription",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "org.springframework.boot.health.registry.AbstractRegistry"
     },
     {
@@ -25141,6 +26950,9 @@
     },
     {
       "type": "org.springframework.boot.jpa.autoconfigure.EntityManagerFactoryDependsOnPostProcessor"
+    },
+    {
+      "type": "org.springframework.boot.logging.LogLevel"
     },
     {
       "type": "org.springframework.boot.logging.LoggingSystem"
@@ -26087,10 +27899,17 @@
       ]
     },
     {
+      "type": "org.springframework.boot.tomcat.autoconfigure.TomcatVirtualThreadsWebServerFactoryCustomizer"
+    },
+    {
       "type": "org.springframework.boot.tomcat.autoconfigure.TomcatWebServerConfiguration",
       "methods": [
         {
           "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "tomcatVirtualThreadsProtocolHandlerCustomizer",
           "parameterTypes": []
         },
         {
@@ -26454,6 +28273,9 @@
       ]
     },
     {
+      "type": "org.springframework.boot.web.server.context.WebServerApplicationContext"
+    },
+    {
       "type": "org.springframework.boot.web.server.reactive.context.ReactiveWebServerApplicationContextFactory",
       "methods": [
         {
@@ -26541,7 +28363,16 @@
       "type": "org.springframework.boot.webmvc.actuate.endpoint.web.AbstractWebMvcEndpointHandlerMapping$LinksHandler"
     },
     {
-      "type": "org.springframework.boot.webmvc.actuate.endpoint.web.AbstractWebMvcEndpointHandlerMapping$OperationHandler"
+      "type": "org.springframework.boot.webmvc.actuate.endpoint.web.AbstractWebMvcEndpointHandlerMapping$OperationHandler",
+      "methods": [
+        {
+          "name": "handle",
+          "parameterTypes": [
+            "jakarta.servlet.http.HttpServletRequest",
+            "java.util.Map"
+          ]
+        }
+      ]
     },
     {
       "type": "org.springframework.boot.webmvc.actuate.endpoint.web.AdditionalHealthEndpointPathsWebMvcHandlerMapping"
@@ -26553,7 +28384,16 @@
       "type": "org.springframework.boot.webmvc.actuate.endpoint.web.WebMvcEndpointHandlerMapping"
     },
     {
-      "type": "org.springframework.boot.webmvc.actuate.endpoint.web.WebMvcEndpointHandlerMapping$WebMvcLinksHandler"
+      "type": "org.springframework.boot.webmvc.actuate.endpoint.web.WebMvcEndpointHandlerMapping$WebMvcLinksHandler",
+      "methods": [
+        {
+          "name": "links",
+          "parameterTypes": [
+            "jakarta.servlet.http.HttpServletRequest",
+            "jakarta.servlet.http.HttpServletResponse"
+          ]
+        }
+      ]
     },
     {
       "type": "org.springframework.boot.webmvc.autoconfigure.DispatcherServletAutoConfiguration",
@@ -26891,7 +28731,15 @@
       "type": "org.springframework.boot.webmvc.autoconfigure.error.AbstractErrorController"
     },
     {
-      "type": "org.springframework.boot.webmvc.autoconfigure.error.BasicErrorController"
+      "type": "org.springframework.boot.webmvc.autoconfigure.error.BasicErrorController",
+      "methods": [
+        {
+          "name": "error",
+          "parameterTypes": [
+            "jakarta.servlet.http.HttpServletRequest"
+          ]
+        }
+      ]
     },
     {
       "type": "org.springframework.boot.webmvc.autoconfigure.error.DefaultErrorViewResolver"
@@ -27513,6 +29361,10 @@
         {
           "name": "getQueryHints",
           "parameterTypes": []
+        },
+        {
+          "name": "getQueryHintsForCount",
+          "parameterTypes": []
         }
       ]
     },
@@ -27528,6 +29380,10 @@
     {
       "type": "org.springframework.data.jpa.repository.support.SimpleJpaRepository",
       "methods": [
+        {
+          "name": "count",
+          "parameterTypes": []
+        },
         {
           "name": "findAll",
           "parameterTypes": []
@@ -27560,6 +29416,9 @@
     },
     {
       "type": "org.springframework.data.repository.ListPagingAndSortingRepository"
+    },
+    {
+      "type": "org.springframework.data.repository.NoRepositoryBean"
     },
     {
       "type": "org.springframework.data.repository.PagingAndSortingRepository"
@@ -28097,7 +29956,16 @@
       "type": "org.springframework.security.authentication.UsernamePasswordAuthenticationToken"
     },
     {
-      "type": "org.springframework.security.authentication.event.AuthenticationFailureBadCredentialsEvent"
+      "type": "org.springframework.security.authentication.event.AuthenticationFailureBadCredentialsEvent",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.springframework.security.core.Authentication",
+            "org.springframework.security.core.AuthenticationException"
+          ]
+        }
+      ]
     },
     {
       "type": "org.springframework.security.authentication.event.AuthenticationFailureCredentialsExpiredEvent"
@@ -30785,6 +32653,16 @@
     {
       "type": {
         "proxy": [
+          "org.apache.syncope.core.provisioning.api.job.SchedTaskJobDelegate",
+          "org.springframework.aop.SpringProxy",
+          "org.springframework.aop.framework.Advised",
+          "org.springframework.core.DecoratingProxy"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
           "org.apache.syncope.core.provisioning.api.notification.NotificationJobDelegate",
           "org.apache.syncope.core.provisioning.api.job.StoppableJobDelegate",
           "org.springframework.aop.SpringProxy",
@@ -31020,6 +32898,16 @@
     {
       "type": {
         "lambda": {
+          "declaringClass": "org.apache.syncope.core.starter.NativeJaxbContext",
+          "interfaces": [
+            "org.springframework.beans.factory.config.BeanFactoryPostProcessor"
+          ]
+        }
+      }
+    },
+    {
+      "type": {
+        "lambda": {
           "declaringClass": "org.hibernate.event.internal.EntityCopyNotAllowedObserver",
           "interfaces": [
             "org.hibernate.event.spi.EntityCopyObserverFactory"
@@ -31174,10 +33062,25 @@
       "glob": "META-INF/groovy/org.codehaus.groovy.runtime.ExtensionModule"
     },
     {
+      "glob": "META-INF/indexes.xml"
+    },
+    {
+      "glob": "META-INF/jakarta.address.map"
+    },
+    {
+      "glob": "META-INF/jakarta.default.address.map"
+    },
+    {
+      "glob": "META-INF/jakarta.default.providers"
+    },
+    {
       "glob": "META-INF/jakarta.mime.types"
     },
     {
       "glob": "META-INF/jakarta.mimetypes.default"
+    },
+    {
+      "glob": "META-INF/jakarta.providers"
     },
     {
       "glob": "META-INF/log4j-provider.properties"
@@ -31210,6 +33113,12 @@
       "glob": "META-INF/services/jakarta.el.ExpressionFactory"
     },
     {
+      "glob": "META-INF/services/jakarta.mail.Provider"
+    },
+    {
+      "glob": "META-INF/services/jakarta.mail.util.StreamProvider"
+    },
+    {
       "glob": "META-INF/services/jakarta.persistence.spi.PersistenceProvider"
     },
     {
@@ -31223,6 +33132,9 @@
     },
     {
       "glob": "META-INF/services/jakarta.ws.rs.ext.RuntimeDelegate"
+    },
+    {
+      "glob": "META-INF/services/jakarta.xml.bind.JAXBContextFactory"
     },
     {
       "glob": "META-INF/services/java.net.spi.InetAddressResolverProvider"
@@ -31252,10 +33164,19 @@
       "glob": "META-INF/services/javax.xml.parsers.DocumentBuilderFactory"
     },
     {
+      "glob": "META-INF/services/javax.xml.parsers.SAXParserFactory"
+    },
+    {
       "glob": "META-INF/services/javax.xml.stream.XMLEventFactory"
     },
     {
+      "glob": "META-INF/services/javax.xml.stream.XMLInputFactory"
+    },
+    {
       "glob": "META-INF/services/javax.xml.transform.TransformerFactory"
+    },
+    {
+      "glob": "META-INF/services/javax.xml.validation.SchemaFactory"
     },
     {
       "glob": "META-INF/services/org.apache.juli.logging.Log"
@@ -31369,6 +33290,9 @@
       "glob": "META-INF/spring-autoconfigure-metadata.properties"
     },
     {
+      "glob": "META-INF/spring-orm.xml"
+    },
+    {
       "glob": "META-INF/spring.components"
     },
     {
@@ -31388,6 +33312,9 @@
     },
     {
       "glob": "META-INF/validation.xml"
+    },
+    {
+      "glob": "META-INF/views.xml"
     },
     {
       "glob": "WEB-INF/cxfServletStaticResourcesMap.txt"
@@ -31420,6 +33347,18 @@
       "glob": "com/nimbusds/jose/jca/JCAAware.class"
     },
     {
+      "glob": "config/core-docker.properties"
+    },
+    {
+      "glob": "config/core-docker.xml"
+    },
+    {
+      "glob": "config/core-docker.yaml"
+    },
+    {
+      "glob": "config/core-docker.yml"
+    },
+    {
       "glob": "config/core-native.properties"
     },
     {
@@ -31430,6 +33369,18 @@
     },
     {
       "glob": "config/core-native.yml"
+    },
+    {
+      "glob": "config/core-postgresql.properties"
+    },
+    {
+      "glob": "config/core-postgresql.xml"
+    },
+    {
+      "glob": "config/core-postgresql.yaml"
+    },
+    {
+      "glob": "config/core-postgresql.yml"
     },
     {
       "glob": "config/core.properties"
@@ -31447,6 +33398,18 @@
       "glob": "connectors-framework.properties"
     },
     {
+      "glob": "core-docker.properties"
+    },
+    {
+      "glob": "core-docker.xml"
+    },
+    {
+      "glob": "core-docker.yaml"
+    },
+    {
+      "glob": "core-docker.yml"
+    },
+    {
       "glob": "core-native.properties"
     },
     {
@@ -31457,6 +33420,18 @@
     },
     {
       "glob": "core-native.yml"
+    },
+    {
+      "glob": "core-postgresql.properties"
+    },
+    {
+      "glob": "core-postgresql.xml"
+    },
+    {
+      "glob": "core-postgresql.yaml"
+    },
+    {
+      "glob": "core-postgresql.yml"
     },
     {
       "glob": "core.properties"
@@ -33844,6 +35819,9 @@
       "glob": "org/apache/syncope/core/starter/NativeConnIdContext.class"
     },
     {
+      "glob": "org/apache/syncope/core/starter/NativeJaxbContext.class"
+    },
+    {
       "glob": "org/apache/syncope/core/starter/NativePersistenceContext.class"
     },
     {
@@ -34111,10 +36089,43 @@
       "glob": "org/hibernate/hibernate-mapping-3.0.dtd"
     },
     {
+      "glob": "org/hibernate/hibernate-mapping-4.0.xsd"
+    },
+    {
+      "glob": "org/hibernate/jpa/orm_1_0.xsd"
+    },
+    {
+      "glob": "org/hibernate/jpa/orm_2_0.xsd"
+    },
+    {
+      "glob": "org/hibernate/jpa/orm_2_1.xsd"
+    },
+    {
+      "glob": "org/hibernate/jpa/orm_2_2.xsd"
+    },
+    {
+      "glob": "org/hibernate/jpa/orm_3_0.xsd"
+    },
+    {
+      "glob": "org/hibernate/jpa/orm_3_1.xsd"
+    },
+    {
+      "glob": "org/hibernate/jpa/orm_3_2.xsd"
+    },
+    {
       "glob": "org/hibernate/service/Service.class"
     },
     {
       "glob": "org/hibernate/service/spi/Stoppable.class"
+    },
+    {
+      "glob": "org/hibernate/xsd/mapping/legacy-mapping-4.0.xsd"
+    },
+    {
+      "glob": "org/hibernate/xsd/mapping/mapping-3.1.0.xsd"
+    },
+    {
+      "glob": "org/hibernate/xsd/mapping/mapping-7.0.xsd"
     },
     {
       "glob": "org/hsqldb/resources/sql-state-messages_it.properties"
@@ -34891,6 +36902,9 @@
       "glob": "org/springframework/boot/web/server/autoconfigure/servlet/ServletWebServerConfiguration.class"
     },
     {
+      "glob": "org/springframework/boot/web/server/mime-mappings.properties"
+    },
+    {
       "glob": "org/springframework/boot/web/servlet/support/SpringBootServletInitializer.class"
     },
     {
@@ -35194,6 +37208,9 @@
       "glob": "org/springframework/data/web/config/SpringDataWebConfiguration.class"
     },
     {
+      "glob": "org/springframework/http/mime.types"
+    },
+    {
       "glob": "org/springframework/mail/javamail/mime.types"
     },
     {
@@ -35330,6 +37347,15 @@
     },
     {
       "glob": "org/springframework/security/core/GrantedAuthority.class"
+    },
+    {
+      "glob": "org/springframework/security/messages.properties"
+    },
+    {
+      "glob": "org/springframework/security/messages_it.properties"
+    },
+    {
+      "glob": "org/springframework/security/messages_it_IT.properties"
     },
     {
       "glob": "org/springframework/security/web/AuthenticationEntryPoint.class"
@@ -35682,6 +37708,9 @@
     },
     {
       "bundle": "org.identityconnectors.framework.impl.api.Messages"
+    },
+    {
+      "bundle": "org.springframework.security.messages"
     }
   ]
 }
