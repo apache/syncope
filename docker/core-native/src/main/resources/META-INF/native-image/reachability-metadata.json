@@ -33004,6 +33004,12 @@
           ]
         }
       }
+    },
+    {
+      "type": "org.apache.syncope.common.keymaster.client.api.model.Domain[]"
+    },
+    {
+      "type": "org.apache.syncope.common.keymaster.client.api.model.NetworkService[]"
     }
   ],
   "resources": [
