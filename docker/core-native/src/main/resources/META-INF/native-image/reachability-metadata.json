@@ -9664,6 +9664,9 @@
       "type": "org.apache.syncope.common.lib.policy.PolicyTO"
     },
     {
+      "type": "org.apache.syncope.common.lib.policy.PolicyTO[]"
+    },
+    {
       "type": "org.apache.syncope.common.lib.policy.TicketExpirationPolicyConf"
     },
     {
@@ -9703,13 +9706,22 @@
       "type": "org.apache.syncope.common.lib.to.AnyObjectTO"
     },
     {
+      "type": "org.apache.syncope.common.lib.to.AnyObjectTO[]"
+    },
+    {
       "type": "org.apache.syncope.common.lib.to.AnyTO"
     },
     {
       "type": "org.apache.syncope.common.lib.to.AnyTypeClassTO"
     },
     {
+      "type": "org.apache.syncope.common.lib.to.AnyTypeClassTO[]"
+    },
+    {
       "type": "org.apache.syncope.common.lib.to.AnyTypeTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.AnyTypeTO[]"
     },
     {
       "type": "org.apache.syncope.common.lib.to.AttrRepoTO"
@@ -9888,6 +9900,9 @@
     },
     {
       "type": "org.apache.syncope.common.lib.to.FIQLQueryTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.FIQLQueryTO[]"
     },
     {
       "type": "org.apache.syncope.common.lib.to.GroupTO"
@@ -10331,6 +10346,21 @@
     },
     {
       "type": "org.apache.syncope.common.lib.to.SchemaTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.SchemaTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.PlainSchemaTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.PlainSchemaTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.DerSchemaTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.DerSchemaTO[]"
     },
     {
       "type": "org.apache.syncope.common.lib.to.SecurityQuestionTO"
@@ -33010,6 +33040,1455 @@
     },
     {
       "type": "org.apache.syncope.common.keymaster.client.api.model.NetworkService[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.AuditConfTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ProvisioningTaskTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ProvisioningTaskTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.DelegationTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.JobTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.RelationshipTypeTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.RelatableTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.RelatableTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.UserTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.AnyTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.MembershipTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.MembershipTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ImplementationTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.GroupableRelatableTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.GroupableRelatableTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.LiveSyncTaskTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.LiveSyncTaskTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.EntityTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.NamedEntityTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.RealmTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ExecTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.GroupTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.PullTaskTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.TemplatableTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ProvisioningResult[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.TypeExtensionHolderTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.TypeExtensionHolderTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.AbstractStartEndBean"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.AbstractStartEndBean[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.PropagationTaskTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.PropagationTaskTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.AttributableTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.MailTemplateTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.LinkedAccountTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.LinkedAccountTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.TypeExtensionTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.PagedResult[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.MacroTaskTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.MacroTaskTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ErrorTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ItemContainer[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.AccessTokenTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.PushTaskTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.FormPropertyDefTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.FormPropertyDefTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ConnObject[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.InboundTaskTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.InboundTaskTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.SchedTaskTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.AuditEventTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.NotificationTaskTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.NotificationTaskTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.PropagationStatus"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.RelationshipTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.TaskTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.RelationshipTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.PropagationStatus[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.Item[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.AMSession"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.AMSession[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.AbstractAzureActiveDirectoryConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.AbstractAzureActiveDirectoryConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.AbstractJDBCConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.AbstractJDBCConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.AbstractLDAPConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.AbstractLDAPConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.AbstractOktaConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.AbstractOktaConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.AnyOperations"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.AnyOperations[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.Attr[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.BaseBean[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.EntityTOUtils"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.EntityTOUtils[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.LogOutputStream"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.LogOutputStream[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.OIDCStandardScope"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.OIDCStandardScope[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.RealmMember"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.RealmMember[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.Schema"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.Schema[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.SyncopeClientCompositeException"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.SyncopeClientCompositeException[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.SyncopeClientException"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.SyncopeClientException[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.SyncopeConstants"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.SyncopeConstants[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.SyncopeProperties"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.SyncopeProperties[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.attr.AttrRepoConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.attr.AzureActiveDirectoryAttrRepoConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.attr.AzureActiveDirectoryAttrRepoConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.attr.JDBCAttrRepoConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.attr.JDBCAttrRepoConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.attr.LDAPAttrRepoConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.attr.LDAPAttrRepoConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.attr.OktaAttrRepoConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.attr.OktaAttrRepoConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.attr.StubAttrRepoConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.attr.StubAttrRepoConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.attr.SyncopeAttrRepoConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.attr.SyncopeAttrRepoConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.AbstractOAuth20AuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.AbstractOAuth20AuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.AbstractOIDCAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.AbstractOIDCAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.AppleOIDCAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.AppleOIDCAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.AuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.AzureActiveDirectoryAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.AzureActiveDirectoryAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.AzureOIDCAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.AzureOIDCAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.DuoMfaAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.DuoMfaAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.GoogleMfaAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.GoogleMfaAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.GoogleOIDCAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.GoogleOIDCAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.JDBCAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.JDBCAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.JaasAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.JaasAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.KeycloakOIDCAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.KeycloakOIDCAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.LDAPAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.LDAPAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.LDAPDependantAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.LDAPDependantAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.MFAAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.MFAAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.OAuth20AuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.OAuth20AuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.OIDCAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.OIDCAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.OktaAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.OktaAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.Pac4jAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.Pac4jAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.SAML2IdPAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.SimpleMfaAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.SimpleMfaAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.SpnegoAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.SpnegoAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.StaticAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.StaticAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.SyncopeAuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.SyncopeAuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.X509AuthModuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.auth.X509AuthModuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.clientapps.AbstractAttributeProviderConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.clientapps.AbstractAttributeProviderConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.clientapps.AnonymousUsernameAttributeProviderConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.clientapps.AnonymousUsernameAttributeProviderConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.clientapps.DefaultUsernameAttributeProviderConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.clientapps.DefaultUsernameAttributeProviderConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.clientapps.GroovyUsernameAttributeProviderConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.clientapps.GroovyUsernameAttributeProviderConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.clientapps.PairwiseOidcUsernameAttributeProviderConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.clientapps.PairwiseOidcUsernameAttributeProviderConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.clientapps.PrincipalAttributeUsernameAttributeProviderConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.clientapps.PrincipalAttributeUsernameAttributeProviderConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.clientapps.UsernameAttributeProviderConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.collections.CircularFifoQueue[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.command.CommandArgs[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.command.CommandOutput"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.command.CommandOutput[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.command.CommandTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.form.FormProperty"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.form.FormProperty[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.form.FormPropertyType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.form.FormPropertyValue"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.form.FormPropertyValue[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.form.SyncopeForm[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.info.JavaImplInfo[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.info.NumbersInfo[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.info.PlatformInfo[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.info.SystemInfo[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.password.JDBCPasswordManagementConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.password.JDBCPasswordManagementConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.password.LDAPPasswordManagementConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.password.LDAPPasswordManagementConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.password.PasswordManagementConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.password.RESTPasswordManagementConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.password.RESTPasswordManagementConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.password.SyncopePasswordManagementConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.password.SyncopePasswordManagementConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AbstractAccountRuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AbstractAccountRuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AbstractCorrelationRuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AbstractCorrelationRuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AbstractPasswordRuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AbstractPasswordRuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AccessPolicyConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AccessPolicyTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AccessPolicyTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AccountPolicyTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AccountPolicyTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AccountRuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AccountRuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AttrReleasePolicyConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AttrReleasePolicyTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AttrReleasePolicyTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AuthPolicyConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AuthPolicyTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.AuthPolicyTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.ComposablePolicy"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.ComposablePolicy[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultAccessPolicyConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultAccessPolicyConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultAccountRuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultAccountRuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultAttrReleasePolicyConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultAttrReleasePolicyConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultAuthPolicyConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultAuthPolicyConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultInboundCorrelationRuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultInboundCorrelationRuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultPasswordRuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultPasswordRuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultPushCorrelationRuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultPushCorrelationRuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultTicketExpirationPolicyConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.DefaultTicketExpirationPolicyConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.HaveIBeenPwnedPasswordRuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.HaveIBeenPwnedPasswordRuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.HttpRequestAccessPolicyConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.HttpRequestAccessPolicyConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.InboundCorrelationRuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.InboundCorrelationRuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.InboundPolicyTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.InboundPolicyTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.OpenFGAAccessPolicyConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.OpenFGAAccessPolicyConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.PasswordPolicyTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.PasswordPolicyTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.PasswordRuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.PasswordRuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.PropagationPolicyTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.PropagationPolicyTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.ProvisioningPolicyTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.ProvisioningPolicyTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.PushCorrelationRuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.PushCorrelationRuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.PushPolicyTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.PushPolicyTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.RemoteEndpointAccessPolicyConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.RemoteEndpointAccessPolicyConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.RuleConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.RuleConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.TicketExpirationPolicyConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.TicketExpirationPolicyTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.TicketExpirationPolicyTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.TimeBasedAccessPolicyConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.policy.TimeBasedAccessPolicyConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.report.ReportConf"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.report.ReportConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.report.SearchCondition"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.report.SearchCondition[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.AbstractPatch"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.AbstractPatch[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.AbstractPatchItem"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.AbstractPatchItem[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.AbstractReplacePatchItem"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.AbstractReplacePatchItem[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.AnyCR[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.AnyObjectCR[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.AnyObjectUR[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.AnyUR[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.AttrPatch"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.AttrPatch[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.BooleanReplacePatchItem"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.BooleanReplacePatchItem[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.GroupCR[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.GroupUR[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.LinkedAccountUR"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.LinkedAccountUR[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.LongPatchItem"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.LongPatchItem[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.MembershipUR"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.MembershipUR[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.PasswordPatch[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.RelationshipUR"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.RelationshipUR[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.ResourceAR"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.ResourceAR[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.ResourceDR"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.ResourceDR[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.StatusR[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.StringPatchItem"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.StringPatchItem[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.StringReplacePatchItem"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.StringReplacePatchItem[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.UserCR[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.request.UserUR[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.AbstractFiqlSearchConditionBuilder"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.AbstractFiqlSearchConditionBuilder[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.AnyObjectCompleteCondition"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.AnyObjectCompleteCondition[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.AnyObjectFiqlSearchConditionBuilder"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.AnyObjectFiqlSearchConditionBuilder[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.AnyObjectPartialCondition"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.AnyObjectPartialCondition[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.AnyObjectProperty"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.AnyObjectProperty[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.ConnObjectTOCompleteCondition"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.ConnObjectTOCompleteCondition[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.ConnObjectTOFiqlSearchConditionBuilder"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.ConnObjectTOFiqlSearchConditionBuilder[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.ConnObjectTOPartialCondition"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.ConnObjectTOPartialCondition[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.ConnObjectTOProperty"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.ConnObjectTOProperty[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.GroupCompleteCondition"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.GroupCompleteCondition[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.GroupFiqlSearchConditionBuilder"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.GroupFiqlSearchConditionBuilder[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.GroupPartialCondition"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.GroupPartialCondition[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.GroupProperty"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.GroupProperty[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.OrderByClauseBuilder"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.OrderByClauseBuilder[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.RealmCompleteCondition"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.RealmCompleteCondition[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.RealmFiqlSearchConditionBuilder"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.RealmFiqlSearchConditionBuilder[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.RealmPartialCondition"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.RealmPartialCondition[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.RealmProperty"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.RealmProperty[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.SearchableFields"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.SearchableFields[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.SpecialAttr"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.SpecialAttr[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.SyncopeCompleteCondition"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.SyncopeCompleteCondition[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.SyncopeFiqlParser"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.SyncopeFiqlParser[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.SyncopeFiqlSearchCondition"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.SyncopeFiqlSearchCondition[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.SyncopePartialCondition"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.SyncopePartialCondition[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.SyncopeProperty"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.SyncopeProperty[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.UserCompleteCondition"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.UserCompleteCondition[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.UserFiqlSearchConditionBuilder"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.UserFiqlSearchConditionBuilder[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.UserPartialCondition"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.UserPartialCondition[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.UserProperty"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.search.UserProperty[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.AttrRepoTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.AuthModuleTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.AuthProfileTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.CASSPClientAppTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.CASSPClientAppTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ClientAppTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ConnIdBundle[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ConnIdObjectClass"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ConnIdObjectClass[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.Mapping[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.OIDCOpEntityTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.OIDCRPClientAppTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.OIDCRPClientAppTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.OrgUnit[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.PagedConnObjectResult"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.PagedConnObjectResult[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.PasswordManagementTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.Provision[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ProvisioningReport"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ProvisioningReport[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.ReconStatus[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.RemediationTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.SAML2EntityTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.SAML2EntityTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.SAML2IdPEntityTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.SAML2SPClientAppTO"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.to.SAML2SPClientAppTO[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.AMEntitlement[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.AnyEntitlement"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.AnyEntitlement[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.AnyTypeKind[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.AttrRepoState[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.AttrSchemaType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.AuthModuleState[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.BackOffStrategy[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.CaseCanonicalizationMode"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.CaseCanonicalizationMode[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.CipherAlgorithm[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ClientAppType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ClientExceptionType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ConflictResolutionAction[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ConnConfPropSchema[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ConnConfProperty[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ConnPoolConf[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ConnectorCapability[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.EntitlementsHolder"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.EntitlementsHolder[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.EntityViolationType"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.EntityViolationType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ExecStatus"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ExecStatus[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.IdMEntitlement[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.IdMImplementationType"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.IdMImplementationType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.IdRepoEntitlement[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.IdRepoImplementationType"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.IdRepoImplementationType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ImplementationEngine[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ImplementationTypesHolder"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ImplementationTypesHolder[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.JobAction[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.JobType"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.JobType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.LogoutType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.MailTemplateFormat[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.MappingPurpose[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.MatchType"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.MatchType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.MatchingRule[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.MetadataCriteriaDirection[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.Mfa[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.MfaCheck[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.OIDCApplicationType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.OIDCClientAuthenticationMethod[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.OIDCGrantType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.OIDCResponseType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.OIDCSubjectType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.OIDCTokenEncryptionAlg[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.OIDCTokenEncryptionEncoding[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.OIDCTokenSigningAlg[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.OpEvent"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.OpEvent[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.PatchOperation"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.PatchOperation[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.PersistentIdGenerator"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.PersistentIdGenerator[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.PolicyType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ProvisionAction"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ProvisionAction[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.PullMode[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ReportTemplateFormat"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ReportTemplateFormat[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ResourceAssociationAction"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ResourceAssociationAction[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ResourceDeassociationAction"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ResourceDeassociationAction[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ResourceOperation[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.SAML2BindingType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.SAML2SPNameId[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.SchemaType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.SigningCredentialType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.StatusRType"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.StatusRType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.TaskType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.ThreadPoolSettings[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.TraceLevel[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.TriStateBoolean"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.TriStateBoolean[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.UnmatchingRule[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.X509PolicySetting"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.X509PolicySetting[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.X509PrincipalType"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.X509PrincipalType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.X509RevocationCheckerType"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.X509RevocationCheckerType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.X509RevocationFetcherType"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.X509RevocationFetcherType[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.X509SubjectDnFormat"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.X509SubjectDnFormat[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.types.XmlSecAlgorithm[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.wa.GoogleMfaAuthAccount[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.wa.GoogleMfaAuthToken[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.wa.ImpersonationAccount[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.wa.MfaTrustedDevice[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.wa.WAClientApp"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.wa.WAClientApp[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.wa.WAConsentDecision[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.wa.WebAuthnAccount[]"
+    },
+    {
+      "type": "org.apache.syncope.common.lib.wa.WebAuthnDeviceCredential[]"
     }
   ],
   "resources": [
