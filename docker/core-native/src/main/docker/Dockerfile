@@ -52,4 +52,4 @@ WORKDIR /opt/syncope
 USER nonroot
 
 EXPOSE 8080
-ENTRYPOINT ["/opt/syncope/bin/syncope"]
+ENTRYPOINT ["/opt/syncope/bin/syncope", "-Dsyncope.connid.location=file:/opt/syncope/bundles"]
