@@ -127,8 +127,8 @@ public class UserIssuesITCase extends AbstractITCase {
     public static void testPropagationActionsSetup() {
         ImplementationTO propagationActions = null;
         try {
-            propagationActions = IMPLEMENTATION_SERVICE.read(
-                    IdMImplementationType.PROPAGATION_ACTIONS, LDAPPasswordPropagationActions.class.getSimpleName());
+            propagationActions = IMPLEMENTATION_SERVICE.read(IdMImplementationType.PROPAGATION_ACTIONS,
+                    LDAPPasswordPropagationActions.class.getSimpleName());
         } catch (SyncopeClientException e) {
             if (e.getType().getResponseStatus() == Response.Status.NOT_FOUND) {
                 propagationActions = new ImplementationTO();
@@ -137,8 +137,8 @@ public class UserIssuesITCase extends AbstractITCase {
                 propagationActions.setType(IdMImplementationType.PROPAGATION_ACTIONS);
                 propagationActions.setBody(LDAPPasswordPropagationActions.class.getName());
                 Response response = IMPLEMENTATION_SERVICE.create(propagationActions);
-                propagationActions = IMPLEMENTATION_SERVICE.read(
-                        propagationActions.getType(), response.getHeaderString(RESTHeaders.RESOURCE_KEY));
+                propagationActions = IMPLEMENTATION_SERVICE.read(propagationActions.getType(),
+                        response.getHeaderString(RESTHeaders.RESOURCE_KEY));
             }
         }
         assertNotNull(propagationActions);
@@ -162,11 +162,12 @@ public class UserIssuesITCase extends AbstractITCase {
         assertTrue(userTO.getResources().isEmpty());
 
         // 2. update assigning a resource forcing mandatory constraints: must fail with RequiredValuesMissing
-        UserUR userUR = new UserUR.Builder(userTO.getKey()).
-                password(new PasswordPatch.Builder().value("newPassword123").build()).
-                resource(new StringPatchItem.Builder().
-                        operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_WS2).build()).
-                build();
+        UserUR userUR = new UserUR.Builder(userTO.getKey()).password(
+                        new PasswordPatch.Builder().value("newPassword123").build())
+                .resource(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE)
+                        .value(RESOURCE_NAME_WS2)
+                        .build())
+                .build();
 
         try {
             userTO = updateUser(userUR).getEntity();
@@ -180,8 +181,10 @@ public class UserIssuesITCase extends AbstractITCase {
         userUR = new UserUR();
         userUR.setKey(userTO.getKey());
         userUR.setPassword(new PasswordPatch.Builder().value("newPassword123").build());
-        userUR.getResources().add(new StringPatchItem.Builder().
-                operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_WS1).build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE)
+                        .value(RESOURCE_NAME_WS1)
+                        .build());
 
         ProvisioningResult<UserTO> result = updateUser(userUR);
         assertNotNull(result.getPropagationStatuses().getFirst().getFailureReason());
@@ -192,8 +195,10 @@ public class UserIssuesITCase extends AbstractITCase {
         userUR = new UserUR();
         userUR.setKey(userTO.getKey());
         userUR.setPassword(new PasswordPatch.Builder().value("newPassword123456").build());
-        userUR.getResources().add(new StringPatchItem.Builder().
-                operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_CSV).build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE)
+                        .value(RESOURCE_NAME_CSV)
+                        .build());
 
         updateUser(userUR);
     }
@@ -208,14 +213,16 @@ public class UserIssuesITCase extends AbstractITCase {
         assertEquals(1, userTO.getResources().size());
 
         JdbcTemplate jdbcTemplate = new JdbcTemplate(testDataSource);
-        String username = queryForObject(
-                jdbcTemplate, MAX_WAIT_SECONDS, "SELECT id FROM test WHERE id=?", String.class, userTO.getUsername());
+        String username = queryForObject(jdbcTemplate, MAX_WAIT_SECONDS, "SELECT id FROM test WHERE id=?", String.class,
+                userTO.getUsername());
         assertEquals(userTO.getUsername(), username);
 
         UserUR userUR = new UserUR();
         userUR.setKey(userTO.getKey());
-        userUR.getResources().add(
-                new StringPatchItem.Builder().operation(PatchOperation.DELETE).value(RESOURCE_NAME_TESTDB).build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.DELETE)
+                        .value(RESOURCE_NAME_TESTDB)
+                        .build());
 
         userTO = updateUser(userUR).getEntity();
         assertTrue(userTO.getResources().isEmpty());
@@ -258,10 +265,14 @@ public class UserIssuesITCase extends AbstractITCase {
 
         UserUR userUR = new UserUR();
         userUR.setKey(userTO.getKey());
-        userUR.setPassword(new PasswordPatch.Builder().onSyncope(false).
-                resource(RESOURCE_NAME_TESTDB).value("123password").build());
-        userUR.getResources().add(new StringPatchItem.Builder().
-                operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_TESTDB).build());
+        userUR.setPassword(new PasswordPatch.Builder().onSyncope(false)
+                .resource(RESOURCE_NAME_TESTDB)
+                .value("123password")
+                .build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE)
+                        .value(RESOURCE_NAME_TESTDB)
+                        .build());
 
         ProvisioningResult<UserTO> result = updateUser(userUR);
         assertNotNull(result);
@@ -332,10 +343,9 @@ public class UserIssuesITCase extends AbstractITCase {
         // -----------------------------------
         // Remove the first membership: de-provisioning shouldn't happen
         // -----------------------------------
-        UserUR userUR = new UserUR.Builder(userTO.getKey()).
-                membership(new MembershipUR.Builder(userTO.getMemberships().getFirst().getGroupKey()).
-                        operation(PatchOperation.DELETE).build()).
-                build();
+        UserUR userUR = new UserUR.Builder(userTO.getKey()).membership(
+                new MembershipUR.Builder(userTO.getMemberships().getFirst().getGroupKey()).operation(
+                        PatchOperation.DELETE).build()).build();
 
         userTO = updateUser(userUR).getEntity();
         assertNotNull(userTO);
@@ -351,8 +361,10 @@ public class UserIssuesITCase extends AbstractITCase {
         userUR = new UserUR();
         userUR.setKey(userTO.getKey());
 
-        userUR.getResources().add(new StringPatchItem.Builder().operation(PatchOperation.DELETE).
-                value(userTO.getResources().iterator().next()).build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.DELETE)
+                        .value(userTO.getResources().iterator().next())
+                        .build());
 
         userTO = updateUser(userUR).getEntity();
         assertNotNull(userTO);
@@ -366,10 +378,9 @@ public class UserIssuesITCase extends AbstractITCase {
         // -----------------------------------
         // Remove the first membership: de-provisioning should happen
         // -----------------------------------
-        userUR = new UserUR.Builder(userTO.getKey()).
-                membership(new MembershipUR.Builder(userTO.getMemberships().getFirst().getGroupKey()).
-                        operation(PatchOperation.DELETE).build()).
-                build();
+        userUR = new UserUR.Builder(userTO.getKey()).membership(
+                new MembershipUR.Builder(userTO.getMemberships().getFirst().getGroupKey()).operation(
+                        PatchOperation.DELETE).build()).build();
 
         userTO = updateUser(userUR).getEntity();
         assertNotNull(userTO);
@@ -411,8 +422,9 @@ public class UserIssuesITCase extends AbstractITCase {
 
     @Test()
     public void issueSYNCOPE51() {
-        String originalCA = confParamOps.get(SyncopeConstants.MASTER_DOMAIN,
-                StandardConfParams.PASSWORD_CIPHER_ALGORITHM, null, String.class);
+        String originalCA =
+                confParamOps.get(SyncopeConstants.MASTER_DOMAIN, StandardConfParams.PASSWORD_CIPHER_ALGORITHM, null,
+                        String.class);
         confParamOps.set(SyncopeConstants.MASTER_DOMAIN, StandardConfParams.PASSWORD_CIPHER_ALGORITHM, "MD5");
 
         UserCR userCR = UserITCase.getSample("syncope51@syncope.apache.org");
@@ -441,8 +453,10 @@ public class UserIssuesITCase extends AbstractITCase {
         userUR.setKey(userTO.getKey());
 
         // this resource has not a mapping for Password
-        userUR.getResources().add(new StringPatchItem.Builder().
-                operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_UPDATE).build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE)
+                        .value(RESOURCE_NAME_UPDATE)
+                        .build());
 
         userTO = updateUser(userUR).getEntity();
         assertNotNull(userTO);
@@ -475,16 +489,16 @@ public class UserIssuesITCase extends AbstractITCase {
 
         String pwdOnSyncope = getPassword(userTO.getKey());
 
-        ConnObject userOnDb = RESOURCE_SERVICE.readConnObject(
-                RESOURCE_NAME_TESTDB, AnyTypeKind.USER.name(), userTO.getKey());
+        ConnObject userOnDb =
+                RESOURCE_SERVICE.readConnObject(RESOURCE_NAME_TESTDB, AnyTypeKind.USER.name(), userTO.getKey());
         Attr pwdOnTestDbAttr = userOnDb.getAttr(OperationalAttributes.PASSWORD_NAME).orElseThrow();
         assertNotNull(pwdOnTestDbAttr);
         assertNotNull(pwdOnTestDbAttr.getValues());
         assertFalse(pwdOnTestDbAttr.getValues().isEmpty());
         String pwdOnTestDb = pwdOnTestDbAttr.getValues().getFirst();
 
-        ConnObject userOnDb2 = RESOURCE_SERVICE.readConnObject(
-                RESOURCE_NAME_TESTDB2, AnyTypeKind.USER.name(), userTO.getKey());
+        ConnObject userOnDb2 =
+                RESOURCE_SERVICE.readConnObject(RESOURCE_NAME_TESTDB2, AnyTypeKind.USER.name(), userTO.getKey());
         Attr pwdOnTestDb2Attr = userOnDb2.getAttr(OperationalAttributes.PASSWORD_NAME).orElseThrow();
         assertNotNull(pwdOnTestDb2Attr);
         assertNotNull(pwdOnTestDb2Attr.getValues());
@@ -494,8 +508,10 @@ public class UserIssuesITCase extends AbstractITCase {
         // 2. request to change password only on testdb (no Syncope, no testdb2)
         UserUR userUR = new UserUR();
         userUR.setKey(userTO.getKey());
-        userUR.setPassword(new PasswordPatch.Builder().value(UUID.randomUUID().toString()).onSyncope(false).
-                resource(RESOURCE_NAME_TESTDB).build());
+        userUR.setPassword(new PasswordPatch.Builder().value(UUID.randomUUID().toString())
+                .onSyncope(false)
+                .resource(RESOURCE_NAME_TESTDB)
+                .build());
 
         ProvisioningResult<UserTO> result = updateUser(userUR);
         userTO = result.getEntity();
@@ -528,8 +544,9 @@ public class UserIssuesITCase extends AbstractITCase {
     @Test
     public void issueSYNCOPE136AES() {
         // 1. read configured cipher algorithm in order to be able to restore it at the end of test
-        String origpwdCipherAlgo = confParamOps.get(SyncopeConstants.MASTER_DOMAIN,
-                StandardConfParams.PASSWORD_CIPHER_ALGORITHM, null, String.class);
+        String origpwdCipherAlgo =
+                confParamOps.get(SyncopeConstants.MASTER_DOMAIN, StandardConfParams.PASSWORD_CIPHER_ALGORITHM, null,
+                        String.class);
 
         // 2. set AES password cipher algorithm
         confParamOps.set(SyncopeConstants.MASTER_DOMAIN, StandardConfParams.PASSWORD_CIPHER_ALGORITHM, "AES");
@@ -546,8 +563,10 @@ public class UserIssuesITCase extends AbstractITCase {
             // 4. update user, assign a propagation priority resource but don't provide any password
             UserUR userUR = new UserUR();
             userUR.setKey(userTO.getKey());
-            userUR.getResources().add(new StringPatchItem.Builder().
-                    operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_LDAP).build());
+            userUR.getResources()
+                    .add(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE)
+                            .value(RESOURCE_NAME_LDAP)
+                            .build());
             userUR.setPassword(new PasswordPatch.Builder().onSyncope(false).resource(RESOURCE_NAME_LDAP).build());
 
             ProvisioningResult<UserTO> result = updateUser(userUR);
@@ -565,8 +584,8 @@ public class UserIssuesITCase extends AbstractITCase {
             assertEquals(ExecStatus.SUCCESS, prop.getStatus());
         } finally {
             // restore initial cipher algorithm
-            confParamOps.set(
-                    SyncopeConstants.MASTER_DOMAIN, StandardConfParams.PASSWORD_CIPHER_ALGORITHM, origpwdCipherAlgo);
+            confParamOps.set(SyncopeConstants.MASTER_DOMAIN, StandardConfParams.PASSWORD_CIPHER_ALGORITHM,
+                    origpwdCipherAlgo);
 
             if (userTO != null) {
                 deleteUser(userTO.getKey());
@@ -585,8 +604,10 @@ public class UserIssuesITCase extends AbstractITCase {
         // 2. update user, assign a propagation priority resource but don't provide any password
         UserUR userUR = new UserUR();
         userUR.setKey(userTO.getKey());
-        userUR.getResources().add(new StringPatchItem.Builder().
-                operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_LDAP).build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE)
+                        .value(RESOURCE_NAME_LDAP)
+                        .build());
         userUR.setPassword(new PasswordPatch.Builder().onSyncope(false).resource(RESOURCE_NAME_LDAP).build());
 
         ProvisioningResult<UserTO> result = updateUser(userUR);
@@ -604,12 +625,9 @@ public class UserIssuesITCase extends AbstractITCase {
 
     @Test
     public void issueSYNCOPE265() {
-        String[] userKeys = {
-            "1417acbe-cbf6-4277-9372-e75e04f97000",
-            "74cd8ece-715a-44a4-a736-e17b46c4e7e6",
-            "b3cbc78d-32e6-4bd4-92e0-bbe07566a2ee",
-            "c9b2dec2-00a7-4855-97c0-d854842b4b24",
-            "823074dc-d280-436d-a7dd-07399fae48ec" };
+        String[] userKeys = { "1417acbe-cbf6-4277-9372-e75e04f97000", "74cd8ece-715a-44a4-a736-e17b46c4e7e6",
+                "b3cbc78d-32e6-4bd4-92e0-bbe07566a2ee", "c9b2dec2-00a7-4855-97c0-d854842b4b24",
+                "823074dc-d280-436d-a7dd-07399fae48ec" };
 
         for (String userKey : userKeys) {
             UserUR userUR = new UserUR();
@@ -624,9 +642,13 @@ public class UserIssuesITCase extends AbstractITCase {
     public void issueSYNCOPE354() {
         // change resource-ldap group mapping for including uniqueMember (need for assertions below)
         ResourceTO ldap = RESOURCE_SERVICE.read(RESOURCE_NAME_LDAP);
-        ldap.getProvision(AnyTypeKind.GROUP.name()).orElseThrow().getMapping().getItems().stream().
-                filter(item -> ("description".equals(item.getExtAttrName()))).
-                forEach(item -> item.setExtAttrName("uniqueMember"));
+        ldap.getProvision(AnyTypeKind.GROUP.name())
+                .orElseThrow()
+                .getMapping()
+                .getItems()
+                .stream()
+                .filter(item -> ("description".equals(item.getExtAttrName())))
+                .forEach(item -> item.setExtAttrName("uniqueMember"));
         RESOURCE_SERVICE.update(ldap);
 
         // 1. create group with LDAP resource
@@ -648,17 +670,20 @@ public class UserIssuesITCase extends AbstractITCase {
         assertNotNull(RESOURCE_SERVICE.readConnObject(RESOURCE_NAME_LDAP, AnyTypeKind.USER.name(), userTO.getKey()));
 
         // 3. read group on resource, check that user DN is included in uniqueMember
-        ConnObject connObj = RESOURCE_SERVICE.readConnObject(
-                RESOURCE_NAME_LDAP, AnyTypeKind.GROUP.name(), groupTO.getKey());
+        ConnObject connObj =
+                RESOURCE_SERVICE.readConnObject(RESOURCE_NAME_LDAP, AnyTypeKind.GROUP.name(), groupTO.getKey());
         assertNotNull(connObj);
-        assertTrue(connObj.getAttr("uniqueMember").orElseThrow().getValues().
-                contains("uid=" + userTO.getUsername() + ",ou=people,o=isp"));
+        assertTrue(connObj.getAttr("uniqueMember")
+                .orElseThrow()
+                .getValues()
+                .contains("uid=" + userTO.getUsername() + ",ou=people,o=isp"));
 
         // 4. remove membership
         UserUR userUR = new UserUR();
         userUR.setKey(userTO.getKey());
-        userUR.getMemberships().add(new MembershipUR.Builder(userTO.getMemberships().getFirst().getGroupKey()).
-                operation(PatchOperation.DELETE).build());
+        userUR.getMemberships()
+                .add(new MembershipUR.Builder(userTO.getMemberships().getFirst().getGroupKey()).operation(
+                        PatchOperation.DELETE).build());
 
         userTO = updateUser(userUR).getEntity();
         assertTrue(userTO.getResources().contains(RESOURCE_NAME_LDAP));
@@ -666,8 +691,10 @@ public class UserIssuesITCase extends AbstractITCase {
         // 5. read group on resource, check that user DN was removed from uniqueMember
         connObj = RESOURCE_SERVICE.readConnObject(RESOURCE_NAME_LDAP, AnyTypeKind.GROUP.name(), groupTO.getKey());
         assertNotNull(connObj);
-        assertFalse(connObj.getAttr("uniqueMember").orElseThrow().getValues().
-                contains("uid=" + userTO.getUsername() + ",ou=people,o=isp"));
+        assertFalse(connObj.getAttr("uniqueMember")
+                .orElseThrow()
+                .getValues()
+                .contains("uid=" + userTO.getUsername() + ",ou=people,o=isp"));
 
         // 6. user has still the LDAP resource assigned - SYNCOPE-1222
         userTO = USER_SERVICE.read(userTO.getKey());
@@ -675,9 +702,13 @@ public class UserIssuesITCase extends AbstractITCase {
         assertNotNull(RESOURCE_SERVICE.readConnObject(RESOURCE_NAME_LDAP, AnyTypeKind.USER.name(), userTO.getKey()));
 
         // 7. restore original resource-ldap group mapping
-        ldap.getProvision(AnyTypeKind.GROUP.name()).orElseThrow().getMapping().getItems().stream().
-                filter(item -> "uniqueMember".equals(item.getExtAttrName())).
-                forEach(item -> item.setExtAttrName("description"));
+        ldap.getProvision(AnyTypeKind.GROUP.name())
+                .orElseThrow()
+                .getMapping()
+                .getItems()
+                .stream()
+                .filter(item -> "uniqueMember".equals(item.getExtAttrName()))
+                .forEach(item -> item.setExtAttrName("description"));
         RESOURCE_SERVICE.update(ldap);
     }
 
@@ -695,8 +726,9 @@ public class UserIssuesITCase extends AbstractITCase {
         // 2. create user with membership of the above group
         UserCR userCR = UserITCase.getUniqueSample("syncope357@syncope.apache.org");
         userCR.getPlainAttrs().add(attr("obscure", "valueToBeObscured"));
-        userCR.getPlainAttrs().add(attr("photo", Base64.getEncoder().encodeToString(
-                getClass().getResourceAsStream("/favicon.jpg").readAllBytes())));
+        userCR.getPlainAttrs()
+                .add(attr("photo", Base64.getEncoder()
+                        .encodeToString(getClass().getResourceAsStream("/favicon.jpg").readAllBytes())));
         userCR.getMemberships().add(new MembershipTO.Builder(groupTO.getKey()).build());
 
         UserTO userTO = createUser(userCR).getEntity();
@@ -705,14 +737,13 @@ public class UserIssuesITCase extends AbstractITCase {
         assertNotNull(userTO.getPlainAttr("photo"));
 
         // 3. read user on resource
-        ConnObject connObj = RESOURCE_SERVICE.readConnObject(
-                RESOURCE_NAME_LDAP, AnyTypeKind.USER.name(), userTO.getKey());
+        ConnObject connObj =
+                RESOURCE_SERVICE.readConnObject(RESOURCE_NAME_LDAP, AnyTypeKind.USER.name(), userTO.getKey());
         assertNotNull(connObj);
         Attr registeredAddress = connObj.getAttr("registeredAddress").orElseThrow();
         assertEquals(userTO.getPlainAttr("obscure").orElseThrow().getValues(), registeredAddress.getValues());
         Attr jpegPhoto = connObj.getAttr("jpegPhoto").orElseThrow();
-        assertEquals(
-                userTO.getPlainAttr("photo").orElseThrow().getValues().getFirst(),
+        assertEquals(userTO.getPlainAttr("photo").orElseThrow().getValues().getFirst(),
                 jpegPhoto.getValues().getFirst());
 
         // 4. remove group
@@ -738,8 +769,10 @@ public class UserIssuesITCase extends AbstractITCase {
         // 2. assign resource without specifying a new pwd and check propagation failure
         UserUR userUR = new UserUR();
         userUR.setKey(userTO.getKey());
-        userUR.getResources().add(new StringPatchItem.Builder().
-                operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_TESTDB).build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE)
+                        .value(RESOURCE_NAME_TESTDB)
+                        .build());
 
         ProvisioningResult<UserTO> result = updateUser(userUR);
         assertNotNull(result);
@@ -752,9 +785,9 @@ public class UserIssuesITCase extends AbstractITCase {
         // 3. request to change password only on testdb
         userUR = new UserUR();
         userUR.setKey(userTO.getKey());
-        userUR.setPassword(
-                new PasswordPatch.Builder().value(getUUIDString() + "abbcbcbddd123").resource(RESOURCE_NAME_TESTDB).
-                        build());
+        userUR.setPassword(new PasswordPatch.Builder().value(getUUIDString() + "abbcbcbddd123")
+                .resource(RESOURCE_NAME_TESTDB)
+                .build());
 
         result = updateUser(userUR);
         assertEquals(RESOURCE_NAME_TESTDB, userTO.getResources().iterator().next());
@@ -783,15 +816,21 @@ public class UserIssuesITCase extends AbstractITCase {
         UserUR userUR = new UserUR();
         userUR.setKey(userTO.getKey());
         userUR.setPassword(new PasswordPatch.Builder().value("newPassword123").build());
-        userUR.getResources().add(new StringPatchItem.Builder().
-                operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_WS1).build());
-        userUR.getResources().add(new StringPatchItem.Builder().
-                operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_TESTDB).build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE)
+                        .value(RESOURCE_NAME_WS1)
+                        .build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE)
+                        .value(RESOURCE_NAME_TESTDB)
+                        .build());
         ProvisioningResult<UserTO> result = updateUser(userUR);
 
-        PropagationStatus ws1PropagationStatus = result.getPropagationStatuses().stream().
-                filter(propStatus -> RESOURCE_NAME_WS1.equals(propStatus.getResource())).
-                findFirst().orElse(null);
+        PropagationStatus ws1PropagationStatus = result.getPropagationStatuses()
+                .stream()
+                .filter(propStatus -> RESOURCE_NAME_WS1.equals(propStatus.getResource()))
+                .findFirst()
+                .orElse(null);
         assertNotNull(ws1PropagationStatus);
         assertEquals(RESOURCE_NAME_WS1, ws1PropagationStatus.getResource());
         assertNotNull(ws1PropagationStatus.getFailureReason());
@@ -802,19 +841,19 @@ public class UserIssuesITCase extends AbstractITCase {
     public void issueSYNCOPE420() throws IOException {
         ImplementationTO logicActions;
         try {
-            logicActions = IMPLEMENTATION_SERVICE.read(
-                    IdRepoImplementationType.LOGIC_ACTIONS, "DoubleValueLogicActions");
+            logicActions =
+                    IMPLEMENTATION_SERVICE.read(IdRepoImplementationType.LOGIC_ACTIONS, "DoubleValueLogicActions");
         } catch (SyncopeClientException e) {
             logicActions = new ImplementationTO();
             logicActions.setKey("DoubleValueLogicActions");
             logicActions.setEngine(ImplementationEngine.GROOVY);
             logicActions.setType(IdRepoImplementationType.LOGIC_ACTIONS);
-            logicActions.setBody(new String(
-                    getClass().getResourceAsStream("/DoubleValueLogicActions.groovy").readAllBytes(),
-                    StandardCharsets.UTF_8));
+            logicActions.setBody(
+                    new String(getClass().getResourceAsStream("/DoubleValueLogicActions.groovy").readAllBytes(),
+                            StandardCharsets.UTF_8));
             Response response = IMPLEMENTATION_SERVICE.create(logicActions);
-            logicActions = IMPLEMENTATION_SERVICE.read(
-                    logicActions.getType(), response.getHeaderString(RESTHeaders.RESOURCE_KEY));
+            logicActions = IMPLEMENTATION_SERVICE.read(logicActions.getType(),
+                    response.getHeaderString(RESTHeaders.RESOURCE_KEY));
         }
         assertNotNull(logicActions);
 
@@ -864,16 +903,20 @@ public class UserIssuesITCase extends AbstractITCase {
         // 2. try to update user by subscribing a resource - works but propagation is not even attempted
         UserUR userUR = new UserUR();
         userUR.setKey(userTO.getKey());
-        userUR.getResources().add(new StringPatchItem.Builder().
-                operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_WS1).build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE)
+                        .value(RESOURCE_NAME_WS1)
+                        .build());
 
         ProvisioningResult<UserTO> result = updateUser(userUR);
         assertNotNull(result);
         userTO = result.getEntity();
         assertEquals(Set.of(RESOURCE_NAME_WS1), userTO.getResources());
         assertNotEquals(ExecStatus.SUCCESS, result.getPropagationStatuses().getFirst().getStatus());
-        assertTrue(result.getPropagationStatuses().getFirst().getFailureReason().
-                startsWith("Not attempted because there are mandatory attributes without value(s): [__PASSWORD__]"));
+        assertTrue(result.getPropagationStatuses()
+                .getFirst()
+                .getFailureReason()
+                .startsWith("Not attempted because there are mandatory attributes without value(s): [__PASSWORD__]"));
     }
 
     @Test
@@ -889,10 +932,8 @@ public class UserIssuesITCase extends AbstractITCase {
                 RESOURCE_SERVICE.readConnObject(RESOURCE_NAME_LDAP, AnyTypeKind.USER.name(), userTO.getKey());
 
         // 3. try (and succeed) to perform simple LDAP binding with provided password ('password123')
-        assertNotNull(getLdapRemoteObject(
-                connObject.getAttr(Name.NAME).orElseThrow().getValues().getFirst(),
-                DEFAULT_PASSWORD,
-                connObject.getAttr(Name.NAME).orElseThrow().getValues().getFirst()));
+        assertNotNull(getLdapRemoteObject(connObject.getAttr(Name.NAME).orElseThrow().getValues().getFirst(),
+                DEFAULT_PASSWORD, connObject.getAttr(Name.NAME).orElseThrow().getValues().getFirst()));
 
         // 4. update user without any password change request
         UserUR userUR = new UserUR();
@@ -903,10 +944,8 @@ public class UserIssuesITCase extends AbstractITCase {
         USER_SERVICE.update(userUR);
 
         // 5. try (and succeed again) to perform simple LDAP binding: password has not changed
-        assertNotNull(getLdapRemoteObject(
-                connObject.getAttr(Name.NAME).orElseThrow().getValues().getFirst(),
-                DEFAULT_PASSWORD,
-                connObject.getAttr(Name.NAME).orElseThrow().getValues().getFirst()));
+        assertNotNull(getLdapRemoteObject(connObject.getAttr(Name.NAME).orElseThrow().getValues().getFirst(),
+                DEFAULT_PASSWORD, connObject.getAttr(Name.NAME).orElseThrow().getValues().getFirst()));
     }
 
     @Test
@@ -932,9 +971,10 @@ public class UserIssuesITCase extends AbstractITCase {
 
         Mapping ws1NewUMapping = ws1.getProvision(AnyTypeKind.USER.name()).orElseThrow().getMapping();
         // change purpose from NONE to BOTH
-        ws1NewUMapping.getItems().stream().
-                filter(itemTO -> "firstname".equals(itemTO.getIntAttrName())).
-                forEach(itemTO -> itemTO.setPurpose(MappingPurpose.BOTH));
+        ws1NewUMapping.getItems()
+                .stream()
+                .filter(itemTO -> "firstname".equals(itemTO.getIntAttrName()))
+                .forEach(itemTO -> itemTO.setPurpose(MappingPurpose.BOTH));
 
         ws1.getProvision(AnyTypeKind.USER.name()).orElseThrow().setMapping(ws1NewUMapping);
 
@@ -995,8 +1035,8 @@ public class UserIssuesITCase extends AbstractITCase {
         propagationActions.setType(IdMImplementationType.PROPAGATION_ACTIONS);
         propagationActions.setBody(DBPasswordPropagationActions.class.getName());
         Response response = IMPLEMENTATION_SERVICE.create(propagationActions);
-        propagationActions = IMPLEMENTATION_SERVICE.read(
-                propagationActions.getType(), response.getHeaderString(RESTHeaders.RESOURCE_KEY));
+        propagationActions = IMPLEMENTATION_SERVICE.read(propagationActions.getType(),
+                response.getHeaderString(RESTHeaders.RESOURCE_KEY));
         assertNotNull(propagationActions);
 
         ResourceTO resourceTO = RESOURCE_SERVICE.read(RESOURCE_NAME_TESTDB);
@@ -1007,8 +1047,10 @@ public class UserIssuesITCase extends AbstractITCase {
         // 3. Add a db resource to the User
         UserUR userUR = new UserUR();
         userUR.setKey(user.getKey());
-        userUR.getResources().add(new StringPatchItem.Builder().
-                operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_TESTDB).build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE)
+                        .value(RESOURCE_NAME_TESTDB)
+                        .build());
 
         userUR.setPassword(new PasswordPatch.Builder().onSyncope(false).resource(RESOURCE_NAME_TESTDB).build());
 
@@ -1018,8 +1060,8 @@ public class UserIssuesITCase extends AbstractITCase {
 
         // 4. Check that the DB resource has the correct password
         JdbcTemplate jdbcTemplate = new JdbcTemplate(testDataSource);
-        String value = jdbcTemplate.queryForObject(
-                "SELECT PASSWORD FROM test WHERE ID=?", String.class, user.getUsername());
+        String value =
+                jdbcTemplate.queryForObject("SELECT PASSWORD FROM test WHERE ID=?", String.class, user.getUsername());
         assertEquals(encryptorManager.getInstance().encode("security123", CipherAlgorithm.SHA1), value.toUpperCase());
 
         // 5. Remove DBPasswordPropagationActions
@@ -1048,8 +1090,10 @@ public class UserIssuesITCase extends AbstractITCase {
         // 3. Add a resource to the User
         UserUR userUR = new UserUR();
         userUR.setKey(user.getKey());
-        userUR.getResources().add(new StringPatchItem.Builder().
-                operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_LDAP).build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE)
+                        .value(RESOURCE_NAME_LDAP)
+                        .build());
 
         userUR.setPassword(new PasswordPatch.Builder().onSyncope(false).resource(RESOURCE_NAME_LDAP).build());
 
@@ -1061,10 +1105,9 @@ public class UserIssuesITCase extends AbstractITCase {
         ConnObject connObject =
                 RESOURCE_SERVICE.readConnObject(RESOURCE_NAME_LDAP, AnyTypeKind.USER.name(), user.getKey());
 
-        assertNotNull(getLdapRemoteObject(
-                connObject.getAttr(Name.NAME).orElseThrow().getValues().getFirst(),
-                "security123",
-                connObject.getAttr(Name.NAME).orElseThrow().getValues().getFirst()));
+        assertNotNull(
+                getLdapRemoteObject(connObject.getAttr(Name.NAME).orElseThrow().getValues().getFirst(), "security123",
+                        connObject.getAttr(Name.NAME).orElseThrow().getValues().getFirst()));
 
         // 5. Remove LDAPPasswordPropagationActions
         resourceTO = RESOURCE_SERVICE.read(RESOURCE_NAME_LDAP);
@@ -1110,8 +1153,7 @@ public class UserIssuesITCase extends AbstractITCase {
         assertNotNull(connObjectTO);
 
         // check if password has not changed
-        assertEquals(
-                "password0",
+        assertEquals("password0",
                 connObjectTO.getAttr(OperationalAttributes.PASSWORD_NAME).orElseThrow().getValues().getFirst());
         assertNull(getPassword(userTO.getKey()));
 
@@ -1126,13 +1168,11 @@ public class UserIssuesITCase extends AbstractITCase {
         userTO = createUser(userCR).getEntity();
         assertNotNull(userTO);
 
-        connObjectTO =
-                RESOURCE_SERVICE.readConnObject(RESOURCE_NAME_CSV, AnyTypeKind.USER.name(), userTO.getKey());
+        connObjectTO = RESOURCE_SERVICE.readConnObject(RESOURCE_NAME_CSV, AnyTypeKind.USER.name(), userTO.getKey());
         assertNotNull(connObjectTO);
 
         // check if password has been propagated and that saved user's password is null
-        assertEquals(
-                "passwordTESTNULL1",
+        assertEquals("passwordTESTNULL1",
                 connObjectTO.getAttr(OperationalAttributes.PASSWORD_NAME).orElseThrow().getValues().getFirst());
         assertNull(getPassword(userTO.getKey()));
 
@@ -1150,8 +1190,7 @@ public class UserIssuesITCase extends AbstractITCase {
         assertNotNull(connObjectTO);
 
         // check if password has been correctly propagated on Syncope and resource-csv as usual
-        assertEquals(
-                "passwordTESTNULL1",
+        assertEquals("passwordTESTNULL1",
                 connObjectTO.getAttr(OperationalAttributes.PASSWORD_NAME).orElseThrow().getValues().getFirst());
         SyncopeClient.Self self = CLIENT_FACTORY.create(userTO.getUsername(), "passwordTESTNULL1").self();
         assertNotNull(self);
@@ -1267,8 +1306,9 @@ public class UserIssuesITCase extends AbstractITCase {
     @Test
     public void issueSYNCOPE686() {
         // 1. read configured cipher algorithm in order to be able to restore it at the end of test
-        String origpwdCipherAlgo = confParamOps.get(SyncopeConstants.MASTER_DOMAIN,
-                StandardConfParams.PASSWORD_CIPHER_ALGORITHM, null, String.class);
+        String origpwdCipherAlgo =
+                confParamOps.get(SyncopeConstants.MASTER_DOMAIN, StandardConfParams.PASSWORD_CIPHER_ALGORITHM, null,
+                        String.class);
 
         // 2. set AES password cipher algorithm
         confParamOps.set(SyncopeConstants.MASTER_DOMAIN, StandardConfParams.PASSWORD_CIPHER_ALGORITHM, "AES");
@@ -1290,8 +1330,8 @@ public class UserIssuesITCase extends AbstractITCase {
             // 5. update user with the new group, and don't provide any password
             UserUR userUR = new UserUR();
             userUR.setKey(userTO.getKey());
-            userUR.getMemberships().add(new MembershipUR.Builder(group.getKey()).
-                    operation(PatchOperation.ADD_REPLACE).build());
+            userUR.getMemberships()
+                    .add(new MembershipUR.Builder(group.getKey()).operation(PatchOperation.ADD_REPLACE).build());
 
             ProvisioningResult<UserTO> result = updateUser(userUR);
             assertNotNull(result);
@@ -1338,8 +1378,10 @@ public class UserIssuesITCase extends AbstractITCase {
         // 3. request to propagate password only to db
         UserUR userUR = new UserUR();
         userUR.setKey(userTO.getKey());
-        userUR.setPassword(new PasswordPatch.Builder().
-                onSyncope(false).resource(RESOURCE_NAME_TESTDB).value("newpassword123").build());
+        userUR.setPassword(new PasswordPatch.Builder().onSyncope(false)
+                .resource(RESOURCE_NAME_TESTDB)
+                .value("newpassword123")
+                .build());
 
         result = updateUser(userUR);
         assertEquals(1, result.getPropagationStatuses().size());
@@ -1388,13 +1430,13 @@ public class UserIssuesITCase extends AbstractITCase {
         UserUR userUR = new UserUR();
         userUR.setKey(userTO.getKey());
         // resource-ldap has password mapped
-        userUR.setPassword(new PasswordPatch.Builder().
-                onSyncope(true).
-                resource(RESOURCE_NAME_LDAP).
-                value("new2Password").build());
+        userUR.setPassword(
+                new PasswordPatch.Builder().onSyncope(true).resource(RESOURCE_NAME_LDAP).value("new2Password").build());
 
-        userUR.getResources().add(new StringPatchItem.Builder().
-                operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_LDAP).build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE)
+                        .value(RESOURCE_NAME_LDAP)
+                        .build());
 
         ProvisioningResult<UserTO> result = updateUser(userUR);
         assertNotNull(result);
@@ -1406,19 +1448,19 @@ public class UserIssuesITCase extends AbstractITCase {
     @Test
     public void issueSYNCOPE1337() {
         // 0. save current cipher algorithm and set it to something salted
-        String original = confParamOps.get(
-                SyncopeConstants.MASTER_DOMAIN, StandardConfParams.PASSWORD_CIPHER_ALGORITHM, null, String.class);
+        String original =
+                confParamOps.get(SyncopeConstants.MASTER_DOMAIN, StandardConfParams.PASSWORD_CIPHER_ALGORITHM, null,
+                        String.class);
 
-        confParamOps.set(
-                SyncopeConstants.MASTER_DOMAIN, StandardConfParams.PASSWORD_CIPHER_ALGORITHM,
+        confParamOps.set(SyncopeConstants.MASTER_DOMAIN, StandardConfParams.PASSWORD_CIPHER_ALGORITHM,
                 CipherAlgorithm.SSHA512.name());
 
         // 1. ensure that password policy is properly set for /even/two
         PasswordPolicyTO pwdPolicy = POLICY_SERVICE.read(PolicyType.PASSWORD, "ce93fcda-dc3a-4369-a7b0-a6108c261c85");
         assertEquals(1, pwdPolicy.getHistoryLength());
 
-        RealmTO evenTwo = REALM_SERVICE.search(new RealmQuery.Builder().fiql("name==two").build())
-                .getResult().getFirst();
+        RealmTO evenTwo =
+                REALM_SERVICE.search(new RealmQuery.Builder().fiql("name==two").build()).getResult().getFirst();
         evenTwo.setPasswordPolicy(pwdPolicy.getKey());
         REALM_SERVICE.update(evenTwo);
 
@@ -1462,43 +1504,32 @@ public class UserIssuesITCase extends AbstractITCase {
         // 1. update user rossini by assigning twice resource-testdb2 and auxiliary class csv
         UserUR userUR = new UserUR();
         userUR.setKey("1417acbe-cbf6-4277-9372-e75e04f97000");
-        userUR.setPassword(new PasswordPatch.Builder()
-                .onSyncope(false)
+        userUR.setPassword(new PasswordPatch.Builder().onSyncope(false)
                 .resource(RESOURCE_NAME_TESTDB)
                 .value(DEFAULT_PASSWORD)
                 .build());
-        userUR.getResources().add(new StringPatchItem.Builder()
-                .value(RESOURCE_NAME_TESTDB)
-                .operation(PatchOperation.ADD_REPLACE)
-                .build());
-        userUR.getAuxClasses().add(new StringPatchItem.Builder()
-                .operation(PatchOperation.ADD_REPLACE)
-                .value("csv")
-                .build());
-        userUR.getRoles().add(new StringPatchItem.Builder()
-                .operation(PatchOperation.ADD_REPLACE)
-                .value("Other")
-                .build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().value(RESOURCE_NAME_TESTDB)
+                        .operation(PatchOperation.ADD_REPLACE)
+                        .build());
+        userUR.getAuxClasses()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE).value("csv").build());
+        userUR.getRoles()
+                .add(new StringPatchItem.Builder().operation(PatchOperation.ADD_REPLACE).value("Other").build());
 
         updateUser(userUR);
         updateUser(userUR);
 
         // 2. remove resources, auxiliary classes and roles
         userUR.getResources().clear();
-        userUR.getResources().add(new StringPatchItem.Builder()
-                .value(RESOURCE_NAME_TESTDB)
-                .operation(PatchOperation.DELETE)
-                .build());
+        userUR.getResources()
+                .add(new StringPatchItem.Builder().value(RESOURCE_NAME_TESTDB)
+                        .operation(PatchOperation.DELETE)
+                        .build());
         userUR.getAuxClasses().clear();
-        userUR.getAuxClasses().add(new StringPatchItem.Builder()
-                .value("csv")
-                .operation(PatchOperation.DELETE)
-                .build());
+        userUR.getAuxClasses().add(new StringPatchItem.Builder().value("csv").operation(PatchOperation.DELETE).build());
         userUR.getRoles().clear();
-        userUR.getRoles().add(new StringPatchItem.Builder()
-                .value("Other")
-                .operation(PatchOperation.DELETE)
-                .build());
+        userUR.getRoles().add(new StringPatchItem.Builder().value("Other").operation(PatchOperation.DELETE).build());
         updateUser(userUR);
 
         UserTO userTO = USER_SERVICE.read("1417acbe-cbf6-4277-9372-e75e04f97000");
@@ -1514,9 +1545,9 @@ public class UserIssuesITCase extends AbstractITCase {
         UserUR req = new UserUR();
         req.setUsername(new StringReplacePatchItem.Builder().value("newUsername" + getUUIDString()).build());
 
-        WebClient webClient = WebClient.create(ADDRESS + "/users/" + userTO.getKey(), ADMIN_UNAME, ADMIN_PWD, null).
-                accept(MediaType.APPLICATION_JSON_TYPE).
-                type(MediaType.APPLICATION_JSON_TYPE);
+        WebClient webClient = WebClient.create(ADDRESS + "/users/" + userTO.getKey(), ADMIN_UNAME, ADMIN_PWD, null)
+                .accept(MediaType.APPLICATION_JSON_TYPE)
+                .type(MediaType.APPLICATION_JSON_TYPE);
 
         Response response = webClient.invoke(HttpMethod.PATCH, MAPPER.writeValueAsString(req));
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
@@ -1537,8 +1568,10 @@ public class UserIssuesITCase extends AbstractITCase {
         userCR.getResources().add(RESOURCE_NAME_NOPROPAGATION);
         UserTO userTO = createUser(userCR).getEntity();
 
-        UserUR req = new UserUR.Builder(userTO.getKey()).password(new PasswordPatch.Builder().
-                onSyncope(false).resource(RESOURCE_NAME_NOPROPAGATION).value("short").build()).build();
+        UserUR req = new UserUR.Builder(userTO.getKey()).password(new PasswordPatch.Builder().onSyncope(false)
+                .resource(RESOURCE_NAME_NOPROPAGATION)
+                .value("short")
+                .build()).build();
 
         try {
             USER_SERVICE.update(req);
@@ -1563,10 +1596,12 @@ public class UserIssuesITCase extends AbstractITCase {
         userCR.getRoles().add(role.getKey());
         UserTO userTO = createUser(userCR).getEntity();
 
-        UserService userService = CLIENT_FACTORY.create(userTO.getUsername(), DEFAULT_PASSWORD).
-                getService(UserService.class);
-        Response response = userService.associate(new ResourceAR.Builder().key(userTO.getKey()).
-                resource(RESOURCE_NAME_NOPROPAGATION).action(ResourceAssociationAction.ASSIGN).build());
+        UserService userService =
+                CLIENT_FACTORY.create(userTO.getUsername(), DEFAULT_PASSWORD).getService(UserService.class);
+        Response response = userService.associate(new ResourceAR.Builder().key(userTO.getKey())
+                .resource(RESOURCE_NAME_NOPROPAGATION)
+                .action(ResourceAssociationAction.ASSIGN)
+                .build());
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
     }
 
@@ -1601,10 +1636,9 @@ public class UserIssuesITCase extends AbstractITCase {
             assertEquals(result.getEntity().getKey(),
                     result.getEntity().getPlainAttr("externalKey").orElseThrow().getValues().getFirst());
             // 3. remove resource from the user
-            result = updateUser(new UserUR.Builder(result.getEntity()
-                    .getKey()).resource(new StringPatchItem.Builder().value(RESOURCE_NAME_REST)
-                    .operation(PatchOperation.DELETE)
-                    .build()).build());
+            result = updateUser(new UserUR.Builder(result.getEntity().getKey()).resource(
+                            new StringPatchItem.Builder().value(RESOURCE_NAME_REST).operation(PatchOperation.DELETE).build())
+                    .build());
             assertEquals(ExecStatus.SUCCESS, result.getPropagationStatuses().getFirst().getStatus());
             // externalKey is going to be removed on resource unassignment
             assertFalse(result.getEntity().getPlainAttr("externalKey").isPresent());
@@ -1616,8 +1650,11 @@ public class UserIssuesITCase extends AbstractITCase {
             result = createUser(userCR);
             assertEquals(ExecStatus.SUCCESS, result.getPropagationStatuses().getFirst().getStatus());
             // this time fire a deprovision
-            assertNotNull(parseBatchResponse(USER_SERVICE.deassociate(new ResourceDR.Builder().key(result.getEntity()
-                    .getKey()).action(ResourceDeassociationAction.DEPROVISION).resource(RESOURCE_NAME_REST).build())));
+            assertNotNull(parseBatchResponse(USER_SERVICE.deassociate(
+                    new ResourceDR.Builder().key(result.getEntity().getKey())
+                            .action(ResourceDeassociationAction.DEPROVISION)
+                            .resource(RESOURCE_NAME_REST)
+                            .build())));
             UserTO restUserTO = USER_SERVICE.read(result.getEntity().getKey());
             assertFalse(restUserTO.getPlainAttr("externalKey").isPresent());
 
@@ -1628,8 +1665,11 @@ public class UserIssuesITCase extends AbstractITCase {
             result = createUser(userCR);
             assertEquals(ExecStatus.SUCCESS, result.getPropagationStatuses().getFirst().getStatus());
             // this time deprovision
-            assertNotNull(parseBatchResponse(USER_SERVICE.deassociate(new ResourceDR.Builder().key(result.getEntity()
-                    .getKey()).action(ResourceDeassociationAction.UNLINK).resource(RESOURCE_NAME_REST).build())));
+            assertNotNull(parseBatchResponse(USER_SERVICE.deassociate(
+                    new ResourceDR.Builder().key(result.getEntity().getKey())
+                            .action(ResourceDeassociationAction.UNLINK)
+                            .resource(RESOURCE_NAME_REST)
+                            .build())));
             restUserTO = USER_SERVICE.read(result.getEntity().getKey());
             assertTrue(restUserTO.getPlainAttr("externalKey").isPresent());
         } finally {
@@ -1677,11 +1717,9 @@ public class UserIssuesITCase extends AbstractITCase {
                     result.getEntity().getPlainAttr("externalKey").orElseThrow().getValues().getFirst());
             // 3. delete user from the resource with null-priority-async header set to true
             // externalKey is going to be removed with the user itself
-            SyncopeClient.nullPriorityAsync(
-                            CLIENT_FACTORY.create(ADMIN_UNAME, ADMIN_PWD).getService(UserService.class), true)
-                    .delete(entityKey)
-                    .readEntity(new GenericType<>() {
-                    });
+            SyncopeClient.nullPriorityAsync(CLIENT_FACTORY.create(ADMIN_UNAME, ADMIN_PWD).getService(UserService.class),
+                    true).delete(entityKey).readEntity(new GenericType<>() {
+            });
 
             // the DELETE propagation task has successfully been executed
             await().atMost(MAX_WAIT_SECONDS, TimeUnit.SECONDS).pollInterval(5, TimeUnit.SECONDS).until(() -> {
@@ -1697,7 +1735,7 @@ public class UserIssuesITCase extends AbstractITCase {
                         .toList();
                 return !deleteTasks.isEmpty();
             });
-            
+
             List<PropagationTaskTO> deleteTasks = TASK_SERVICE.search(
                             new TaskQuery.Builder(TaskType.PROPAGATION).resource(RESOURCE_NAME_REST)
                                     .anyTypeKind(AnyTypeKind.USER)
@@ -1708,7 +1746,7 @@ public class UserIssuesITCase extends AbstractITCase {
                     .map(PropagationTaskTO.class::cast)
                     .filter(task -> ResourceOperation.DELETE == task.getOperation())
                     .toList();
-            
+
             assertTrue(ExecStatus.SUCCESS.name().equals(deleteTasks.get(0).getLatestExecStatus()));
 
             // user has been remotely deleted
@@ -1724,6 +1762,89 @@ public class UserIssuesITCase extends AbstractITCase {
             // remove additional externalKey schema
             SCHEMA_SERVICE.delete(SchemaType.PLAIN, externalKeySchemaTO.getKey());
         }
+    }
+
+    @Test
+    public void issueSYNCOPE2013() {
+        // 1. add two new schemas externalKey and anotherExternalKey and update provision accordingly
+        PlainSchemaTO externalKeySchemaTO = new PlainSchemaTO();
+        externalKeySchemaTO.setKey("externalKey");
+        externalKeySchemaTO.setType(AttrSchemaType.String);
+        externalKeySchemaTO.setReadonly(true);
+        SCHEMA_SERVICE.create(SchemaType.PLAIN, externalKeySchemaTO);
+        PlainSchemaTO anotherExternalKeySchemaTO = new PlainSchemaTO();
+        anotherExternalKeySchemaTO.setKey("anotherExternalKey");
+        anotherExternalKeySchemaTO.setType(AttrSchemaType.String);
+        anotherExternalKeySchemaTO.setReadonly(true);
+        SCHEMA_SERVICE.create(SchemaType.PLAIN, anotherExternalKeySchemaTO);
+        PlainSchemaTO anotherLDAPExternalKeySchemaTO = new PlainSchemaTO();
+        anotherLDAPExternalKeySchemaTO.setKey("anotherLDAPExternalKey");
+        anotherLDAPExternalKeySchemaTO.setType(AttrSchemaType.String);
+        anotherLDAPExternalKeySchemaTO.setReadonly(true);
+        SCHEMA_SERVICE.create(SchemaType.PLAIN, anotherLDAPExternalKeySchemaTO);
+        AnyTypeClassTO minimalUser = ANY_TYPE_CLASS_SERVICE.read("minimal user");
+        minimalUser.getPlainSchemas().add(externalKeySchemaTO.getKey());
+        minimalUser.getPlainSchemas().add(anotherExternalKeySchemaTO.getKey());
+        minimalUser.getPlainSchemas().add(anotherLDAPExternalKeySchemaTO.getKey());
+        ANY_TYPE_CLASS_SERVICE.update(minimalUser);
+        // 2. duplicate rest target resource to have another resource with uid on create
+        ResourceTO restResourceTO = RESOURCE_SERVICE.read(RESOURCE_NAME_REST);
+        restResourceTO.getProvision(AnyTypeKind.USER.name())
+                .ifPresent(p -> p.setUidOnCreate(externalKeySchemaTO.getKey()));
+        restResourceTO.setPropagationPriority(null);
+        RESOURCE_SERVICE.update(restResourceTO);
+
+        restResourceTO.setKey(RESOURCE_NAME_REST + "copy");
+        restResourceTO.getProvision(AnyTypeKind.USER.name()).get().setUidOnCreate(anotherExternalKeySchemaTO.getKey());
+        RESOURCE_SERVICE.create(restResourceTO);
+
+        ResourceTO secondRestResourceTO = RESOURCE_SERVICE.read(restResourceTO.getKey());
+
+        ResourceTO ldap = RESOURCE_SERVICE.read(RESOURCE_NAME_LDAP);
+        ldap.setPropagationPriority(null);
+        ldap.getProvision(AnyTypeKind.USER.name()).get().setUidOnCreate(anotherLDAPExternalKeySchemaTO.getKey());
+        RESOURCE_SERVICE.update(ldap);
+        try {
+            // 3. check all uid on create have been populated on the user after successful propagation
+            String username = "testTicket5748" + UUID.randomUUID().toString().substring(0, 5);
+            UserCR userCR =
+                    new UserCR.Builder(SyncopeConstants.ROOT_REALM, username + "@test.com").password("Password123")
+                            .plainAttr(new Attr.Builder("firstname").value(username).build())
+                            .plainAttr(new Attr.Builder("surname").value(username).build())
+                            .plainAttr(new Attr.Builder("email").value(username + "@test.com").build())
+                            .plainAttr(new Attr.Builder("ctype").value("00e09000000iZP5AAM").build())
+                            .plainAttr(new Attr.Builder("fullname").value(username).build())
+                            .plainAttr(new Attr.Builder("aLong").value("10").build())
+                            .plainAttr(new Attr.Builder("userId").value(username + "@test.com").build())
+                            .resources(RESOURCE_NAME_REST)
+                            .resources(RESOURCE_NAME_LDAP)
+                            .resources(secondRestResourceTO.getKey())
+                            .build();
+            ProvisioningResult<UserTO> provisioningResult = null;
+            provisioningResult = createUser(userCR);
+
+            assertEquals(3, provisioningResult.getPropagationStatuses().size());
+            assertTrue(provisioningResult.getPropagationStatuses()
+                    .stream()
+                    .allMatch(pr -> pr.getStatus() == ExecStatus.SUCCESS));
+
+            assertTrue(provisioningResult.getEntity().getPlainAttr(externalKeySchemaTO.getKey()).isPresent());
+            assertTrue(provisioningResult.getEntity().getPlainAttr(anotherExternalKeySchemaTO.getKey()).isPresent());
+            assertTrue(
+                    provisioningResult.getEntity().getPlainAttr(anotherLDAPExternalKeySchemaTO.getKey()).isPresent());
+        } catch (SyncopeClientException sce) {
+            fail("Unexpected exception: " + sce.getMessage());
+        } finally {
+
+        }
+        // restore priorities
+        ldap.setPropagationPriority(1);
+        ResourceTO restTargetResource = RESOURCE_SERVICE.read(RESOURCE_NAME_REST);
+        restTargetResource.setPropagationPriority(0);
+        RESOURCE_SERVICE.delete(secondRestResourceTO.getKey());
+        SCHEMA_SERVICE.delete(SchemaType.PLAIN, externalKeySchemaTO.getKey());
+        SCHEMA_SERVICE.delete(SchemaType.PLAIN, anotherExternalKeySchemaTO.getKey());
+        SCHEMA_SERVICE.delete(SchemaType.PLAIN, anotherLDAPExternalKeySchemaTO.getKey());
     }
 
     @Test
