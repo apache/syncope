@@ -27,7 +27,7 @@ public interface ExternalResourceDAO extends DAO<ExternalResource> {
 
     ExternalResource authFind(String key);
 
-    default boolean anyItemHaving(Implementation transformer) {
+    default boolean anyItemHaving(final Implementation transformer) {
         return findAll().stream().
                 flatMap(resource -> resource.getProvisions().stream()).
                 flatMap(provision -> provision.getMapping().getItems().stream()).

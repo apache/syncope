@@ -29,27 +29,27 @@ import org.apache.syncope.common.lib.to.PropagationStatus;
  */
 public interface LogicActions {
 
-    default <C extends AnyCR> C beforeCreate(C input) {
+    default <C extends AnyCR> C beforeCreate(final C input) {
         return input;
     }
 
-    default <A extends AnyTO> A afterCreate(A input, List<PropagationStatus> statuses) {
+    default <A extends AnyTO> A afterCreate(final A input, final List<PropagationStatus> statuses) {
         return input;
     }
 
-    default <U extends AnyUR> U beforeUpdate(U input) {
+    default <U extends AnyUR> U beforeUpdate(final U input) {
         return input;
     }
 
-    default <A extends AnyTO> A afterUpdate(A input, List<PropagationStatus> statuses) {
+    default <A extends AnyTO> A afterUpdate(final A input, final List<PropagationStatus> statuses) {
         return input;
     }
 
-    default <A extends AnyTO> A beforeDelete(A input) {
+    default <A extends AnyTO> A beforeDelete(final A input) {
         return input;
     }
 
-    default <A extends AnyTO> A afterDelete(A input, List<PropagationStatus> statuses) {
+    default <A extends AnyTO> A afterDelete(final A input, final List<PropagationStatus> statuses) {
         return input;
     }
 }

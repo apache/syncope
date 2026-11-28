@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
 
 class MSEntraAccessTokenJWSVerifierTest extends AbstractTest {
 
-    private static class TestMSEntraAccessTokenJWSVerifier extends MSEntraJWSVerifierCacheLoader {
+    private static final class TestMSEntraAccessTokenJWSVerifier extends MSEntraJWSVerifierCacheLoader {
 
         private final String jwksUri;
 

@@ -25,19 +25,19 @@ import org.apache.syncope.common.lib.to.UserTO;
 
 public interface OIDCC4UIProviderActions {
 
-    default UserCR beforeCreate(UserCR input, OIDCLoginResponse loginResponse) {
+    default UserCR beforeCreate(final UserCR input, final OIDCLoginResponse loginResponse) {
         return input;
     }
 
-    default UserTO afterCreate(UserTO input, OIDCLoginResponse loginResponse) {
+    default UserTO afterCreate(final UserTO input, final OIDCLoginResponse loginResponse) {
         return input;
     }
 
-    default UserUR beforeUpdate(UserUR input, OIDCLoginResponse loginResponse) {
+    default UserUR beforeUpdate(final UserUR input, final OIDCLoginResponse loginResponse) {
         return input;
     }
 
-    default UserTO afterUpdate(UserTO input, OIDCLoginResponse loginResponse) {
+    default UserTO afterUpdate(final UserTO input, final OIDCLoginResponse loginResponse) {
         return input;
     }
 }

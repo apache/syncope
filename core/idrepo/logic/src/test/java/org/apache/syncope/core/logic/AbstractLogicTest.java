@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 class AbstractLogicTest {
 
-    private static class TestLogic extends AbstractLogic<AnyTypeClassTO> {
+    private static final class TestLogic extends AbstractLogic<AnyTypeClassTO> {
 
         private AnyTypeClassTO resolved;
 

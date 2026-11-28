@@ -36,6 +36,15 @@ under the License.
   <properties>
     <spring.profiles.active>embedded</spring.profiles.active>
 
+    <!--
+      Set when collecting GraalVM Native Image metadata: the agent must be attached to the Cargo-managed Tomcat JVM,
+      which is where the tested REST endpoints actually run, not to the Failsafe JVM executing the tests.
+    -->
+    <native.agent.jvmargs/>
+
+    <!-- Overridable by the Native Image metadata regeneration script to avoid long Cargo stop waits. -->
+    <cargo.container.timeout>1800000</cargo.container.timeout>
+
     <ianal.phase>none</ianal.phase>
 
     <jdbcdriver.groupId>org.postgresql</jdbcdriver.groupId>
@@ -322,7 +331,7 @@ under the License.
               <downloadDir>${settings.localRepository}/org/codehaus/cargo/cargo-container-archives</downloadDir>
               <extractDir>${project.build.directory}/cargo/extract</extractDir>
             </zipUrlInstaller>
-            <timeout>1800000</timeout>
+            <timeout>${cargo.container.timeout}</timeout>
             <systemProperties>
               <java.security.egd>file:/dev/./urandom</java.security.egd>
               <java.util.secureRandomSeed>true</java.util.secureRandomSeed>
@@ -340,7 +349,7 @@ under the License.
             <properties>
               <cargo.jvmargs>
                 -Dspring.profiles.active=${spring.profiles.active}
-                -XX:+UseG1GC -Xmx1024m -Xms512m ${jdk28.jvm.args}</cargo.jvmargs>
+                -XX:+UseG1GC -Xmx1024m -Xms512m ${jdk28.jvm.args} ${native.agent.jvmargs}</cargo.jvmargs>
             </properties>
           </configuration>
           <deployables>

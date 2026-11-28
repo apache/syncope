@@ -461,6 +461,24 @@ port 8000 for interactive debugging.
 
 Reports: `target/failsafe-reports/`; Cargo/Tomcat logs under `target/cargo/logs/`.
 
+#### Regenerating Native Image metadata
+
+The GraalVM tracing agent can be attached to the Cargo-managed Tomcat JVM while running the Core ITs,
+to collect reflection / resource / serialization / proxy metadata exercised by the REST endpoints:
+
+```bash
+docker/core-native/src/main/scripts/regenerate-native-metadata.sh
+```
+
+The script requires `GRAALVM_HOME` and accepts `MVN` and `AGENT_DIR` overrides. It explicitly
+deactivates the `all` Maven profile (`-P '!all'`) and runs only
+`org.apache.syncope.fit.core.*ITCase`, keeping the training close to the features included in
+`docker/core-native`. The first run starts from an empty
+`docker/core-native/target/native-image-agent/`; pass `--merge` for subsequent runs to merge with
+the collected metadata. Review/filter the result before merging it into
+`docker/core-native/src/main/resources/META-INF/native-image/`, because the native build only reads
+configuration from that explicitly configured directory.
+
 ### Profiles
 
 | Profile | Purpose |

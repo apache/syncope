@@ -27,7 +27,7 @@ import org.springframework.util.StringUtils;
 
 public class DateParamConverterProvider implements ParamConverterProvider {
 
-    private static class DateParamConverter implements ParamConverter<Date> {
+    private static final class DateParamConverter implements ParamConverter<Date> {
 
         @Override
         public Date fromString(final String value) {

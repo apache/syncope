@@ -40,7 +40,7 @@ import org.springframework.data.domain.Pageable;
 
 class AbstractExecutableLogicTest {
 
-    private static class TestLogic extends AbstractExecutableLogic<AnyTypeClassTO> {
+    private static final class TestLogic extends AbstractExecutableLogic<AnyTypeClassTO> {
 
         TestLogic(
                 final JobManager jobManager,

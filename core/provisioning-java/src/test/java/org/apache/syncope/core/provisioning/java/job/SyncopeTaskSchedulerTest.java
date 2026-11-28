@@ -46,7 +46,7 @@ class SyncopeTaskSchedulerTest extends AbstractTest {
 
     private static final Mutable<Integer> VALUE = new MutableObject<>(0);
 
-    private static class TestJob extends Job {
+    private static final class TestJob extends Job {
 
         @Override
         protected JobDelegate getDelegate() {

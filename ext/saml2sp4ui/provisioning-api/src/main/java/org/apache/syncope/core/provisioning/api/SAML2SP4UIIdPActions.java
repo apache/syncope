@@ -25,19 +25,19 @@ import org.apache.syncope.common.lib.to.UserTO;
 
 public interface SAML2SP4UIIdPActions {
 
-    default UserCR beforeCreate(UserCR input, SAML2LoginResponse loginResponse) {
+    default UserCR beforeCreate(final UserCR input, final SAML2LoginResponse loginResponse) {
         return input;
     }
 
-    default UserTO afterCreate(UserTO input, SAML2LoginResponse loginResponse) {
+    default UserTO afterCreate(final UserTO input, final SAML2LoginResponse loginResponse) {
         return input;
     }
 
-    default UserUR beforeUpdate(UserUR input, SAML2LoginResponse loginResponse) {
+    default UserUR beforeUpdate(final UserUR input, final SAML2LoginResponse loginResponse) {
         return input;
     }
 
-    default UserTO afterUpdate(UserTO input, SAML2LoginResponse loginResponse) {
+    default UserTO afterUpdate(final UserTO input, final SAML2LoginResponse loginResponse) {
         return input;
     }
 }

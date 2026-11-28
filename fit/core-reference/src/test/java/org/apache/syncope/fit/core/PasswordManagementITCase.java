@@ -50,7 +50,7 @@ public class PasswordManagementITCase extends AbstractITCase {
         JDBC,
         REST
 
-    };
+    }
 
     private static PasswordManagementTO createPasswordManagement(final PasswordManagementTO passwordManagementTO) {
         Response response = PASSWORD_MANAGEMENT_SERVICE.create(passwordManagementTO);

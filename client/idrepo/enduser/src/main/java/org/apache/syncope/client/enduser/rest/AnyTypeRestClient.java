@@ -37,7 +37,7 @@ public class AnyTypeRestClient extends BaseRestClient {
 
     public static final Comparator<String> KEY_COMPARATOR = new AnyTypeKeyComparator();
 
-    private static class AnyTypeComparator implements Comparator<AnyTypeTO>, Serializable {
+    private static final class AnyTypeComparator implements Comparator<AnyTypeTO>, Serializable {
 
         private static final long serialVersionUID = -8227715253094467138L;
 
@@ -59,7 +59,7 @@ public class AnyTypeRestClient extends BaseRestClient {
         }
     }
 
-    private static class AnyTypeKeyComparator implements Comparator<String>, Serializable {
+    private static final class AnyTypeKeyComparator implements Comparator<String>, Serializable {
 
         private static final long serialVersionUID = -7778622183107320760L;
 

@@ -27,7 +27,7 @@ import org.apache.syncope.core.persistence.api.entity.user.User;
  */
 public interface AccountRule {
 
-    default void setConf(AccountRuleConf conf) {
+    default void setConf(final AccountRuleConf conf) {
     }
 
     void enforce(String username);

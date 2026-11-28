@@ -39,7 +39,7 @@ public interface PushCorrelationRule {
     Function<ConnectorObject, String> DEFAULT_FIQL_BUILDER =
             connectorObject -> Uid.NAME + "==" + connectorObject.getUid().getUidValue();
 
-    default void setConf(PushCorrelationRuleConf conf) {
+    default void setConf(final PushCorrelationRuleConf conf) {
     }
 
     /**
@@ -61,7 +61,7 @@ public interface PushCorrelationRule {
      * @param provision resource provision
      * @return fiql
      */
-    default String getFIQL(ConnectorObject connectorObject, Provision provision) {
+    default String getFIQL(final ConnectorObject connectorObject, final Provision provision) {
         return DEFAULT_FIQL_BUILDER.apply(connectorObject);
     }
 }

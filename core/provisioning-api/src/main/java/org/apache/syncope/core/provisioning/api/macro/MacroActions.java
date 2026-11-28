@@ -31,31 +31,31 @@ import org.apache.syncope.core.provisioning.api.macro.Command.Result;
  */
 public interface MacroActions {
 
-    default Optional<String> getDefaultValue(String formProperty) {
+    default Optional<String> getDefaultValue(final String formProperty) {
         return Optional.empty();
     }
 
-    default Map<String, String> getDropdownValues(String formProperty) {
+    default Map<String, String> getDropdownValues(final String formProperty) {
         return Map.of();
     }
 
-    default void validate(SyncopeForm form, Map<String, Object> vars) throws ValidationException {
+    default void validate(final SyncopeForm form, final Map<String, Object> vars) throws ValidationException {
         // does nothing by default
     }
 
-    default void beforeAll(Map<String, Serializable> ctx) {
+    default void beforeAll(final Map<String, Serializable> ctx) {
         // does nothing by default
     }
 
-    default void beforeCommand(Command<CommandArgs> command, CommandArgs args) {
+    default void beforeCommand(final Command<CommandArgs> command, final CommandArgs args) {
         // does nothing by default
     }
 
-    default void afterCommand(Command<CommandArgs> command, CommandArgs args, Result result) {
+    default void afterCommand(final Command<CommandArgs> command, final CommandArgs args, final Result result) {
         // does nothing by default
     }
 
-    default StringBuilder afterAll(Map<String, Serializable> ctx, StringBuilder output) {
+    default StringBuilder afterAll(final Map<String, Serializable> ctx, final StringBuilder output) {
         return output;
     }
 }
