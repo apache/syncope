@@ -35,11 +35,17 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.common.lib.types.EntitlementsHolder;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.core.persistence.api.dao.AccessTokenDAO;
 import org.apache.syncope.core.persistence.api.entity.AccessToken;
+import org.apache.syncope.core.persistence.api.entity.Delegation;
+import org.apache.syncope.core.persistence.api.entity.Realm;
+import org.apache.syncope.core.persistence.api.entity.Role;
+import org.apache.syncope.core.persistence.api.entity.user.User;
 import org.apache.syncope.core.spring.security.jws.AccessTokenJWSSigner;
 import org.apache.syncope.core.spring.security.jws.AccessTokenJWSVerifier;
 import org.junit.jupiter.api.BeforeEach;
@@ -114,5 +120,42 @@ class AuthDataAccessorTest {
                 AuthenticationCredentialsNotFoundException.class,
                 () -> authDataAccessor.authenticate(authentication));
         assertEquals("Access Token owner does not match JWT subject", ex.getMessage());
+    }
+
+    @Test
+    void delegatedAuthoritiesFollowDelegatingRoles() {
+        Realm realm = mock(Realm.class);
+        when(realm.getFullPath()).thenReturn(SyncopeConstants.ROOT_REALM);
+
+        Role read = mock(Role.class);
+        when(read.getEntitlements()).thenReturn(Set.of(IdRepoEntitlement.USER_READ));
+        doReturn(List.of(realm)).when(read).getRealms();
+
+        Role search = mock(Role.class);
+        when(search.getEntitlements()).thenReturn(Set.of(IdRepoEntitlement.USER_SEARCH));
+        doReturn(List.of(realm)).when(search).getRealms();
+
+        User delegating = mock(User.class);
+        Delegation delegation = mock(Delegation.class);
+        doReturn(Set.of(read, search)).when(delegation).getRoles();
+        when(delegation.getDelegating()).thenReturn(delegating);
+
+        // both roles are still assigned to the delegating user
+        doReturn(List.of(read, search)).when(delegating).getRoles();
+        assertEquals(
+                Set.of(IdRepoEntitlement.USER_READ, IdRepoEntitlement.USER_SEARCH),
+                AuthDataAccessor.getDelegatedAuthorities(delegation).stream().
+                        map(SyncopeGrantedAuthority::getAuthority).collect(Collectors.toSet()));
+
+        // USER_SEARCH was removed from the delegating user after the delegation was saved
+        doReturn(List.of(read)).when(delegating).getRoles();
+        assertEquals(
+                Set.of(IdRepoEntitlement.USER_READ),
+                AuthDataAccessor.getDelegatedAuthorities(delegation).stream().
+                        map(SyncopeGrantedAuthority::getAuthority).collect(Collectors.toSet()));
+
+        // no role left on the delegating user
+        doReturn(List.of()).when(delegating).getRoles();
+        assertTrue(AuthDataAccessor.getDelegatedAuthorities(delegation).isEmpty());
     }
 }

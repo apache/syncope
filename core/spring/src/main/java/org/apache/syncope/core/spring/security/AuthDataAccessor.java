@@ -65,6 +65,7 @@ import org.apache.syncope.core.persistence.api.entity.AccessToken;
 import org.apache.syncope.core.persistence.api.entity.Delegation;
 import org.apache.syncope.core.persistence.api.entity.ExternalResource;
 import org.apache.syncope.core.persistence.api.entity.Realm;
+import org.apache.syncope.core.persistence.api.entity.Role;
 import org.apache.syncope.core.persistence.api.entity.user.User;
 import org.apache.syncope.core.persistence.api.utils.RealmUtils;
 import org.apache.syncope.core.provisioning.api.AuditManager;
@@ -185,7 +186,10 @@ public class AuthDataAccessor {
     protected static Set<SyncopeGrantedAuthority> getDelegatedAuthorities(final Delegation delegation) {
         Map<String, Set<String>> entForRealms = new HashMap<>();
 
-        delegation.getRoles().forEach(role -> role.getEntitlements().
+        // Roles can be removed from the delegating user after the delegation has been saved:
+        // only roles currently assigned to the delegating user can still be exercised.
+        List<? extends Role> delegatingRoles = delegation.getDelegating().getRoles();
+        delegation.getRoles().stream().filter(delegatingRoles::contains).forEach(role -> role.getEntitlements().
                 forEach(entitlement -> populateEntForRealms(
                         entForRealms, entitlement, role.getRealms().stream().map(Realm::getFullPath).toList())));
 
