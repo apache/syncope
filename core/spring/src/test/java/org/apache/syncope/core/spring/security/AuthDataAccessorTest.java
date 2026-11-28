@@ -842,8 +842,13 @@ class AuthDataAccessorTest {
 
     @Test
     void delegationWithRolesUsesDelegatedAuthorities() {
+        Role delegatedRole = role(IdRepoEntitlement.GROUP_READ, "/groups");
+        User delegating = user("delegator");
+        doReturn(List.of(delegatedRole)).when(delegating).getRoles();
+
         Delegation delegation = mock(Delegation.class);
-        doReturn(Set.of(role(IdRepoEntitlement.GROUP_READ, "/groups"))).when(delegation).getRoles();
+        doReturn(Set.of(delegatedRole)).when(delegation).getRoles();
+        when(delegation.getDelegating()).thenReturn(delegating);
         doReturn(Optional.of(delegation)).when(delegationDAO).findById("delegation-key");
 
         assertContains(
@@ -986,8 +991,13 @@ class AuthDataAccessorTest {
         when(userDAO.findKey("delegator")).thenReturn(Optional.of("delegator-key"));
         when(delegationDAO.findValidFor(eq("delegator-key"), eq("bob-key"), any())).
                 thenReturn(Optional.of("delegation-key"));
+        Role delegatedRole = role(IdRepoEntitlement.GROUP_READ, SyncopeConstants.ROOT_REALM);
+        User delegating = user("delegator");
+        doReturn(List.of(delegatedRole)).when(delegating).getRoles();
+
         Delegation delegation = mock(Delegation.class);
-        doReturn(Set.of(role(IdRepoEntitlement.GROUP_READ, SyncopeConstants.ROOT_REALM))).when(delegation).getRoles();
+        doReturn(Set.of(delegatedRole)).when(delegation).getRoles();
+        when(delegation.getDelegating()).thenReturn(delegating);
         doReturn(Optional.of(delegation)).when(delegationDAO).findById("delegation-key");
 
         AuthDataAccessor.JWTAuthResult result = newAccessor(provider).
@@ -1085,5 +1095,42 @@ class AuthDataAccessorTest {
                 eq(OpEvent.Outcome.FAILURE),
                 isNull(),
                 eq("output"));
+    }
+
+    @Test
+    void delegatedAuthoritiesFollowDelegatingRoles() {
+        Realm realm = mock(Realm.class);
+        when(realm.getFullPath()).thenReturn(SyncopeConstants.ROOT_REALM);
+
+        Role read = mock(Role.class);
+        when(read.getEntitlements()).thenReturn(Set.of(IdRepoEntitlement.USER_READ));
+        doReturn(List.of(realm)).when(read).getRealms();
+
+        Role search = mock(Role.class);
+        when(search.getEntitlements()).thenReturn(Set.of(IdRepoEntitlement.USER_SEARCH));
+        doReturn(List.of(realm)).when(search).getRealms();
+
+        User delegating = mock(User.class);
+        Delegation delegation = mock(Delegation.class);
+        doReturn(Set.of(read, search)).when(delegation).getRoles();
+        when(delegation.getDelegating()).thenReturn(delegating);
+
+        // both roles are still assigned to the delegating user
+        doReturn(List.of(read, search)).when(delegating).getRoles();
+        assertEquals(
+                Set.of(IdRepoEntitlement.USER_READ, IdRepoEntitlement.USER_SEARCH),
+                AuthDataAccessor.getDelegatedAuthorities(delegation).stream().
+                        map(SyncopeGrantedAuthority::getAuthority).collect(Collectors.toSet()));
+
+        // USER_SEARCH was removed from the delegating user after the delegation was saved
+        doReturn(List.of(read)).when(delegating).getRoles();
+        assertEquals(
+                Set.of(IdRepoEntitlement.USER_READ),
+                AuthDataAccessor.getDelegatedAuthorities(delegation).stream().
+                        map(SyncopeGrantedAuthority::getAuthority).collect(Collectors.toSet()));
+
+        // no role left on the delegating user
+        doReturn(List.of()).when(delegating).getRoles();
+        assertTrue(AuthDataAccessor.getDelegatedAuthorities(delegation).isEmpty());
     }
 }
