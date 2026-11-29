@@ -59,7 +59,7 @@ jobs:
     - name: Setup GraalVM
       uses: graalvm/setup-graalvm@0426e2e191540e8514dff98dc52a5f5146a2a276 # v1.6.6
       with:
-        version: '25.0'
+        version: '25.5'
         distribution: 'graalvm-community'
         github-token: ${{ secrets.GITHUB_TOKEN }}
     - name: Check GraalVM
