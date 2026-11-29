@@ -44,16 +44,15 @@ jobs:
       run: mvn -U -T 1C -P 'skipTests,all'
     - name: Package Maven state
       run: |
-        find . -type d -name target -prune -print0 > target-dirs.txt
-        tar --null -T target-dirs.txt -cf build-targets.tar
-        tar -C "$HOME" -cf m2-repository.tar .m2/repository
+        mkdir -p "$RUNNER_TEMP/maven-state"
+        find . -type d -name target -prune -print0 > "$RUNNER_TEMP/target-dirs.txt"
+        tar --null -T "$RUNNER_TEMP/target-dirs.txt" -cf "$RUNNER_TEMP/maven-state/build-targets.tar"
+        tar -C "$HOME" -cf "$RUNNER_TEMP/maven-state/m2-repository.tar" .m2/repository
     - name: Upload Maven state
       uses: actions/upload-artifact@v7
       with:
         name: maven-state
-        path: |
-          build-targets.tar
-          m2-repository.tar
+        path: ${{ runner.temp }}/maven-state
         compression-level: 0
         overwrite: true
 
@@ -78,10 +77,11 @@ jobs:
       uses: actions/download-artifact@v8
       with:
         name: maven-state
+        path: ${{ runner.temp }}/maven-state
     - name: Restore Maven state
       run: |
-        tar -xf build-targets.tar -C "$GITHUB_WORKSPACE"
-        tar -xf m2-repository.tar -C "$HOME"
+        tar -xf "$RUNNER_TEMP/maven-state/build-targets.tar" -C "$GITHUB_WORKSPACE"
+        tar -xf "$RUNNER_TEMP/maven-state/m2-repository.tar" -C "$HOME"
     - name: 'Unit Tests: MariaDB'
       run: mvn -f core/persistence-jpa/pom.xml -P mariadb -Dinvoker.streamLogs=true -Dmodernizer.skip=true -Dianal.phase=none -Drat.skip=true -Dcheckstyle.skip=true -Djacoco.skip=true
 
@@ -106,9 +106,10 @@ jobs:
       uses: actions/download-artifact@v8
       with:
         name: maven-state
+        path: ${{ runner.temp }}/maven-state
     - name: Restore Maven state
       run: |
-        tar -xf build-targets.tar -C "$GITHUB_WORKSPACE"
-        tar -xf m2-repository.tar -C "$HOME"
+        tar -xf "$RUNNER_TEMP/maven-state/build-targets.tar" -C "$GITHUB_WORKSPACE"
+        tar -xf "$RUNNER_TEMP/maven-state/m2-repository.tar" -C "$HOME"
     - name: 'Integration Tests: MariaDB'
       run: mvn -f fit/core-reference/pom.xml -P mariadb-it -Dinvoker.streamLogs=true -Dmodernizer.skip=true -Drat.skip=true -Dcheckstyle.skip=true -Djacoco.skip=true
