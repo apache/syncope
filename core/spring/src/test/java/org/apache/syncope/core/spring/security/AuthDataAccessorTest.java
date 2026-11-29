@@ -613,6 +613,7 @@ class AuthDataAccessorTest {
         doReturn(List.of(userRole)).when(userDAO).findAllRoles(user);
         when(userDAO.save(user)).thenReturn(user);
         when(userDAO.findKey("delegator")).thenReturn(Optional.of("delegator-key"));
+        doReturn(Optional.of(user("delegator"))).when(userDAO).findById("delegator-key");
         when(delegationDAO.findValidFor(eq("delegator-key"), eq("bob-key"), any())).
                 thenReturn(Optional.of("delegation-key"));
 
@@ -633,6 +634,7 @@ class AuthDataAccessorTest {
         doReturn(List.of(userRole)).when(userDAO).findAllRoles(user);
         when(userDAO.save(user)).thenReturn(user);
         String delegatingKey = UUID.randomUUID().toString();
+        doReturn(Optional.of(user("delegator"))).when(userDAO).findById(delegatingKey);
         when(delegationDAO.findValidFor(eq(delegatingKey), eq("bob-key"), any())).
                 thenReturn(Optional.of("delegation-key"));
 
@@ -834,6 +836,7 @@ class AuthDataAccessorTest {
         doReturn(Set.of()).when(delegation).getRoles();
         when(delegation.getDelegating()).thenReturn(delegating);
         doReturn(Optional.of(delegation)).when(delegationDAO).findById("delegation-key");
+        doReturn(Optional.of(delegating)).when(userDAO).findById("bob-key");
 
         assertContains(
                 authDataAccessor.getAuthorities("bob", "delegation-key"),
@@ -850,6 +853,7 @@ class AuthDataAccessorTest {
         doReturn(Set.of(delegatedRole)).when(delegation).getRoles();
         when(delegation.getDelegating()).thenReturn(delegating);
         doReturn(Optional.of(delegation)).when(delegationDAO).findById("delegation-key");
+        doReturn(Optional.of(delegating)).when(userDAO).findById("delegator-key");
 
         assertContains(
                 authDataAccessor.getAuthorities("bob", "delegation-key"),
@@ -999,6 +1003,7 @@ class AuthDataAccessorTest {
         doReturn(Set.of(delegatedRole)).when(delegation).getRoles();
         when(delegation.getDelegating()).thenReturn(delegating);
         doReturn(Optional.of(delegation)).when(delegationDAO).findById("delegation-key");
+        doReturn(Optional.of(delegating)).when(userDAO).findById("delegator-key");
 
         AuthDataAccessor.JWTAuthResult result = newAccessor(provider).
                 authenticate(jwt("bob", "issuer", "jti", "delegator"));
@@ -1119,18 +1124,96 @@ class AuthDataAccessorTest {
         doReturn(List.of(read, search)).when(delegating).getRoles();
         assertEquals(
                 Set.of(IdRepoEntitlement.USER_READ, IdRepoEntitlement.USER_SEARCH),
-                AuthDataAccessor.getDelegatedAuthorities(delegation).stream().
+                AuthDataAccessor.getDelegatedAuthorities(delegation, delegating).stream().
                         map(SyncopeGrantedAuthority::getAuthority).collect(Collectors.toSet()));
 
         // USER_SEARCH was removed from the delegating user after the delegation was saved
         doReturn(List.of(read)).when(delegating).getRoles();
         assertEquals(
                 Set.of(IdRepoEntitlement.USER_READ),
-                AuthDataAccessor.getDelegatedAuthorities(delegation).stream().
+                AuthDataAccessor.getDelegatedAuthorities(delegation, delegating).stream().
                         map(SyncopeGrantedAuthority::getAuthority).collect(Collectors.toSet()));
 
         // no role left on the delegating user
         doReturn(List.of()).when(delegating).getRoles();
-        assertTrue(AuthDataAccessor.getDelegatedAuthorities(delegation).isEmpty());
+        assertTrue(AuthDataAccessor.getDelegatedAuthorities(delegation, delegating).isEmpty());
+    }
+
+    @Test
+    void delegatedAuthoritiesUseCurrentDelegatingUser() {
+        User cachedDelegating = user("delegator");
+        User currentDelegating = user("delegator");
+        Role read = role(IdRepoEntitlement.USER_READ, SyncopeConstants.ROOT_REALM);
+        Role search = role(IdRepoEntitlement.USER_SEARCH, SyncopeConstants.ROOT_REALM);
+        doReturn(List.of(read)).when(userDAO).findAllRoles(currentDelegating);
+        doReturn(List.of(search)).when(userDAO).findAllRoles(cachedDelegating);
+
+        Delegation delegation = mock(Delegation.class);
+        doReturn(Set.of()).when(delegation).getRoles();
+        when(delegation.getDelegating()).thenReturn(cachedDelegating);
+        doReturn(Optional.of(delegation)).when(delegationDAO).findById("delegation-key");
+        doReturn(Optional.of(currentDelegating)).when(userDAO).findById("delegator-key");
+
+        assertEquals(
+                Set.of(IdRepoEntitlement.USER_READ),
+                entitlements(authDataAccessor.getAuthorities("bob", "delegation-key")));
+    }
+
+    @Test
+    void delegationToActiveUserIsAccepted() {
+        doReturn(new String[] { "active" }).when(confParamOps).get(any(), any(), any(), any());
+
+        User delegating = user("delegator");
+        when(userDAO.findKey("delegator")).thenReturn(Optional.of("delegator-key"));
+        doReturn(Optional.of(delegating)).when(userDAO).findById("delegator-key");
+        when(delegationDAO.findValidFor(eq("delegator-key"), eq("delegated-key"), any())).
+                thenReturn(Optional.of("delegation-key"));
+
+        assertEquals(
+                "delegation-key",
+                authDataAccessor.getDelegationKey(
+                        SyncopeConstants.MASTER_DOMAIN,
+                        new SyncopeAuthenticationDetails(SyncopeConstants.MASTER_DOMAIN, "delegator"),
+                        "delegated-key"));
+    }
+
+    @Test
+    void delegationToSuspendedUserIsRejected() {
+        doReturn(new String[] { "active" }).when(confParamOps).get(any(), any(), any(), any());
+
+        User delegating = user("delegator");
+        when(delegating.isSuspended()).thenReturn(true);
+        when(userDAO.findKey("delegator")).thenReturn(Optional.of("delegator-key"));
+        doReturn(Optional.of(delegating)).when(userDAO).findById("delegator-key");
+        when(delegationDAO.findValidFor(eq("delegator-key"), eq("delegated-key"), any())).
+                thenReturn(Optional.of("delegation-key"));
+
+        DisabledException ex = assertThrows(
+                DisabledException.class,
+                () -> authDataAccessor.getDelegationKey(
+                        SyncopeConstants.MASTER_DOMAIN,
+                        new SyncopeAuthenticationDetails(SyncopeConstants.MASTER_DOMAIN, "delegator"),
+                        "delegated-key"));
+        assertEquals("Delegating user delegator is suspended", ex.getMessage());
+    }
+
+    @Test
+    void delegationToUserWithDisallowedStatusIsRejected() {
+        doReturn(new String[] { "active" }).when(confParamOps).get(any(), any(), any(), any());
+
+        User delegating = user("delegator");
+        when(delegating.getStatus()).thenReturn("suspended");
+        when(userDAO.findKey("delegator")).thenReturn(Optional.of("delegator-key"));
+        doReturn(Optional.of(delegating)).when(userDAO).findById("delegator-key");
+        when(delegationDAO.findValidFor(eq("delegator-key"), eq("delegated-key"), any())).
+                thenReturn(Optional.of("delegation-key"));
+
+        DisabledException ex = assertThrows(
+                DisabledException.class,
+                () -> authDataAccessor.getDelegationKey(
+                        SyncopeConstants.MASTER_DOMAIN,
+                        new SyncopeAuthenticationDetails(SyncopeConstants.MASTER_DOMAIN, "delegator"),
+                        "delegated-key"));
+        assertEquals("Delegating user delegator not allowed to authenticate", ex.getMessage());
     }
 }

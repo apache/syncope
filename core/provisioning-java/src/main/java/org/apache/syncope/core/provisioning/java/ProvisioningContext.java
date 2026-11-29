@@ -529,14 +529,16 @@ public class ProvisioningContext {
             final PropagationManager propagationManager,
             final PropagationTaskExecutor taskExecutor,
             final UserDAO userDAO,
-            final EncryptorManager encryptorManager) {
+            final EncryptorManager encryptorManager,
+            final AccessTokenManager accessTokenManager) {
 
         return new DefaultUserProvisioningManager(
                 uwfAdapter,
                 propagationManager,
                 taskExecutor,
                 userDAO,
-                encryptorManager);
+                encryptorManager,
+                accessTokenManager);
     }
 
     @ConditionalOnMissingBean
