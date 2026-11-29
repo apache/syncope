@@ -59,7 +59,7 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v7.0.1
     - name: Setup GraalVM
-      uses: graalvm/setup-graalvm@v1
+      uses: graalvm/setup-graalvm@0426e2e191540e8514dff98dc52a5f5146a2a276 # v1.6.6
       with:
         version: '25.0'
         distribution: 'graalvm-community'
