@@ -24,7 +24,8 @@ on:
     branches: [master]
 
 jobs:
-  fit_Tomcat_LiveSync:
+  build:
+    name: Build
     runs-on: ubuntu-latest
 
     steps:
@@ -41,7 +42,73 @@ jobs:
         maven-version: 3.9.6
     - name: Build
       run: mvn -U -T 1C -P 'skipTests,all'
+    - name: Package Maven state
+      run: |
+        find . -type d -name target -prune -print0 > target-dirs.txt
+        tar --null -T target-dirs.txt -cf build-targets.tar
+        tar -C "$HOME" -cf m2-repository.tar .m2/repository
+    - name: Upload Maven state
+      uses: actions/upload-artifact@v7
+      with:
+        name: maven-state
+        path: |
+          build-targets.tar
+          m2-repository.tar
+        compression-level: 0
+        overwrite: true
+
+  debezium-it:
+    name: 'Tomcat / PostgreSQL / Debezium'
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7.0.1
+    - name: Setup Java JDK
+      uses: actions/setup-java@v6
+      with:
+        distribution: 'temurin'
+        java-version: 25
+    - name: Setup Maven
+      uses: stCarolas/setup-maven@v5.1
+      with:
+        maven-version: 3.9.6
+    - name: Download Maven state
+      uses: actions/download-artifact@v8
+      with:
+        name: maven-state
+    - name: Restore Maven state
+      run: |
+        tar -xf build-targets.tar -C "$GITHUB_WORKSPACE"
+        tar -xf m2-repository.tar -C "$HOME"
     - name: 'Tomcat / PostgreSQL / Debezium'
       run: mvn -f fit/core-reference/pom.xml -P debezium-it -Dinvoker.streamLogs=true -Dmodernizer.skip=true -Drat.skip=true -Dcheckstyle.skip=true -Djacoco.skip=true
+
+  syncrepl-it:
+    name: 'Tomcat / PostgreSQL / SyncRepl'
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7.0.1
+    - name: Setup Java JDK
+      uses: actions/setup-java@v6
+      with:
+        distribution: 'temurin'
+        java-version: 25
+    - name: Setup Maven
+      uses: stCarolas/setup-maven@v5.1
+      with:
+        maven-version: 3.9.6
+    - name: Download Maven state
+      uses: actions/download-artifact@v8
+      with:
+        name: maven-state
+    - name: Restore Maven state
+      run: |
+        tar -xf build-targets.tar -C "$GITHUB_WORKSPACE"
+        tar -xf m2-repository.tar -C "$HOME"
     - name: 'Tomcat / PostgreSQL / SyncRepl'
       run: mvn -f fit/core-reference/pom.xml -P syncrepl-it -Dinvoker.streamLogs=true -Dmodernizer.skip=true -Drat.skip=true -Dcheckstyle.skip=true -Djacoco.skip=true
