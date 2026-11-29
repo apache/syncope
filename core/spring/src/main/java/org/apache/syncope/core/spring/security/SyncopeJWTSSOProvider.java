@@ -26,6 +26,7 @@ import com.nimbusds.jose.util.Base64URL;
 import com.nimbusds.jwt.JWTClaimsSet;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import org.apache.syncope.core.persistence.api.dao.AccessTokenDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.AccessToken;
@@ -48,7 +49,7 @@ public class SyncopeJWTSSOProvider implements JWTSSOProvider {
 
     protected final AccessTokenManager accessTokenManager;
 
-    protected final AuthDataAccessor authDataAccessor;
+    protected final Supplier<AuthDataAccessor> authDataAccessor;
 
     public SyncopeJWTSSOProvider(
             final SecurityProperties securityProperties,
@@ -57,6 +58,21 @@ public class SyncopeJWTSSOProvider implements JWTSSOProvider {
             final AccessTokenDAO accessTokenDAO,
             final AccessTokenManager accessTokenManager,
             final AuthDataAccessor authDataAccessor) {
+
+        this(securityProperties, delegate, userDAO, accessTokenDAO, accessTokenManager, () -> authDataAccessor);
+    }
+
+    /**
+     * The supplier breaks the constructor cycle with {@link AuthDataAccessor} without relying on {@code @Lazy}
+     * injection, whose generated CGLIB proxy cannot be used in a Native Image AOT-processed application.
+     */
+    public SyncopeJWTSSOProvider(
+            final SecurityProperties securityProperties,
+            final AccessTokenJWSVerifier delegate,
+            final UserDAO userDAO,
+            final AccessTokenDAO accessTokenDAO,
+            final AccessTokenManager accessTokenManager,
+            final Supplier<AuthDataAccessor> authDataAccessor) {
 
         this.securityProperties = securityProperties;
         this.delegate = delegate;
@@ -107,7 +123,7 @@ public class SyncopeJWTSSOProvider implements JWTSSOProvider {
             Set<SyncopeGrantedAuthority> authorities = accessTokenManager.getAuthorities(
                     AuthContextUtils.getDomain(),
                     user.getUsername(),
-                    () -> authDataAccessor.getAuthorities(user.getUsername(), null));
+                    () -> authDataAccessor.get().getAuthorities(user.getUsername(), null));
 
             return new ResolvedClaims(user, authorities);
         });

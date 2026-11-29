@@ -68,6 +68,12 @@ import org.junit.jupiter.api.Test;
 
 public class ConnectorITCase extends AbstractITCase {
 
+    private static final String SOAP_ADDRESS = System.getProperty(
+            "syncope.buildtools.soap.address", "http://localhost:8888/syncope-fit-build-tools/cxf/soap");
+
+    private static final String INVALID_ADDRESS = System.getProperty(
+            "syncope.invalid.address", "http://localhost:9080/does_not_work");
+
     private static String CONNECTOR_SERVER_LOCATION;
 
     private static String CONNID_SOAP_VERSION;
@@ -142,7 +148,7 @@ public class ConnectorITCase extends AbstractITCase {
         endpointSchema.setRequired(true);
         ConnConfProperty endpoint = new ConnConfProperty();
         endpoint.setSchema(endpointSchema);
-        endpoint.getValues().add("http://localhost:8888/syncope-fit-build-tools/cxf/soap");
+        endpoint.getValues().add(SOAP_ADDRESS);
         endpoint.getValues().add("Provisioning");
         conf.add(endpoint);
 
@@ -250,7 +256,7 @@ public class ConnectorITCase extends AbstractITCase {
         endpointSchema.setRequired(true);
         ConnConfProperty endpoint = new ConnConfProperty();
         endpoint.setSchema(endpointSchema);
-        endpoint.getValues().add("http://localhost:8888/syncope-fit-build-tools/cxf/soap");
+        endpoint.getValues().add(SOAP_ADDRESS);
         conf.add(endpoint);
 
         ConnConfPropSchema servicenameSchema = new ConnConfPropSchema();
@@ -642,7 +648,7 @@ public class ConnectorITCase extends AbstractITCase {
         userSchema.setRequired(true);
         ConnConfProperty endpoint = new ConnConfProperty();
         endpoint.setSchema(userSchema);
-        endpoint.getValues().add("http://localhost:9080/does_not_work");
+        endpoint.getValues().add(INVALID_ADDRESS);
         endpoint.setOverridable(true);
 
         ConnConfPropSchema keyColumnSchema = new ConnConfPropSchema();

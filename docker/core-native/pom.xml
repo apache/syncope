@@ -432,6 +432,105 @@ under the License.
   </build>
 
   <profiles>
+    <!--
+      FIT-only image variant: replace the minimal production bootstrap content with the full test dataset used by
+      fit/core-reference. The files are copied into the image classpath before Native Image AOT processing, so the
+      existing domains/.* resource configuration makes them available from classpath:domains/... at run time.
+    -->
+    <profile>
+      <id>native-core-fit</id>
+
+      <properties>
+        <!-- Must match the directory populated by fit/core-native-reference before the ITs run. -->
+        <test.csvdir.path>${rootpom.basedir}/fit/core-native-reference/target/test-csvdir</test.csvdir.path>
+      </properties>
+
+      <build>
+        <plugins>
+          <!--
+            The test dataset references custom implementations that live in fit/core-reference. They are ordinary
+            image classes in the JVM FIT Core WAR, so they must also be compiled into this FIT-only native image.
+          -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <configuration>
+              <compilerArgs>
+                <arg>-Xlint:unchecked</arg>
+                <arg>-parameters</arg>
+                <arg>-Alog4j.graalvm.groupId=org.apache.logging.log4j</arg>
+                <arg>-Alog4j.graalvm.artifactId=log4j-core</arg>
+              </compilerArgs>
+            </configuration>
+          </plugin>
+
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>build-helper-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>add-core-reference-implementations</id>
+                <phase>initialize</phase>
+                <goals>
+                  <goal>add-source</goal>
+                </goals>
+                <configuration>
+                  <sources>
+                    <source>${basedir}/../../fit/core-reference/src/main/java</source>
+                  </sources>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+
+          <!--
+            Spring Boot AOT only retains the actuator endpoints exposed at build time. The shared Core ITs inspect
+            the beans endpoint, so expose it while processing this FIT-only image (runtime exposure is still driven
+            by the mounted configuration file).
+          -->
+          <plugin>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-maven-plugin</artifactId>
+            <configuration>
+              <profiles>
+                <profile>native</profile>
+              </profiles>
+            </configuration>
+            <executions>
+              <execution>
+                <id>process-aot</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>process-aot</goal>
+                </goals>
+                <configuration>
+                  <mainClass>org.apache.syncope.core.starter.SyncopeCoreApplication</mainClass>
+                  <systemPropertyVariables>
+                    <provisioning.connIdLocation>file://${connid.bundles.dir}</provisioning.connIdLocation>
+                    <keymaster.address>http://localhost:8080/syncope/rest/keymaster</keymaster.address>
+                    <management.endpoints.web.exposure.include>health,info,beans,env,loggers,entityCache,job,metrics,testSecurity</management.endpoints.web.exposure.include>
+                  </systemPropertyVariables>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+
+        <resources>
+          <resource>
+            <directory>src/main/resources</directory>
+            <filtering>true</filtering>
+          </resource>
+          <!-- Filtering is required: the test content contains placeholders such as ${testds.port} inside JSON. -->
+          <resource>
+            <directory>${basedir}/../../core/persistence-jpa/src/test/resources/domains</directory>
+            <targetPath>${project.build.outputDirectory}/domains</targetPath>
+            <filtering>true</filtering>
+          </resource>
+        </resources>
+      </build>
+    </profile>
+
     <profile>
       <id>apache-release</id>
 

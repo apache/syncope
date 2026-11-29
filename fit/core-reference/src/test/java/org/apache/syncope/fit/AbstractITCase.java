@@ -55,6 +55,7 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import javax.sql.DataSource;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.mutable.Mutable;
@@ -213,7 +214,7 @@ public abstract class AbstractITCase {
                         ctx, "keymaster.address=127.0.0.1:2181");
             } else {
                 TestPropertySourceUtils.addInlinedPropertiesToEnvironment(
-                        ctx, "keymaster.address=http://localhost:9080/syncope/rest/keymaster");
+                        ctx, "keymaster.address=" + ADDRESS + "/keymaster");
             }
             TestPropertySourceUtils.addInlinedPropertiesToEnvironment(
                     ctx, "keymaster.username=" + ANONYMOUS_UNAME);
@@ -232,9 +233,11 @@ public abstract class AbstractITCase {
 
     protected static final String DEFAULT_PASSWORD = "password123";
 
-    protected static final String ADDRESS = "http://localhost:9080/syncope/rest";
+    protected static final String ADDRESS = System.getProperty(
+            "syncope.core.address", "http://localhost:9080/syncope/rest");
 
-    protected static final String BUILD_TOOLS_ADDRESS = "http://localhost:9080/syncope-fit-build-tools/cxf";
+    protected static final String BUILD_TOOLS_ADDRESS = System.getProperty(
+            "syncope.buildtools.address", "http://localhost:9080/syncope-fit-build-tools/cxf");
 
     protected static final String RESOURCE_NAME_WS1 = "ws-target-resource-1";
 
@@ -418,6 +421,19 @@ public abstract class AbstractITCase {
 
     protected static boolean IS_NEO4J_PERSISTENCE = false;
 
+    private static String beanDescription(final JsonNode bean) {
+        if (bean == null) {
+            return "";
+        }
+
+        // Native Image's actuator response has no "resource" field: use every descriptor field instead.
+        return List.of("resource", "type", "dependencies").stream().
+                map(bean::get).
+                filter(Objects::nonNull).
+                map(JsonNode::toString).
+                collect(Collectors.joining(" "));
+    }
+
     private static void initExtSearch(
             final ImplementationService implementationService,
             final TaskService taskService,
@@ -504,15 +520,16 @@ public abstract class AbstractITCase {
         }, Objects::nonNull);
         JsonNode beans = MAPPER.readTree(beansJSON);
 
-        JsonNode uwfAdapter = beans.findValues("uwfAdapter").getFirst();
-        IS_FLOWABLE_ENABLED = uwfAdapter.get("resource").asString().contains("Flowable");
+        JsonNode uwfAdapter = beans.findValues("uwfAdapter").stream().findFirst().orElse(null);
+        IS_FLOWABLE_ENABLED = beanDescription(uwfAdapter).contains("Flowable");
 
-        JsonNode anySearchDAO = beans.findValues("anySearchDAO").getFirst();
-        boolean isElasticsearchEnabled = anySearchDAO.get("resource").asString().contains("Elasticsearch");
-        boolean isOpenSearchEnabled = anySearchDAO.get("resource").asString().contains("OpenSearch");
+        JsonNode anySearchDAO = beans.findValues("anySearchDAO").stream().findFirst().orElse(null);
+        String anySearchDAODescription = beanDescription(anySearchDAO);
+        boolean isElasticsearchEnabled = anySearchDAODescription.contains("Elasticsearch");
+        boolean isOpenSearchEnabled = anySearchDAODescription.contains("OpenSearch");
         IS_EXT_SEARCH_ENABLED = isElasticsearchEnabled || isOpenSearchEnabled;
 
-        IS_NEO4J_PERSISTENCE = anySearchDAO.get("resource").asString().contains("neo4j");
+        IS_NEO4J_PERSISTENCE = anySearchDAODescription.contains("neo4j");
 
         if (!IS_EXT_SEARCH_ENABLED) {
             return;
