@@ -33,6 +33,7 @@ import java.util.List;
 import org.apache.syncope.client.lib.SyncopeClient;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.SyncopeConstants;
+import org.apache.syncope.common.lib.request.StatusR;
 import org.apache.syncope.common.lib.request.StringPatchItem;
 import org.apache.syncope.common.lib.request.UserCR;
 import org.apache.syncope.common.lib.request.UserUR;
@@ -45,6 +46,7 @@ import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.OpEvent;
 import org.apache.syncope.common.lib.types.PatchOperation;
+import org.apache.syncope.common.lib.types.StatusRType;
 import org.apache.syncope.common.rest.api.RESTHeaders;
 import org.apache.syncope.common.rest.api.beans.AnyQuery;
 import org.apache.syncope.common.rest.api.beans.AuditQuery;
@@ -347,6 +349,75 @@ public class DelegationITCase extends AbstractITCase {
                 USER_SERVICE.delete(delegatedKey);
             }
             if (delegatingKey != null) {
+                USER_SERVICE.delete(delegatingKey);
+            }
+            if (roleCreated) {
+                ROLE_SERVICE.delete(roleKey);
+            }
+        }
+    }
+
+    @Test
+    public void delegationRevokedWhenDelegatingUserIsSuspended() {
+        String roleKey = "delegatedRoleSuspension" + getUUIDString();
+        boolean roleCreated = false;
+        String delegatingKey = null;
+        String delegatedKey = null;
+        DelegationTO delegation = null;
+        try {
+            RoleTO role = new RoleTO();
+            role.setKey(roleKey);
+            role.getEntitlements().add(IdRepoEntitlement.USER_SEARCH);
+            role.getEntitlements().add(IdRepoEntitlement.USER_READ);
+            role.getRealms().add(SyncopeConstants.ROOT_REALM);
+            role = createRole(role);
+            roleCreated = true;
+
+            UserCR delegatingCR = UserITCase.getUniqueSample("delegating@syncope.apache.org");
+            delegatingCR.getRoles().add(role.getKey());
+            UserTO delegating = createUser(delegatingCR).getEntity();
+            delegatingKey = delegating.getKey();
+
+            UserCR delegatedCR = UserITCase.getUniqueSample("delegated@syncope.apache.org");
+            UserTO delegated = createUser(delegatedCR).getEntity();
+            delegatedKey = delegated.getKey();
+
+            delegation = new DelegationTO();
+            delegation.setDelegating(delegatingKey);
+            delegation.setDelegated(delegatedKey);
+            delegation.setStart(OffsetDateTime.now());
+            delegation.getRoles().add(role.getKey());
+            delegation = create(DELEGATION_SERVICE, delegation);
+
+            SyncopeClient delegatedClient = CLIENT_FACTORY.create(
+                    delegated.getUsername(), DEFAULT_PASSWORD).delegatedBy(delegating.getUsername());
+            String token = delegatedClient.getService(AccessTokenService.class).login().
+                    getHeaderString(RESTHeaders.TOKEN);
+            assertNotNull(token);
+
+            SyncopeClient jwtClient = CLIENT_FACTORY.create(token).delegatedBy(delegating.getUsername());
+            assertNotNull(jwtClient.getService(UserService.class).search(
+                    new AnyQuery.Builder().realm(SyncopeConstants.ROOT_REALM).build()));
+
+            // suspend the delegating user
+            USER_SERVICE.status(new StatusR.Builder(delegatingKey, StatusRType.SUSPEND).build());
+            assertEquals("suspended", USER_SERVICE.read(delegatingKey).getStatus());
+
+            // neither the token issued before the suspension nor a fresh delegated login can use the delegation
+            assertThrows(NotAuthorizedException.class, () -> jwtClient.getService(UserService.class).search(
+                    new AnyQuery.Builder().realm(SyncopeConstants.ROOT_REALM).build()));
+            assertThrows(NotAuthorizedException.class, () -> CLIENT_FACTORY.
+                    create(delegated.getUsername(), DEFAULT_PASSWORD).
+                    delegatedBy(delegating.getUsername()).self());
+        } finally {
+            if (delegation != null) {
+                DELEGATION_SERVICE.delete(delegation.getKey());
+            }
+            if (delegatedKey != null) {
+                USER_SERVICE.delete(delegatedKey);
+            }
+            if (delegatingKey != null) {
+                USER_SERVICE.status(new StatusR.Builder(delegatingKey, StatusRType.REACTIVATE).build());
                 USER_SERVICE.delete(delegatingKey);
             }
             if (roleCreated) {
