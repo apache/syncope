@@ -527,13 +527,15 @@ public class ProvisioningContext {
             final UserWorkflowAdapter uwfAdapter,
             final PropagationManager propagationManager,
             final PropagationTaskExecutor taskExecutor,
-            final UserDAO userDAO) {
+            final UserDAO userDAO,
+            final AccessTokenManager accessTokenManager) {
 
         return new DefaultUserProvisioningManager(
                 uwfAdapter,
                 propagationManager,
                 taskExecutor,
-                userDAO);
+                userDAO,
+                accessTokenManager);
     }
 
     @ConditionalOnMissingBean

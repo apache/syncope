@@ -45,6 +45,7 @@ import org.apache.syncope.common.lib.types.CipherAlgorithm;
 import org.apache.syncope.core.persistence.api.ApplicationContextProvider;
 import org.apache.syncope.core.persistence.api.EncryptorManager;
 import org.apache.syncope.core.persistence.api.dao.AccessTokenDAO;
+import org.apache.syncope.core.persistence.api.dao.DelegationDAO;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.RealmSearchDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
@@ -174,12 +175,13 @@ public class SecurityContext {
     @Bean
     public AccessTokenManager accessTokenManager(
             final AccessTokenDAO accessTokenDAO,
+            final DelegationDAO delegationDAO,
             final @Lazy UserDAO userDAO,
             final @Lazy GroupDAO groupDAO,
             @Qualifier(AccessTokenManager.CACHE)
             final Cache<String, Set<SyncopeGrantedAuthority>> authoritiesCache) {
 
-        return new AccessTokenManager(accessTokenDAO, userDAO, groupDAO, authoritiesCache);
+        return new AccessTokenManager(accessTokenDAO, delegationDAO, userDAO, groupDAO, authoritiesCache);
     }
 
     @ConditionalOnMissingBean
