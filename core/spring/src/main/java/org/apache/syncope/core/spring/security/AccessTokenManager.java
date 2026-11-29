@@ -23,6 +23,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 import javax.cache.Cache;
 import org.apache.syncope.core.persistence.api.dao.AccessTokenDAO;
+import org.apache.syncope.core.persistence.api.dao.DelegationDAO;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +38,8 @@ public class AccessTokenManager {
 
     protected final AccessTokenDAO accessTokenDAO;
 
+    protected final DelegationDAO delegationDAO;
+
     protected final UserDAO userDAO;
 
     protected final GroupDAO groupDAO;
@@ -45,11 +48,13 @@ public class AccessTokenManager {
 
     public AccessTokenManager(
             final AccessTokenDAO accessTokenDAO,
+            final DelegationDAO delegationDAO,
             final UserDAO userDAO,
             final GroupDAO groupDAO,
             final Cache<String, Set<SyncopeGrantedAuthority>> authoritiesCache) {
 
         this.accessTokenDAO = accessTokenDAO;
+        this.delegationDAO = delegationDAO;
         this.userDAO = userDAO;
         this.groupDAO = groupDAO;
         this.authoritiesCache = authoritiesCache;
@@ -74,6 +79,13 @@ public class AccessTokenManager {
         accessTokenDAO.deleteByOwner(username);
 
         evict(username);
+    }
+
+    @Transactional
+    public void invalidateForDelegating(final String delegatingKey) {
+        userDAO.findById(delegatingKey).ifPresent(user -> delegationDAO.findByDelegating(user).stream().
+                map(delegation -> delegation.getDelegated().getUsername()).
+                forEach(this::invalidate));
     }
 
     public void evict(final String username) {

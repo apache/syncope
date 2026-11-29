@@ -47,6 +47,7 @@ import org.apache.syncope.core.provisioning.api.propagation.PropagationManager;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationReporter;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationTaskExecutor;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationTaskInfo;
+import org.apache.syncope.core.spring.security.AccessTokenManager;
 import org.apache.syncope.core.workflow.api.UserWorkflowAdapter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -67,18 +68,22 @@ public class DefaultUserProvisioningManager implements UserProvisioningManager {
 
     protected final EncryptorManager encryptorManager;
 
+    protected final AccessTokenManager accessTokenManager;
+
     public DefaultUserProvisioningManager(
             final UserWorkflowAdapter uwfAdapter,
             final PropagationManager propagationManager,
             final PropagationTaskExecutor taskExecutor,
             final UserDAO userDAO,
-            final EncryptorManager encryptorManager) {
+            final EncryptorManager encryptorManager,
+            final AccessTokenManager accessTokenManager) {
 
         this.uwfAdapter = uwfAdapter;
         this.propagationManager = propagationManager;
         this.taskExecutor = taskExecutor;
         this.userDAO = userDAO;
         this.encryptorManager = encryptorManager;
+        this.accessTokenManager = accessTokenManager;
     }
 
     @Transactional(readOnly = true)
@@ -288,6 +293,10 @@ public class DefaultUserProvisioningManager implements UserProvisioningManager {
                 ? uwfAdapter.suspend(statusR.getKey(), updater, context)
                 : new UserWorkflowResult<>(statusR.getKey(), null, statusR.getType().name().toLowerCase());
 
+        if (statusR.isOnSyncope()) {
+            accessTokenManager.invalidateForDelegating(updated.getResult());
+        }
+
         return new ProvisioningResult<>(updated.getResult(), propagateStatus(statusR, nullPriorityAsync, updater));
     }
 
@@ -313,6 +322,10 @@ public class DefaultUserProvisioningManager implements UserProvisioningManager {
     @Override
     public void suspendOnAuthFailures(final String key, final String updater, final String context) {
         Pair<UserWorkflowResult<String>, Boolean> updated = uwfAdapter.suspendOnAuthFailures(key, updater, context);
+
+        if (updated != null) {
+            accessTokenManager.invalidateForDelegating(updated.getLeft().getResult());
+        }
 
         // propagate suspension if and only if it is required by policy
         if (updated != null && updated.getRight()) {
