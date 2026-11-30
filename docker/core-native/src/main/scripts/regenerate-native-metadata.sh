@@ -28,12 +28,14 @@ FAILSAFE_SUMMARY="${ROOT_DIR}/fit/core-reference/target/failsafe-reports/failsaf
 
 usage() {
   cat <<EOF
-Usage: $(basename -- "$0") [--merge] [Maven arguments...]
+Usage: $(basename -- "$0") [--merge] [--class-define-support] [Maven arguments...]
 
 Collect GraalVM Native Image metadata from the Core integration tests.
 
-  --merge   merge into the existing metadata in ${AGENT_DIR}
-            (default: discard it and start a fresh collection)
+  --merge                   merge into the existing metadata in ${AGENT_DIR}
+                            (default: discard it and start a fresh collection)
+  --class-define-support    also capture classes defined at run time; much slower,
+                            use only when predefined classes are needed
 
 Environment:
   GRAALVM_HOME  GraalVM JDK with native-image-agent available (required)
@@ -54,10 +56,18 @@ fi
 
 MVN="${MVN:-mvn}"
 MERGE=false
-if [[ "${1:-}" == "--merge" ]]; then
-  MERGE=true
+CLASS_DEFINE_SUPPORT=false
+while [[ "${1:-}" == "--merge" || "${1:-}" == "--class-define-support" ]]; do
+  case "${1}" in
+    --merge)
+      MERGE=true
+      ;;
+    --class-define-support)
+      CLASS_DEFINE_SUPPORT=true
+      ;;
+  esac
   shift
-fi
+done
 
 IT_TESTS="$(
   find "${IT_SOURCE_DIR}" \
@@ -78,6 +88,10 @@ else
   rm -rf "${AGENT_DIR}"
   AGENT_CONFIG="config-output-dir=${AGENT_DIR}"
   echo "Collecting fresh Native Image metadata in ${AGENT_DIR}"
+fi
+if [[ "${CLASS_DEFINE_SUPPORT}" == true ]]; then
+  AGENT_CONFIG="${AGENT_CONFIG},experimental-class-define-support"
+  echo "Capturing classes defined at run time"
 fi
 mkdir -p "${AGENT_DIR}"
 
@@ -112,3 +126,4 @@ echo
 echo "Native Image metadata available in ${AGENT_DIR}"
 echo "Maven log: ${MVN_LOG}"
 echo "Review/filter it, then merge the relevant entries into docker/core-native/src/main/resources/META-INF/native-image/"
+echo "In particular, keep only the required agent-extracted-predefined-classes/*.classdata files and their entries in predefined-classes-config.json."

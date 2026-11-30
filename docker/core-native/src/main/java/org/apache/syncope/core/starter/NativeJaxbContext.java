@@ -18,6 +18,7 @@
  */
 package org.apache.syncope.core.starter;
 
+import org.apache.syncope.core.starter.hints.NativeJaxbRuntimeHints;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

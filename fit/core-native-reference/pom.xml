@@ -34,23 +34,11 @@ under the License.
   <packaging>jar</packaging>
 
   <properties>
-    <!--
-      Only used to filter springActiveProfiles in the shared FIT test.properties:
-      no Spring profile is activated in this module, neither in the test JVM nor
-      in the Cargo-hosted build-tools WAR. The native Core container selects its
-      own profiles via SPRING_PROFILES_ACTIVE.
-    -->
-    <spring.profiles.active></spring.profiles.active>
+    <spring.profiles.active>docker,postgresql,native-fit</spring.profiles.active>
 
     <!-- Test-side addresses: the JVM Core FIT defaults are left untouched. -->
     <syncope.core.address>http://localhost:8080/syncope/rest</syncope.core.address>
     <syncope.buildtools.address>http://localhost:9080/syncope-fit-build-tools/cxf</syncope.buildtools.address>
-
-    <!--
-      The image must be built from docker/core-native with -Pnative-core-fit first: that profile bakes the
-      core/persistence-jpa test domain content into the native image classpath.
-    -->
-    <syncope.native.image>apache/syncope-native:${project.version}</syncope.native.image>
 
     <obscureSecretKey>obscureSecretKeyValue</obscureSecretKey>
 
@@ -284,7 +272,6 @@ under the License.
             <configuration>
               <sources>
                 <source>${basedir}/../core-reference/src/main/java</source>
-                <source>${basedir}/../core-reference/src/main/java-all</source>
                 <source>${basedir}/../core-reference/src/test/java</source>
               </sources>
             </configuration>
@@ -326,20 +313,8 @@ under the License.
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
         <configuration>
-          <!--
-            Self-contained smoke tests: they exercise REST, search, schemas, types, roles and security questions
-            without requiring the LDAP/CSV fixtures or custom implementations that are outside this native image.
-          -->
           <includes>
-            <include>**/org/apache/syncope/fit/core/RESTITCase.java</include>
-            <include>**/org/apache/syncope/fit/core/OpenAPIITCase.java</include>
-            <include>**/org/apache/syncope/fit/core/FIQLQueryITCase.java</include>
-            <include>**/org/apache/syncope/fit/core/AnyTypeITCase.java</include>
-            <include>**/org/apache/syncope/fit/core/AnyTypeClassITCase.java</include>
-            <include>**/org/apache/syncope/fit/core/PlainSchemaITCase.java</include>
-            <include>**/org/apache/syncope/fit/core/RelationshipTypeITCase.java</include>
-            <include>**/org/apache/syncope/fit/core/RoleITCase.java</include>
-            <include>**/org/apache/syncope/fit/core/SecurityQuestionITCase.java</include>
+            <include>**/org/apache/syncope/fit/core/*ITCase.java</include>
           </includes>
           <systemPropertyVariables>
             <obscureSecretKey>${obscureSecretKey}</obscureSecretKey>
@@ -461,7 +436,7 @@ under the License.
 
             <image>
               <alias>native-core</alias>
-              <name>${syncope.native.image}</name>
+              <name>apache/syncope-native:${project.version}</name>
               <run>
                 <containerNamePattern>%a</containerNamePattern>
                 <dependsOn>
@@ -471,12 +446,22 @@ under the License.
                   <mode>host</mode>
                 </network>
                 <env>
-                  <SPRING_PROFILES_ACTIVE>docker,postgresql</SPRING_PROFILES_ACTIVE>
+                  <SPRING_PROFILES_ACTIVE>${spring.profiles.active}</SPRING_PROFILES_ACTIVE>
                 </env>
+                <cmd>-Dsyncope.log.dir=${project.build.directory}/log</cmd>
+                <user>root</user>
                 <volumes>
                   <bind>
-                    <volume>${project.build.outputDirectory}/core-docker.properties:/opt/syncope/conf/core-docker.properties:ro</volume>
+                    <volume>${project.build.outputDirectory}/core-native-fit.properties:/opt/syncope/conf/core-native-fit.properties:ro</volume>
                     <volume>${project.build.outputDirectory}/core-postgresql.properties:/opt/syncope/conf/core-postgresql.properties:ro</volume>
+                    <volume>${project.build.directory}/log:${project.build.directory}/log:rw</volume>
+                    <!--
+                      The connector server runs on the host while native Core runs in this container: expose the
+                      same absolute path to both so script-based connector configurations resolve identically.
+                      The CSV connector uses local bundles and HSQLDB, so its directory must be writable here too.
+                    -->
+                    <volume>${project.build.testOutputDirectory}:${project.build.testOutputDirectory}:ro</volume>
+                    <volume>${test.csvdir.path}:${test.csvdir.path}:rw</volume>
                   </bind>
                 </volumes>
                 <wait>

@@ -18,6 +18,8 @@
  */
 package org.apache.syncope.core.starter;
 
+import org.apache.syncope.core.starter.hints.NativeConnIdBundleRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeConnIdRuntimeHints;
 import org.identityconnectors.common.logging.slf4j.SLF4JLog;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.context.annotation.Bean;

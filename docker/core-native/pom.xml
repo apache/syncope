@@ -81,9 +81,42 @@ under the License.
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
     </dependency>
+
+    <!--
+      The SOAP connector's JAX-WS client references this class from JaxWsClientFactoryBean's static initialization;
+      unlike the other CXF runtime modules, it is not pulled in by the REST-only application dependencies.
+    -->
+    <dependency>
+      <groupId>org.apache.cxf</groupId>
+      <artifactId>cxf-rt-bindings-soap</artifactId>
+      <version>${cxf.version}</version>
+    </dependency>
   </dependencies>
 
   <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+        <filtering>true</filtering>
+        <excludes>
+          <exclude>META-INF/native-image/agent-extracted-predefined-classes/**</exclude>
+        </excludes>
+      </resource>
+      <!--
+        These agent-extracted classes are checked in deliberately: the SOAP connector defines jaxws_asm
+        classes at run time, which Native Image cannot do, and a normal build does not regenerate them
+        (see the class-define-support option of regenerate-native-metadata.sh). They are binary class files,
+        so no resource filtering.
+      -->
+      <resource>
+        <directory>src/main/resources</directory>
+        <filtering>false</filtering>
+        <includes>
+          <include>META-INF/native-image/agent-extracted-predefined-classes/**</include>
+        </includes>
+      </resource>
+    </resources>
+
     <plugins>
       <!--
         Dockerfile and runtime configuration are not classpath resources: they are copied into the Docker build context
@@ -243,6 +276,19 @@ under the License.
                        dest="${project.build.directory}/connid-classpath/scripted">
                   <patternset>
                     <include name="lib/commons-scripted-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!--
+                  The SOAP connector references ProvisioningException from this embedded library; without it on the
+                  image build classpath, the BundleClassLoader cannot resolve the exception when checking a resource.
+                -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.soap-${connid.soap.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/soap">
+                  <patternset>
+                    <include name="lib/cxf-rt-frontend-jaxws-*.jar"/>
+                    <include name="lib/cxf-rt-frontend-simple-*.jar"/>
+                    <include name="lib/soap-utilities-*.jar"/>
                   </patternset>
                 </unzip>
 
@@ -441,8 +487,11 @@ under the License.
       <id>native-core-fit</id>
 
       <properties>
-        <!-- Must match the directory populated by fit/core-native-reference before the ITs run. -->
-        <test.csvdir.path>${rootpom.basedir}/fit/core-native-reference/target/test-csvdir</test.csvdir.path>
+        <!--
+          Must match the directory populated by fit/core-native-reference before the ITs run. Use the canonical
+          root path: the container mounts this exact directory, so an embedded '..' would not resolve there.
+        -->
+        <test.csvdir.path>${project.parent.parent.basedir}/fit/core-native-reference/target/test-csvdir</test.csvdir.path>
       </properties>
 
       <build>
@@ -450,6 +499,8 @@ under the License.
           <!--
             The test dataset references custom implementations that live in fit/core-reference. They are ordinary
             image classes in the JVM FIT Core WAR, so they must also be compiled into this FIT-only native image.
+            The FIT-only sources, owned by fit/core-native-reference, provide compiled equivalents of the Groovy
+            implementations, because Native Image cannot define classes at run time.
           -->
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
@@ -477,6 +528,7 @@ under the License.
                 <configuration>
                   <sources>
                     <source>${basedir}/../../fit/core-reference/src/main/java</source>
+                    <source>${basedir}/../../fit/core-native-reference/src/main/fit-java</source>
                   </sources>
                 </configuration>
               </execution>
@@ -516,16 +568,24 @@ under the License.
           </plugin>
         </plugins>
 
-        <resources>
-          <resource>
-            <directory>src/main/resources</directory>
-            <filtering>true</filtering>
-          </resource>
+        <resources combine.children="append">
           <!-- Filtering is required: the test content contains placeholders such as ${testds.port} inside JSON. -->
           <resource>
             <directory>${basedir}/../../core/persistence-jpa/src/test/resources/domains</directory>
             <targetPath>${project.build.outputDirectory}/domains</targetPath>
             <filtering>true</filtering>
+          </resource>
+          <!--
+            Spring Boot reads a single AutoConfiguration.imports file per classpath location; this FIT-owned file
+            is copied after src/main/resources into the same target path and therefore replaces the base file in
+            the image. It must list the four native auto-configurations as well as the two FIT-only ones
+            (NativeFitContext and CoreReferenceContext), instead of only the CoreReferenceContext entry inherited
+            from fit/core-reference. The file is owned by fit/core-native-reference and referenced from here only
+            for this image build.
+          -->
+          <resource>
+            <directory>${basedir}/../../fit/core-native-reference/src/main/fit-resources</directory>
+            <filtering>false</filtering>
           </resource>
         </resources>
       </build>

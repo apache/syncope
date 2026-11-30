@@ -18,6 +18,17 @@
  */
 package org.apache.syncope.core.starter;
 
+import org.apache.syncope.core.starter.hints.NativeRepositoryRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeSpelRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeValidationRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeJobRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeRESTRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeSwaggerRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeEnumRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeCaffeineRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeJacksonRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeAopRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeImplementationRuntimeHints;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceConfiguration;
 import jakarta.persistence.ValidationMode;
@@ -29,12 +40,17 @@ import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.core.persistence.jpa.PersistenceProperties;
 import org.apache.syncope.core.persistence.jpa.hibernate.DomainJCacheRegionFactory;
 import org.apache.syncope.core.persistence.jpa.spring.CommonEntityManagerFactoryConf;
+import org.apache.syncope.core.persistence.jpa.spring.NativeJpaRepositoryFactory;
+import org.apache.syncope.core.provisioning.java.pushpull.PushResultHandlerDispatcher;
 import org.hibernate.cache.jcache.ConfigSettings;
 import org.hibernate.cfg.AvailableSettings;
+import org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessor;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.ImportRuntimeHints;
+import org.springframework.context.annotation.Scope;
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.springframework.jndi.JndiObjectFactoryBean;
 
@@ -52,6 +68,22 @@ import org.springframework.jndi.JndiObjectFactoryBean;
     NativeCaffeineRuntimeHints.class,
     NativeValidationRuntimeHints.class })
 public class NativePersistenceContext {
+
+    /**
+     * Spring AOT does not necessarily register the annotation-injection post-processor in the native context, while
+     * Core creates several objects at run time via {@code BeanFactory.createBean(Class)} and relies on
+     * {@code @Autowired} fields being populated.
+     */
+    @Bean
+    public static BeanFactoryPostProcessor autowiredAnnotationBeanPostProcessorRegistration() {
+        return beanFactory -> {
+            if (beanFactory.getBeanNamesForType(AutowiredAnnotationBeanPostProcessor.class).length == 0) {
+                AutowiredAnnotationBeanPostProcessor postProcessor = new AutowiredAnnotationBeanPostProcessor();
+                postProcessor.setBeanFactory(beanFactory);
+                beanFactory.registerSingleton("autowiredAnnotationBeanPostProcessor", postProcessor);
+            }
+        };
+    }
 
     @Bean
     public CommonEntityManagerFactoryConf commonEMFConf(
@@ -83,6 +115,19 @@ public class NativePersistenceContext {
         commonEMFConf.getDomains().put(SyncopeConstants.MASTER_DOMAIN, (DataSource) masterDataSource.getObject());
 
         return commonEMFConf;
+    }
+
+    /**
+     * Push jobs create this transactional dispatcher at run time via {@code BeanFactory.createBean(Class)}, so Spring
+     * AOT cannot see it and does not generate its class-based proxy. Declaring the same type as a prototype bean here
+     * makes AOT emit the proxy class that the run-time creation will then load instead of generating one.
+     *
+     * @return result handler dispatcher
+     */
+    @Bean
+    @Scope("prototype")
+    public PushResultHandlerDispatcher pushResultHandlerDispatcher() {
+        return new PushResultHandlerDispatcher();
     }
 
     @Bean

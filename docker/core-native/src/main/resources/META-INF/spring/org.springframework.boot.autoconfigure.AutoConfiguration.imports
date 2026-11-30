@@ -14,6 +14,7 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
+org.apache.syncope.core.starter.NativeMfaContext
 org.apache.syncope.core.starter.NativePersistenceContext
 org.apache.syncope.core.starter.NativeCXFContext
 org.apache.syncope.core.starter.NativeConnIdContext

@@ -22,8 +22,11 @@ import jakarta.ws.rs.Path;
 import java.lang.reflect.Field;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import org.apache.cxf.common.util.ProxyClassLoaderCache;
 import org.apache.cxf.jaxrs.openapi.OpenApiFeature;
 import org.apache.syncope.common.rest.api.service.JAXRSService;
+import org.apache.syncope.core.rest.cxf.NativeOpenApiScanner;
+import org.apache.syncope.core.starter.hints.NativeRESTRuntimeHints;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
@@ -45,6 +48,36 @@ import org.springframework.util.ReflectionUtils;
  */
 @Configuration(proxyBeanMethods = false)
 public class NativeCXFContext {
+
+    /**
+     * CXF {@link ProxyClassLoaderCache} replacement returning the application class loader.
+     *
+     * <p>
+     * CXF creates {@code java.lang.reflect.Proxy} instances through a dedicated
+     * {@link org.apache.cxf.common.util.ProxyClassLoader} unless all the interfaces to proxy are part of the CXF or JDK
+     * packages: this happens, for example, with the {@code @Context} fields whose type is not a standard JAX-RS context
+     * (such as Syncope's {@code SearchContext}).
+     * </p>
+     *
+     * <p>
+     * In a native image, proxies can only be created by a known class loader, so passing a custom one makes
+     * {@code Proxy.newProxyInstance} fail with {@code Interface(s) not visible to the provided class loader}. The proxy
+     * metadata for the interfaces involved is registered by {@link NativeRESTRuntimeHints}, so it is enough to let CXF
+     * use the application class loader.
+     * </p>
+     */
+    protected static class NativeCXFProxyClassLoaderCache extends ProxyClassLoaderCache {
+
+        @Override
+        public ClassLoader getProxyClassLoader(final ClassLoader parent, final Class<?>[] interfaces) {
+            return Thread.currentThread().getContextClassLoader();
+        }
+
+        @Override
+        public void removeStaleProxyClassLoader(final Class<?> type) {
+            // the application class loader is always used, nothing to invalidate
+        }
+    }
 
     @Bean
     public static BeanFactoryPostProcessor cxfProxyClassLoaderCacheInitializer() {

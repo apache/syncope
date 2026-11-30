@@ -363,7 +363,25 @@
       ]
     },
     {
+      "type": "com.sun.jndi.ldap.LdapCtxFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "com.sun.jndi.url.java.javaURLContextFactory"
+    },
+    {
+      "type": "com.sun.jndi.url.ldap.ldapURLContextFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "com.sun.management.GarbageCollectionNotificationInfo"
@@ -2781,7 +2799,8 @@
           "name": "<init>",
           "parameterTypes": []
         }
-      ]
+      ],
+      "serializable": true
     },
     {
       "type": "java.lang.ObjectBeanInfo"
@@ -7109,7 +7128,15 @@
       "type": "net.tirasa.connid.bundles.soap.WebServiceFilterTranslator"
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.cxf.ForceSoapActionOutInterceptor"
+      "type": "net.tirasa.connid.bundles.soap.cxf.ForceSoapActionOutInterceptor",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
     },
     {
       "type": "net.tirasa.connid.commons.scripted.AbstractScriptedConfiguration",
@@ -7498,7 +7525,21 @@
       "type": "org.apache.cxf.feature.Feature"
     },
     {
-      "type": "org.apache.cxf.interceptor.AbstractBasicInterceptorProvider"
+      "type": "org.apache.cxf.interceptor.AbstractBasicInterceptorProvider",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getInInterceptors",
+          "parameterTypes": []
+        },
+        {
+          "name": "getOutInterceptors",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "org.apache.cxf.interceptor.Interceptor"
@@ -35112,6 +35153,16 @@
         {
           "name": "<init>",
           "parameterTypes": []
+        },
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
         }
       ]
     },
@@ -35126,6 +35177,16 @@
         {
           "name": "<init>",
           "parameterTypes": []
+        },
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
         }
       ]
     },
@@ -35140,6 +35201,16 @@
         {
           "name": "<init>",
           "parameterTypes": []
+        },
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
         }
       ]
     },
@@ -35154,6 +35225,16 @@
         {
           "name": "<init>",
           "parameterTypes": []
+        },
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.util.List"
+          ]
         }
       ]
     },
@@ -35168,6 +35249,16 @@
         {
           "name": "<init>",
           "parameterTypes": []
+        },
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
         }
       ]
     },
@@ -35177,6 +35268,18 @@
         {
           "name": "_return"
         }
+      ],
+      "methods": [
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
       ]
     },
     {
@@ -35184,6 +35287,18 @@
       "fields": [
         {
           "name": "_return"
+        }
+      ],
+      "methods": [
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
         }
       ]
     },
@@ -35193,6 +35308,18 @@
         {
           "name": "_return"
         }
+      ],
+      "methods": [
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
       ]
     },
     {
@@ -35201,6 +35328,18 @@
         {
           "name": "_return"
         }
+      ],
+      "methods": [
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.util.List"
+          ]
+        }
       ]
     },
     {
@@ -35208,6 +35347,18 @@
       "fields": [
         {
           "name": "_return"
+        }
+      ],
+      "methods": [
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
         }
       ]
     },
@@ -35452,6 +35603,26 @@
         {
           "name": "<init>",
           "parameterTypes": []
+        },
+        {
+          "name": "getAccountid",
+          "parameterTypes": []
+        },
+        {
+          "name": "setAccountid",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "getData",
+          "parameterTypes": []
+        },
+        {
+          "name": "setData",
+          "parameterTypes": [
+            "java.util.List"
+          ]
         }
       ]
     },
@@ -35463,6 +35634,32 @@
         },
         {
           "name": "data"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getAccountid",
+          "parameterTypes": []
+        },
+        {
+          "name": "setAccountid",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "getData",
+          "parameterTypes": []
+        },
+        {
+          "name": "setData",
+          "parameterTypes": [
+            "java.util.List"
+          ]
         }
       ]
     },
@@ -35477,6 +35674,16 @@
         {
           "name": "<init>",
           "parameterTypes": []
+        },
+        {
+          "name": "getAccountid",
+          "parameterTypes": []
+        },
+        {
+          "name": "setAccountid",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
         }
       ]
     },
@@ -35485,6 +35692,22 @@
       "fields": [
         {
           "name": "accountid"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getAccountid",
+          "parameterTypes": []
+        },
+        {
+          "name": "setAccountid",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
         }
       ]
     },
@@ -36708,6 +36931,16 @@
         {
           "name": "<init>",
           "parameterTypes": []
+        },
+        {
+          "name": "getData",
+          "parameterTypes": []
+        },
+        {
+          "name": "setData",
+          "parameterTypes": [
+            "java.util.List"
+          ]
         }
       ]
     },
@@ -36716,6 +36949,22 @@
       "fields": [
         {
           "name": "data"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getData",
+          "parameterTypes": []
+        },
+        {
+          "name": "setData",
+          "parameterTypes": [
+            "java.util.List"
+          ]
         }
       ]
     },
@@ -37887,26 +38136,6 @@
       ]
     },
     {
-      "type": "org.apache.syncope.core.provisioning.java.propagation.GenerateRandomPasswordPropagationActions",
-      "fields": [
-        {
-          "name": "passwordGenerator"
-        },
-        {
-          "name": "realmSearchDAO"
-        },
-        {
-          "name": "userDAO"
-        }
-      ],
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
       "type": "org.apache.syncope.core.persistence.jpa.entity.policy.JPAAccountPolicy",
       "fields": [
         {
@@ -37944,6 +38173,16 @@
         {
           "name": "<init>",
           "parameterTypes": []
+        },
+        {
+          "name": "getQuery",
+          "parameterTypes": []
+        },
+        {
+          "name": "setQuery",
+          "parameterTypes": [
+            "net.tirasa.connid.bundles.soap.utilities.Operand"
+          ]
         }
       ]
     },
@@ -37952,6 +38191,22 @@
       "fields": [
         {
           "name": "query"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getQuery",
+          "parameterTypes": []
+        },
+        {
+          "name": "setQuery",
+          "parameterTypes": [
+            "net.tirasa.connid.bundles.soap.utilities.Operand"
+          ]
         }
       ]
     },
@@ -38314,6 +38569,107 @@
           "parameterTypes": [
             "java.lang.String"
           ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.cxf.jaxws.JaxWsProxyFactoryBean",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "create",
+          "parameterTypes": [
+            "java.lang.Class"
+          ]
+        },
+        {
+          "name": "getOutInterceptors",
+          "parameterTypes": []
+        },
+        {
+          "name": "setAddress",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "setBus",
+          "parameterTypes": [
+            "org.apache.cxf.Bus"
+          ]
+        },
+        {
+          "name": "setServiceClass",
+          "parameterTypes": [
+            "java.lang.Class"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.cxf.frontend.ClientProxyFactoryBean",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "create",
+          "parameterTypes": [
+            "java.lang.Class"
+          ]
+        },
+        {
+          "name": "getBus",
+          "parameterTypes": []
+        },
+        {
+          "name": "getClientFactoryBean",
+          "parameterTypes": []
+        },
+        {
+          "name": "getServiceClass",
+          "parameterTypes": []
+        },
+        {
+          "name": "initFeatures",
+          "parameterTypes": []
+        },
+        {
+          "name": "setAddress",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "setBus",
+          "parameterTypes": [
+            "org.apache.cxf.Bus"
+          ]
+        },
+        {
+          "name": "setClientFactoryBean",
+          "parameterTypes": [
+            "org.apache.cxf.frontend.ClientFactoryBean"
+          ]
+        },
+        {
+          "name": "setServiceClass",
+          "parameterTypes": [
+            "java.lang.Class"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.cxf.frontend.ClientFactoryBean",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
         }
       ]
     },
@@ -50236,7 +50592,8 @@
           "name": "<init>",
           "parameterTypes": []
         }
-      ]
+      ],
+      "fields": []
     },
     {
       "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.CheckAliveResponse_WrapperTypeHelper1",
@@ -65114,97 +65471,507 @@
       "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws.UpdateResponse"
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.Authenticate"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.Authenticate",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getUsername",
+          "parameterTypes": []
+        },
+        {
+          "name": "setUsername",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "getPassword",
+          "parameterTypes": []
+        },
+        {
+          "name": "setPassword",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "username"
+        },
+        {
+          "name": "password"
+        }
+      ]
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.AuthenticateResponse"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.AuthenticateResponse",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "_return"
+        }
+      ]
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.CheckAlive"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.CheckAlive",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ],
+      "fields": []
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.GetLatestChangeNumber"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.GetLatestChangeNumber",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ],
+      "fields": []
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.GetLatestChangeNumberResponse"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.GetLatestChangeNumberResponse",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "int"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "_return"
+        }
+      ]
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.IsAuthenticationSupported"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.IsAuthenticationSupported",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ],
+      "fields": []
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.IsAuthenticationSupportedResponse"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.IsAuthenticationSupportedResponse",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.Boolean"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "_return"
+        }
+      ]
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.IsSyncSupported"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.IsSyncSupported",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ],
+      "fields": []
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.IsSyncSupportedResponse"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.IsSyncSupportedResponse",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.Boolean"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "_return"
+        }
+      ]
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.ObjectFactory"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.ObjectFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.Resolve"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.Resolve",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getUsername",
+          "parameterTypes": []
+        },
+        {
+          "name": "setUsername",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "username"
+        }
+      ]
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.ResolveResponse"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.ResolveResponse",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "_return"
+        }
+      ]
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.Schema"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.Schema",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ],
+      "fields": []
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.SchemaResponse"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.SchemaResponse",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.util.List"
+          ]
+        }
+      ],
+      "fields": []
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.Sync"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.Sync",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ],
+      "fields": []
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.SyncResponse"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.SyncResponse",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.util.List"
+          ]
+        }
+      ],
+      "fields": []
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.Authenticate"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.Authenticate",
+      "methods": [
+        {
+          "name": "getUsername",
+          "parameterTypes": []
+        },
+        {
+          "name": "setUsername",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "getPassword",
+          "parameterTypes": []
+        },
+        {
+          "name": "setPassword",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "username"
+        },
+        {
+          "name": "password"
+        }
+      ]
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.AuthenticateResponse"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.AuthenticateResponse",
+      "methods": [
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "_return"
+        }
+      ]
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.GetLatestChangeNumber"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.GetLatestChangeNumber",
+      "methods": [],
+      "fields": []
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.GetLatestChangeNumberResponse"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.GetLatestChangeNumberResponse",
+      "methods": [
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "int"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "_return"
+        }
+      ]
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.IsAuthenticationSupported"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.IsAuthenticationSupported",
+      "methods": [],
+      "fields": []
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.IsAuthenticationSupportedResponse"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.IsAuthenticationSupportedResponse",
+      "methods": [
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.Boolean"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "_return"
+        }
+      ]
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.IsSyncSupported"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.IsSyncSupported",
+      "methods": [],
+      "fields": []
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.IsSyncSupportedResponse"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.IsSyncSupportedResponse",
+      "methods": [
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.Boolean"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "_return"
+        }
+      ]
     },
     {
       "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.ObjectFactory"
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.Resolve"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.Resolve",
+      "methods": [
+        {
+          "name": "getUsername",
+          "parameterTypes": []
+        },
+        {
+          "name": "setUsername",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "username"
+        }
+      ]
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.ResolveResponse"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.ResolveResponse",
+      "methods": [
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "_return"
+        }
+      ]
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.Schema"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.Schema",
+      "methods": [],
+      "fields": []
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.SchemaResponse"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.SchemaResponse",
+      "methods": [
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.util.List"
+          ]
+        }
+      ],
+      "fields": []
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.Sync"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.Sync",
+      "methods": [],
+      "fields": []
     },
     {
-      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.SyncResponse"
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.SyncResponse",
+      "methods": [
+        {
+          "name": "getReturn",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReturn",
+          "parameterTypes": [
+            "java.util.List"
+          ]
+        }
+      ],
+      "fields": []
     },
     {
       "type": "net.tirasa.connid.bundles.soap.to.AbstractData"
@@ -66599,6 +67366,160 @@
       "type": "org.apache.syncope.core.starter.actuate.JobEndpoint"
     },
     {
+      "type": "org.apache.syncope.fit.core.reference.TestAccountRule",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "enforce",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "enforce",
+          "parameterTypes": [
+            "org.apache.syncope.core.persistence.api.entity.user.User"
+          ]
+        },
+        {
+          "name": "enforce",
+          "parameterTypes": [
+            "org.apache.syncope.core.persistence.api.entity.user.LinkedAccount"
+          ]
+        },
+        {
+          "name": "setConf",
+          "parameterTypes": [
+            "org.apache.syncope.common.lib.policy.AccountRuleConf"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestPasswordRule",
+      "fields": [
+        {
+          "name": "encryptorManager"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "enforce",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "enforce",
+          "parameterTypes": [
+            "org.apache.syncope.core.persistence.api.entity.user.User",
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "enforce",
+          "parameterTypes": [
+            "org.apache.syncope.core.persistence.api.entity.user.LinkedAccount"
+          ]
+        },
+        {
+          "name": "getConf",
+          "parameterTypes": []
+        },
+        {
+          "name": "setConf",
+          "parameterTypes": [
+            "org.apache.syncope.common.lib.policy.PasswordRuleConf"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestAccountRuleConf"
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestAccountRuleConf",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getMustContainSubstring",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestPasswordRuleConf"
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestPasswordRuleConf",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getMustEndWith",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.DummyInboundCorrelationRuleConf",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "setName",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.DummyPushCorrelationRuleConf",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "setName",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestDropdownValueProvider",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getChoices",
+          "parameterTypes": [
+            "org.apache.syncope.common.lib.to.AttributableTO"
+          ]
+        }
+      ]
+    },
+    {
       "type": "org.aspectj.weaver.weaver-messages"
     },
     {
@@ -67781,6 +68702,476 @@
           "org.identityconnectors.framework.api.operations.UpdateDeltaApiOp"
         ]
       }
+    },
+    {
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.package-info",
+      "methods": [],
+      "fields": []
+    },
+    {
+      "type": "net.tirasa.connid.bundles.soap.provisioning.interfaces.jaxws_asm.provisioning.package-info",
+      "methods": [],
+      "fields": []
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.SampleReportConf",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "isBooleanValue",
+          "parameterTypes": []
+        },
+        {
+          "name": "getDoubleValue",
+          "parameterTypes": []
+        },
+        {
+          "name": "getFloatValue",
+          "parameterTypes": []
+        },
+        {
+          "name": "getIntValue",
+          "parameterTypes": []
+        },
+        {
+          "name": "getListValues",
+          "parameterTypes": []
+        },
+        {
+          "name": "getLongValue",
+          "parameterTypes": []
+        },
+        {
+          "name": "getStringValue",
+          "parameterTypes": []
+        },
+        {
+          "name": "setBooleanValue",
+          "parameterTypes": [
+            "boolean"
+          ]
+        },
+        {
+          "name": "setDoubleValue",
+          "parameterTypes": [
+            "double"
+          ]
+        },
+        {
+          "name": "setFloatValue",
+          "parameterTypes": [
+            "float"
+          ]
+        },
+        {
+          "name": "setIntValue",
+          "parameterTypes": [
+            "int"
+          ]
+        },
+        {
+          "name": "setListValues",
+          "parameterTypes": [
+            "java.util.List"
+          ]
+        },
+        {
+          "name": "setLongValue",
+          "parameterTypes": [
+            "long"
+          ]
+        },
+        {
+          "name": "setStringValue",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.SampleReportJobDelegate",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "setConf",
+          "parameterTypes": [
+            "org.apache.syncope.common.lib.report.ReportConf"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.LinkedAccountSampleInboundCorrelationRule",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ],
+      "fields": [
+        {
+          "name": "userDAO"
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.LinkedAccountSampleInboundCorrelationRuleConf",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestNotificationRecipientsProvider",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "provideRecipients",
+          "parameterTypes": [
+            "org.apache.syncope.core.persistence.api.entity.Notification",
+            "org.apache.syncope.core.persistence.api.entity.Any",
+            "java.util.Map"
+          ]
+        }
+      ]
+    },
+    {
+      "type": {
+        "proxy": [
+          "org.apache.syncope.core.provisioning.api.notification.RecipientsProvider",
+          "org.springframework.aop.SpringProxy",
+          "org.springframework.aop.framework.Advised",
+          "org.springframework.core.DecoratingProxy"
+        ]
+      }
+    },
+    {
+      "type": "java.util.Optional",
+      "methods": [
+        {
+          "name": "get",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.DateToDateItemTransformer",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "beforePropagation",
+          "parameterTypes": [
+            "org.apache.syncope.common.lib.to.Item",
+            "org.apache.syncope.core.persistence.api.entity.Attributable",
+            "org.apache.syncope.common.lib.types.AttrSchemaType",
+            "java.util.List"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.DateToLongItemTransformer",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "beforePropagation",
+          "parameterTypes": [
+            "org.apache.syncope.common.lib.to.Item",
+            "org.apache.syncope.core.persistence.api.entity.Attributable",
+            "org.apache.syncope.common.lib.types.AttrSchemaType",
+            "java.util.List"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.DoubleValueLogicActions",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "beforeCreate",
+          "parameterTypes": [
+            "org.apache.syncope.common.lib.request.AnyCR"
+          ]
+        },
+        {
+          "name": "beforeUpdate",
+          "parameterTypes": [
+            "org.apache.syncope.common.lib.request.AnyUR"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.AddResourcePullActions",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "beforeUpdate",
+          "parameterTypes": [
+            "org.apache.syncope.core.provisioning.api.pushpull.ProvisioningProfile",
+            "org.identityconnectors.framework.common.objects.LiveSyncDelta",
+            "org.apache.syncope.common.lib.to.EntityTO",
+            "org.apache.syncope.common.lib.request.AnyUR"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.PrefixItemTransformer",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "beforePropagation",
+          "parameterTypes": [
+            "org.apache.syncope.common.lib.to.Item",
+            "org.apache.syncope.core.persistence.api.entity.Attributable",
+            "org.apache.syncope.common.lib.types.AttrSchemaType",
+            "java.util.List"
+          ]
+        },
+        {
+          "name": "beforePull",
+          "parameterTypes": [
+            "org.apache.syncope.common.lib.to.Item",
+            "org.apache.syncope.common.lib.to.EntityTO",
+            "java.util.List"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestPullRule",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getSearchCond",
+          "parameterTypes": [
+            "org.identityconnectors.framework.common.objects.LiveSyncDelta",
+            "org.apache.syncope.common.lib.to.Provision"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestPullRuleConf"
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestPullRuleConf",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "setName",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestReconFilterBuilder",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "build",
+          "parameterTypes": [
+            "org.identityconnectors.framework.common.objects.ObjectClass"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestSampleJobDelegate",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestInboundActions",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.GroovyCommand",
+      "fields": [
+        {
+          "name": "confParamOps"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "run",
+          "parameterTypes": [
+            "org.apache.syncope.common.lib.command.CommandArgs"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestLiveSyncDeltaMapper",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "map",
+          "parameterTypes": [
+            "org.identityconnectors.framework.common.objects.LiveSyncDelta",
+            "org.apache.syncope.common.lib.to.OrgUnit"
+          ]
+        },
+        {
+          "name": "map",
+          "parameterTypes": [
+            "org.identityconnectors.framework.common.objects.LiveSyncDelta",
+            "org.apache.syncope.common.lib.to.Provision"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestMacroActions",
+      "fields": [
+        {
+          "name": "realmDAO"
+        },
+        {
+          "name": "realmSearchDAO"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getDropdownValues",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestCommand",
+      "fields": [
+        {
+          "name": "realmLogic"
+        },
+        {
+          "name": "anyObjectLogic"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "run",
+          "parameterTypes": [
+            "org.apache.syncope.fit.core.reference.TestCommandArgs"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.apache.syncope.fit.core.reference.TestCommandArgs",
+      "fields": [
+        {
+          "name": "parentRealm"
+        },
+        {
+          "name": "realmName"
+        },
+        {
+          "name": "printerName"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "getParentRealm",
+          "parameterTypes": []
+        },
+        {
+          "name": "getRealmName",
+          "parameterTypes": []
+        },
+        {
+          "name": "getPrinterName",
+          "parameterTypes": []
+        },
+        {
+          "name": "setParentRealm",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "setRealmName",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "setPrinterName",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
     }
   ],
   "resources": [
@@ -73997,6 +75388,126 @@
     },
     {
       "glob": "unboundid-ldapsdk-listener_it_IT.properties"
+    },
+    {
+      "glob": "org/apache/cxf/binding/soap/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/binding/soap/interceptor/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/binding/soap/saaj/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/common/jaxb/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/common/xmlschema/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/frontend/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/jaxb/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/jaxb/attachment/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/jaxws/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/jaxws/binding/soap/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/jaxws/context/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/jaxws/handler/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/jaxws/interceptors/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/jaxws/support/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/staxutils/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/ws/policy/APIMessages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/ws/policy/attachment/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/wsdl/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/wsdl/interceptors/Messages.properties"
+    },
+    {
+      "glob": "org/apache/cxf/wsdl/service/factory/Messages.properties"
+    },
+    {
+      "bundle": "org.apache.cxf.binding.soap.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.binding.soap.interceptor.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.binding.soap.saaj.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.common.jaxb.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.common.xmlschema.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.frontend.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.jaxb.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.jaxb.attachment.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.jaxws.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.jaxws.binding.soap.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.jaxws.context.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.jaxws.handler.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.jaxws.interceptors.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.jaxws.support.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.staxutils.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.ws.policy.APIMessages"
+    },
+    {
+      "bundle": "org.apache.cxf.ws.policy.attachment.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.wsdl.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.wsdl.interceptors.Messages"
+    },
+    {
+      "bundle": "org.apache.cxf.wsdl.service.factory.Messages"
     }
   ]
 }
