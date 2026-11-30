@@ -19,6 +19,7 @@
 package org.apache.syncope.core.logic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doReturn;
@@ -27,12 +28,16 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.apache.syncope.common.lib.SyncopeClientException;
+import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.common.lib.to.DerSchemaTO;
 import org.apache.syncope.common.lib.to.PlainSchemaTO;
 import org.apache.syncope.common.lib.to.SchemaTO;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.SchemaType;
 import org.apache.syncope.core.persistence.api.dao.AnyTypeClassDAO;
 import org.apache.syncope.core.persistence.api.dao.DerSchemaDAO;
@@ -43,10 +48,26 @@ import org.apache.syncope.core.persistence.api.dao.PlainSchemaDAO;
 import org.apache.syncope.core.persistence.api.entity.DerSchema;
 import org.apache.syncope.core.persistence.api.entity.PlainSchema;
 import org.apache.syncope.core.provisioning.api.data.SchemaDataBinder;
+import org.apache.syncope.core.spring.security.SyncopeGrantedAuthority;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 class SchemaLogicTest {
+
+    private static void authenticate(final String... entitlements) {
+        List<SyncopeGrantedAuthority> authorities = Arrays.stream(entitlements).
+                map(entitlement -> new SyncopeGrantedAuthority(entitlement, SyncopeConstants.ROOT_REALM)).
+                collect(Collectors.toList());
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("user", "password", authorities));
+    }
+
+    private static final String KEY = "encryptedSecret";
+
+    private static final String SECRET_KEY = "0123456789abcdef";
 
     private PlainSchemaDAO plainSchemaDAO;
 
@@ -63,10 +84,20 @@ class SchemaLogicTest {
     @BeforeEach
     void setUp() {
         plainSchemaDAO = mock(PlainSchemaDAO.class);
+        PlainSchema schema = mock(PlainSchema.class);
+        when(schema.getKey()).thenReturn(KEY);
+        doReturn(List.of(schema)).when(plainSchemaDAO).findAll();
+        doReturn(Optional.of(schema)).when(plainSchemaDAO).findById(KEY);
+
         derSchemaDAO = mock(DerSchemaDAO.class);
         anyTypeClassDAO = mock(AnyTypeClassDAO.class);
         implementationDAO = mock(ImplementationDAO.class);
+
         binder = mock(SchemaDataBinder.class);
+        PlainSchemaTO to = new PlainSchemaTO();
+        to.setKey(KEY);
+        to.setSecretKey(SECRET_KEY);
+        when(binder.getPlainSchemaTO(KEY)).thenReturn(to);
 
         logic = new SchemaLogic(plainSchemaDAO, derSchemaDAO, anyTypeClassDAO, implementationDAO, binder);
     }
@@ -205,5 +236,55 @@ class SchemaLogicTest {
         assertSame(to, logic.resolveBeanReference(
                 SchemaLogic.class.getMethod("create", SchemaType.class, SchemaTO.class),
                 to));
+    }
+
+    @Test
+    void readHidesSecretKeyWithoutSchemaUpdate() {
+        authenticate();
+
+        PlainSchemaTO result = logic.read(SchemaType.PLAIN, KEY);
+        assertNull(result.getSecretKey());
+    }
+
+    @Test
+    void readReturnsSecretKeyWithSchemaUpdate() {
+        authenticate(IdRepoEntitlement.SCHEMA_UPDATE);
+
+        PlainSchemaTO result = logic.read(SchemaType.PLAIN, KEY);
+        assertEquals(SECRET_KEY, result.getSecretKey());
+    }
+
+    @Test
+    void resolveReferenceHidesSecretKeyWithoutSchemaUpdate() throws Exception {
+        authenticate();
+
+        PlainSchemaTO result = (PlainSchemaTO) logic.resolveReference(null, KEY);
+        assertNull(result.getSecretKey());
+    }
+
+    @Test
+    void resolveReferenceReturnsSecretKeyWithSchemaUpdate() throws Exception {
+        authenticate(IdRepoEntitlement.SCHEMA_UPDATE);
+
+        PlainSchemaTO result = (PlainSchemaTO) logic.resolveReference(null, KEY);
+        assertEquals(SECRET_KEY, result.getSecretKey());
+    }
+
+    @Test
+    void searchHidesSecretKeyWithoutSchemaUpdate() {
+        authenticate();
+
+        List<PlainSchemaTO> result = logic.search(SchemaType.PLAIN, new ArrayList<>(), null);
+        assertEquals(1, result.size());
+        assertNull(result.getFirst().getSecretKey());
+    }
+
+    @Test
+    void searchReturnsSecretKeyWithSchemaUpdate() {
+        authenticate(IdRepoEntitlement.SCHEMA_UPDATE);
+
+        List<PlainSchemaTO> result = logic.search(SchemaType.PLAIN, new ArrayList<>(), null);
+        assertEquals(1, result.size());
+        assertEquals(SECRET_KEY, result.getFirst().getSecretKey());
     }
 }

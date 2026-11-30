@@ -101,6 +101,13 @@ public class SchemaLogic extends AbstractTransactionalLogic<SchemaTO> {
         return result;
     }
 
+    protected PlainSchemaTO hideSecretKey(final PlainSchemaTO schemaTO) {
+        if (!AuthContextUtils.getAuthorizations().containsKey(IdRepoEntitlement.SCHEMA_UPDATE)) {
+            schemaTO.setSecretKey(null);
+        }
+        return schemaTO;
+    }
+
     @PreAuthorize("hasRole('" + IdRepoEntitlement.SCHEMA_CREATE + "')")
     @SuppressWarnings("unchecked")
     public <T extends SchemaTO> T create(final SchemaType schemaType, final T schemaTO) {
@@ -177,7 +184,8 @@ public class SchemaLogic extends AbstractTransactionalLogic<SchemaTO> {
                                 ? plainSchemaDAO.findAll()
                                 : plainSchemaDAO.findByIdLike(keyword)
                         : plainSchemaDAO.findByAnyTypeClasses(classes);
-                result = plainSchemas.stream().map(schema -> (T) binder.getPlainSchemaTO(schema.getKey())).
+                result = plainSchemas.stream().
+                        map(schema -> (T) hideSecretKey(binder.getPlainSchemaTO(schema.getKey()))).
                         toList();
         }
 
@@ -195,7 +203,7 @@ public class SchemaLogic extends AbstractTransactionalLogic<SchemaTO> {
 
             case PLAIN:
             default:
-                read = (T) binder.getPlainSchemaTO(schemaKey);
+                read = (T) hideSecretKey(binder.getPlainSchemaTO(schemaKey));
         }
 
         return read;
@@ -267,7 +275,7 @@ public class SchemaLogic extends AbstractTransactionalLogic<SchemaTO> {
                         result = binder.getDerSchemaTO(key);
                     }
                 } else {
-                    result = binder.getPlainSchemaTO(key);
+                    result = hideSecretKey(binder.getPlainSchemaTO(key));
                 }
 
                 return result;

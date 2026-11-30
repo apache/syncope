@@ -355,13 +355,13 @@ public class RealmDataBinderImpl extends AttributableDataBinder implements Realm
         realmTO.setFullPath(realm.getFullPath());
         realmTO.getAnyTypeClasses().addAll(realm.getAnyTypeClasses().stream().map(AnyTypeClass::getKey).toList());
 
-        realm.getPlainAttrs().forEach(plainAttr -> realmTO.getPlainAttrs().
-                add(new Attr.Builder(plainAttr.getSchema()).values(plainAttr.getValuesAsStrings()).build()));
-
-        derAttrHandler.getValues(realm).forEach((schema, value) -> realmTO.getDerAttrs().
-                add(new Attr.Builder(schema).value(value).build()));
-
         if (admin) {
+            realm.getPlainAttrs().forEach(plainAttr -> realmTO.getPlainAttrs().
+                    add(new Attr.Builder(plainAttr.getSchema()).values(plainAttr.getValuesAsStrings()).build()));
+
+            derAttrHandler.getValues(realm).forEach((schema, value) -> realmTO.getDerAttrs().
+                    add(new Attr.Builder(schema).value(value).build()));
+
             Optional.ofNullable(realm.getAccountPolicy()).map(AccountPolicy::getKey).
                     ifPresent(realmTO::setAccountPolicy);
             Optional.ofNullable(realm.getPasswordPolicy()).map(PasswordPolicy::getKey).
