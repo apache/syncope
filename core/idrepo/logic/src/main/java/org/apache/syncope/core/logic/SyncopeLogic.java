@@ -120,7 +120,13 @@ public class SyncopeLogic extends AbstractLogic<EntityTO> {
                 searchCond,
                 pageable,
                 AnyTypeKind.GROUP);
-        List<GroupTO> result = matching.stream().map(group -> groupDataBinder.getGroupTO(group, false)).toList();
+        List<GroupTO> result = matching.stream().map(group -> {
+            GroupTO groupTO = new GroupTO();
+            groupTO.setKey(group.getKey());
+            groupTO.setName(group.getName());
+            groupTO.setRealm(group.getRealm().getFullPath());
+            return groupTO;
+        }).toList();
 
         return new SyncopePage<>(result, pageable, count);
     }
