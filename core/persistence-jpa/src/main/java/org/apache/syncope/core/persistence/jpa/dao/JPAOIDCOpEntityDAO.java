@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 public class JPAOIDCOpEntityDAO implements OIDCOpEntityDAO {
 
-    private static final Logger LOG = LoggerFactory.getLogger(OIDCOpEntityDAO.class);
+    protected static final Logger LOG = LoggerFactory.getLogger(OIDCOpEntityDAO.class);
 
     protected final EntityManager entityManager;
 

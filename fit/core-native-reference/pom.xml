@@ -1,0 +1,565 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.apache.syncope</groupId>
+    <artifactId>syncope-fit</artifactId>
+    <version>5.0.0-SNAPSHOT</version>
+  </parent>
+
+  <name>Apache Syncope FIT Core Native Reference</name>
+  <description>Apache Syncope FIT Core Native Reference</description>
+  <groupId>org.apache.syncope.fit</groupId>
+  <artifactId>syncope-fit-core-native-reference</artifactId>
+  <packaging>jar</packaging>
+
+  <properties>
+    <spring.profiles.active>docker,postgresql,native-fit</spring.profiles.active>
+
+    <!-- Test-side addresses: the JVM Core FIT defaults are left untouched. -->
+    <syncope.core.address>http://localhost:8080/syncope/rest</syncope.core.address>
+    <syncope.buildtools.address>http://localhost:9080/syncope-fit-build-tools/cxf</syncope.buildtools.address>
+
+    <obscureSecretKey>obscureSecretKeyValue</obscureSecretKey>
+
+    <rootpom.basedir>${basedir}/../..</rootpom.basedir>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <scope>provided</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.apache.syncope.core.idm</groupId>
+      <artifactId>syncope-core-idm-rest-cxf</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.core.am</groupId>
+      <artifactId>syncope-core-am-rest-cxf</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.apache.syncope.core.cache</groupId>
+      <artifactId>syncope-core-cache-caffeine</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.apache.syncope.core</groupId>
+      <artifactId>syncope-core-self-keymaster-starter</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.apache.syncope.common.keymaster</groupId>
+      <artifactId>syncope-common-keymaster-client-zookeeper</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.apache.syncope.fit</groupId>
+      <artifactId>persistence-embedded</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+
+    <!-- TEST -->
+    <dependency>
+      <groupId>org.apache.syncope.fit</groupId>
+      <artifactId>syncope-fit-build-tools</artifactId>
+      <version>${project.version}</version>
+      <type>war</type>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.common.keymaster.self</groupId>
+      <artifactId>syncope-common-keymaster-client-self</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.client.am</groupId>
+      <artifactId>syncope-client-am-console</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.client.idm</groupId>
+      <artifactId>syncope-client-idm-console</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.client.am</groupId>
+      <artifactId>syncope-client-am-enduser</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.ext.flowable</groupId>
+      <artifactId>syncope-ext-flowable-rest-cxf</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.ext.flowable</groupId>
+      <artifactId>syncope-ext-flowable-client-console</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.ext.flowable</groupId>
+      <artifactId>syncope-ext-flowable-client-enduser</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.ext.saml2sp4ui</groupId>
+      <artifactId>syncope-ext-saml2sp4ui-rest-cxf</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.ext.saml2sp4ui</groupId>
+      <artifactId>syncope-ext-saml2sp4ui-client-console</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.ext.saml2sp4ui</groupId>
+      <artifactId>syncope-ext-saml2sp4ui-client-enduser</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.ext.scimv2</groupId>
+      <artifactId>syncope-ext-scimv2-rest-cxf</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.ext.scimv2</groupId>
+      <artifactId>syncope-ext-scimv2-scim-rest-cxf</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.ext.scimv2</groupId>
+      <artifactId>syncope-ext-scimv2-client-console</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.ext.oidcc4ui</groupId>
+      <artifactId>syncope-ext-oidcc4ui-rest-cxf</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.ext.oidcc4ui</groupId>
+      <artifactId>syncope-ext-oidcc4ui-client-console</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.ext.oidcc4ui</groupId>
+      <artifactId>syncope-ext-oidcc4ui-client-enduser</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>kafka-clients</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.unboundid</groupId>
+      <artifactId>unboundid-ldapsdk</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.wicket</groupId>
+      <artifactId>wicket-tester</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.awaitility</groupId>
+      <artifactId>awaitility</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.jetty</groupId>
+      <artifactId>jetty-client</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- The reused core-reference sources contain a Log4j plugin, whose annotation processor needs these options. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <compilerArgs>
+            <arg>-Xlint:unchecked</arg>
+            <arg>-parameters</arg>
+            <arg>-Alog4j.graalvm.groupId=org.apache.logging.log4j</arg>
+            <arg>-Alog4j.graalvm.artifactId=log4j-core</arg>
+          </compilerArgs>
+        </configuration>
+      </plugin>
+
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>add-core-it-sources</id>
+            <phase>generate-test-sources</phase>
+            <goals>
+              <goal>add-test-source</goal>
+            </goals>
+            <configuration>
+              <sources>
+                <source>${basedir}/../core-reference/src/main/java</source>
+                <source>${basedir}/../core-reference/src/test/java</source>
+              </sources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>setupCSV</id>
+            <phase>pre-integration-test</phase>
+            <configuration>
+              <skip>${skipTests}</skip>
+              <target>
+                <copy file="${project.build.directory}/test-classes/test.csv" todir="${test.csvdir.path}" overwrite="true" />
+              </target>
+            </configuration>
+            <goals>
+              <goal>run</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <systemPropertyVariables>
+            <obscureSecretKey>${obscureSecretKey}</obscureSecretKey>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <configuration>
+          <includes>
+            <include>**/org/apache/syncope/fit/core/*ITCase.java</include>
+          </includes>
+          <systemPropertyVariables>
+            <obscureSecretKey>${obscureSecretKey}</obscureSecretKey>
+            <syncope.core.address>${syncope.core.address}</syncope.core.address>
+            <syncope.buildtools.address>${syncope.buildtools.address}</syncope.buildtools.address>
+            <syncope.buildtools.rest.address>${syncope.buildtools.address}/rest</syncope.buildtools.rest.address>
+            <syncope.buildtools.soap.address>${syncope.buildtools.address}/soap</syncope.buildtools.soap.address>
+            <syncope.scim.address>${syncope.core.address}/scim/v2</syncope.scim.address>
+            <syncope.invalid.address>http://localhost:${cargo.servlet.port}/does_not_work</syncope.invalid.address>
+          </systemPropertyVariables>
+        </configuration>
+        <executions>
+          <execution>
+            <id>verify</id>
+            <goals>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- The build-tools fixture stays on the Cargo-managed Tomcat; only Core moves to the native image. -->
+      <plugin>
+        <groupId>org.codehaus.cargo</groupId>
+        <artifactId>cargo-maven3-plugin</artifactId>
+        <configuration>
+          <container>
+            <containerId>tomcat11x</containerId>
+            <zipUrlInstaller>
+              <url>https://repo1.maven.org/maven2/org/apache/tomcat/tomcat/${tomcat.version}/tomcat-${tomcat.version}.zip</url>
+              <downloadDir>${settings.localRepository}/org/codehaus/cargo/cargo-container-archives</downloadDir>
+              <extractDir>${project.build.directory}/cargo/extract</extractDir>
+            </zipUrlInstaller>
+            <timeout>${cargo.deployable.ping.timeout}</timeout>
+            <systemProperties>
+              <java.security.egd>file:/dev/./urandom</java.security.egd>
+              <java.util.secureRandomSeed>true</java.util.secureRandomSeed>
+              <obscureSecretKey>${obscureSecretKey}</obscureSecretKey>
+            </systemProperties>
+          </container>
+          <configuration>
+            <properties>
+              <cargo.jvmargs>-XX:+UseG1GC -Xmx1024m -Xms512m ${jdk28.jvm.args}</cargo.jvmargs>
+            </properties>
+          </configuration>
+          <deployables>
+            <deployable>
+              <groupId>org.apache.syncope.fit</groupId>
+              <artifactId>syncope-fit-build-tools</artifactId>
+              <type>war</type>
+              <properties>
+                <context>syncope-fit-build-tools</context>
+              </properties>
+            </deployable>
+          </deployables>
+        </configuration>
+        <executions>
+          <execution>
+            <id>start-container</id>
+            <phase>pre-integration-test</phase>
+            <goals>
+              <goal>start</goal>
+            </goals>
+            <configuration>
+              <skip>${skipTests}</skip>
+            </configuration>
+          </execution>
+          <execution>
+            <id>stop-container</id>
+            <phase>post-integration-test</phase>
+            <goals>
+              <goal>stop</goal>
+            </goals>
+            <configuration>
+              <skip>${skipTests}</skip>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!--
+        Host networking is used deliberately: the native image must be able to reach PostgreSQL at localhost:5432
+        and the build-tools connector server at localhost:4554, while the test JVM reaches Core at localhost:8080.
+      -->
+      <plugin>
+        <groupId>io.fabric8</groupId>
+        <artifactId>docker-maven-plugin</artifactId>
+        <configuration>
+          <verbose>true</verbose>
+          <images>
+            <image>
+              <alias>native-core-postgres</alias>
+              <name>postgres:${docker.postgresql.version}</name>
+              <run>
+                <containerNamePattern>%a</containerNamePattern>
+                <network>
+                  <mode>host</mode>
+                </network>
+                <env>
+                  <POSTGRES_DB>syncope</POSTGRES_DB>
+                  <POSTGRES_USER>syncope</POSTGRES_USER>
+                  <POSTGRES_PASSWORD>syncope</POSTGRES_PASSWORD>
+                </env>
+                <volumes>
+                  <bind>
+                    <volume>${project.build.outputDirectory}/postgres_init.sql:/docker-entrypoint-initdb.d/postgres_init.sql:ro</volume>
+                  </bind>
+                </volumes>
+                <wait>
+                  <!--
+                    The first "database system is ready" line belongs to the temporary server used while
+                    running postgres_init.sql: wait for the final startup instead.
+                  -->
+                  <log>(?s)PostgreSQL init process complete.*database system is ready to accept connections</log>
+                  <time>60000</time>
+                </wait>
+              </run>
+            </image>
+
+            <image>
+              <alias>native-core</alias>
+              <name>apache/syncope-native:${project.version}</name>
+              <run>
+                <containerNamePattern>%a</containerNamePattern>
+                <dependsOn>
+                  <container>native-core-postgres</container>
+                </dependsOn>
+                <network>
+                  <mode>host</mode>
+                </network>
+                <env>
+                  <SPRING_PROFILES_ACTIVE>${spring.profiles.active}</SPRING_PROFILES_ACTIVE>
+                </env>
+                <cmd>-Dsyncope.log.dir=${project.build.directory}/log</cmd>
+                <user>root</user>
+                <volumes>
+                  <bind>
+                    <volume>${project.build.outputDirectory}/core-native-fit.properties:/opt/syncope/conf/core-native-fit.properties:ro</volume>
+                    <volume>${project.build.outputDirectory}/core-postgresql.properties:/opt/syncope/conf/core-postgresql.properties:ro</volume>
+                    <volume>${project.build.directory}/log:${project.build.directory}/log:rw</volume>
+                    <!--
+                      The connector server runs on the host while native Core runs in this container: expose the
+                      same absolute path to both so script-based connector configurations resolve identically.
+                      The CSV connector uses local bundles and HSQLDB, so its directory must be writable here too.
+                    -->
+                    <volume>${project.build.testOutputDirectory}:${project.build.testOutputDirectory}:ro</volume>
+                    <volume>${test.csvdir.path}:${test.csvdir.path}:rw</volume>
+                  </bind>
+                </volumes>
+                <wait>
+                  <!-- The actuator endpoints are secured: rely on the application log instead of an HTTP probe. -->
+                  <log>Started SyncopeCoreApplication</log>
+                  <time>180000</time>
+                </wait>
+              </run>
+            </image>
+          </images>
+        </configuration>
+        <executions>
+          <execution>
+            <id>start-native-core</id>
+            <phase>pre-integration-test</phase>
+            <goals>
+              <goal>start</goal>
+            </goals>
+            <configuration>
+              <skip>${skipTests}</skip>
+            </configuration>
+          </execution>
+          <execution>
+            <id>stop-native-core</id>
+            <phase>post-integration-test</phase>
+            <goals>
+              <goal>stop</goal>
+              <goal>remove</goal>
+            </goals>
+            <configuration>
+              <skip>${skipTests}</skip>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <configuration>
+          <resourceIncludes>src/main/resources/**/*.properties</resourceIncludes>
+        </configuration>
+      </plugin>
+    </plugins>
+
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+        <filtering>true</filtering>
+      </resource>
+    </resources>
+
+    <testResources>
+      <testResource>
+        <directory>src/test/resources</directory>
+        <filtering>true</filtering>
+      </testResource>
+      <testResource>
+        <directory>${basedir}/../core-reference/src/main/resources</directory>
+        <includes>
+          <include>core-embedded.properties</include>
+        </includes>
+        <filtering>true</filtering>
+      </testResource>
+      <testResource>
+        <directory>${basedir}/../core-reference/src/test/resources</directory>
+        <filtering>true</filtering>
+        <excludes>
+          <exclude>saml.keystore.jks</exclude>
+          <exclude>test.pdf</exclude>
+        </excludes>
+      </testResource>
+      <testResource>
+        <directory>${basedir}/../core-reference/src/test/resources</directory>
+        <filtering>false</filtering>
+        <includes>
+          <include>saml.keystore.jks</include>
+          <include>test.pdf</include>
+        </includes>
+      </testResource>
+      <testResource>
+        <directory>${basedir}/../../core/idm/logic/src/test/resources</directory>
+        <includes>
+          <include>test1.csv</include>
+        </includes>
+      </testResource>
+      <testResource>
+        <directory>${basedir}/../../core/rest-cxf/src/main/resources</directory>
+        <includes>
+          <include>errorMessages.properties</include>
+        </includes>
+      </testResource>
+      <testResource>
+        <directory>${basedir}/../../core/spring/src/test/resources</directory>
+        <includes>
+          <include>*.groovy</include>
+        </includes>
+      </testResource>
+    </testResources>
+  </build>
+</project>

@@ -69,7 +69,7 @@ class AbstractSCIMServiceTest {
 
     private static final int MAX_RESULTS = 5;
 
-    private static class TestSCIMService extends AbstractSCIMService<SCIMResource> {
+    private static final class TestSCIMService extends AbstractSCIMService<SCIMResource> {
 
         TestSCIMService(
                 final UserDAO userDAO,

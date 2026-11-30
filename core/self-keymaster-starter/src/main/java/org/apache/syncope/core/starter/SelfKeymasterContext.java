@@ -211,6 +211,17 @@ public class SelfKeymasterContext {
         openapiFeature.setContactUrl("https://syncope.apache.org");
         openapiFeature.setScan(false);
         openapiFeature.setResourcePackages(Set.of("org.apache.syncope.common.keymaster.rest.api.service"));
+        String scannerClass = env.getProperty("syncope.openapi.scannerClass");
+        if (scannerClass != null) {
+            // The default Swagger scanner looks the JAX-RS resource classes up on the classpath with ClassGraph, which
+            // is not supported by the GraalVM native image: when a scanner class is provided, the resource classes
+            // are listed explicitly instead of being scanned.
+            openapiFeature.setScannerClass(scannerClass);
+            openapiFeature.setResourceClasses(Set.of(
+                    ConfParamService.class.getName(),
+                    DomainService.class.getName(),
+                    NetworkServiceService.class.getName()));
+        }
         openapiFeature.setSecurityDefinitions(
                 Map.of("BasicAuthentication", new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("basic")));
         openapiFeature.setCustomizer(openApiCustomizer);

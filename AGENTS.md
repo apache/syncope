@@ -95,11 +95,12 @@ root (parent POM) [5.0.0-SNAPSHOT]
 │   ├── build-tools/
 │   ├── persistence-embedded/
 │   ├── core-reference/
+│   ├── core-native-reference/       - opt-in FITs for the native Core image
 │   ├── console-reference/
 │   ├── enduser-reference/
 │   └── wa-reference/
 ├── standalone/               - Standalone distribution
-├── docker/                   - Docker images (console/, core/, enduser/, wa/)
+├── docker/                   - Docker images (console/, core/, core-native/, enduser/, wa/)
 ├── archetype/                - Maven archetype
 └── src/main/asciidoc/        - Reference guide / getting started sources
 ```
@@ -374,6 +375,7 @@ runs them too - use `-DskipITs` (or `-DskipTests`) to skip them.
 | `fit/build-tools` | Shared WAR deployed by all FIT setups (ConnId bundles, test resources) |
 | `fit/persistence-embedded` | Embedded PostgreSQL (`io.zonky.test`) behind the `embedded` Spring profile |
 | `fit/core-reference` | **All IT sources**: Core REST (`org.apache.syncope.fit.core`), Console (`...fit.console`), Enduser (`...fit.enduser`) |
+| `fit/core-native-reference` | Opt-in native Core smoke FITs; reuses `fit/core-reference` sources, starts PostgreSQL and the native image |
 | `fit/console-reference` | Console WAR (deployed by `fit/wa-reference`) |
 | `fit/enduser-reference` | Enduser WAR (deployed by `fit/wa-reference`) |
 | `fit/wa-reference` | WA WAR plus `OIDCC4UIITCase`, `OpenFGAUIITCase`, `SAML2SP4UIITCase` (`org.apache.syncope.fit.ui`) |
@@ -461,12 +463,60 @@ port 8000 for interactive debugging.
 
 Reports: `target/failsafe-reports/`; Cargo/Tomcat logs under `target/cargo/logs/`.
 
+#### Regenerating Native Image metadata
+
+The GraalVM tracing agent can be attached to the Cargo-managed Tomcat JVM while running the Core ITs,
+to collect reflection / resource / serialization / proxy metadata exercised by the REST endpoints:
+
+```bash
+docker/core-native/src/main/scripts/regenerate-native-metadata.sh
+```
+
+The script requires `GRAALVM_HOME` and accepts `MVN` and `AGENT_DIR` overrides. It explicitly
+deactivates the `all` Maven profile (`-P '!all'`) and runs only
+`org.apache.syncope.fit.core.*ITCase`, keeping the training close to the features included in
+`docker/core-native`. The first run starts from an empty
+`docker/core-native/target/native-image-agent/`; pass `--merge` for subsequent runs to merge with
+the collected metadata. Review/filter the result before merging it into
+`docker/core-native/src/main/resources/META-INF/native-image/`, because the native build only reads
+configuration from that explicitly configured directory. Resources opened through Spring's `ResourceLoader` are
+not always captured by the tracing agent: check that `META-INF/groovy.whitelist`, `passay.properties`,
+`domains/TwoContent.xml` and `domains/TwoKeymasterConfParams.json` are still present after a regeneration. The
+`java.io.ByteArrayInputStream(byte[])` reflection entry used by the `Two` domain content loader must also be kept.
+
+#### Native Core FITs
+
+`fit/core-native-reference` reuses the Core IT sources from `fit/core-reference` without publishing a test-jar:
+`build-helper-maven-plugin` adds `fit/core-reference/src/test/java` as a test source root, while Failsafe runs a
+curated smoke subset. The native Core image is the system under test; PostgreSQL 19 and the native Core are started
+with the Docker Maven plugin, and `syncope-fit-build-tools` remains deployed on the Cargo-managed Tomcat. Both
+containers use host networking so the image can reach PostgreSQL at `localhost:5432` and the connector server at
+`localhost:4554` while the tests reach Core at `localhost:8080`.
+
+The image must first be built with the FIT bootstrap content baked into its classpath:
+
+```bash
+JAVA_HOME=/usr/lib/jvm/graalvm25 PATH=/usr/lib/jvm/graalvm25/bin:$PATH \
+  /opt/apache-maven-3.10.2/bin/mvn -pl docker/core-native -Pdocker,native-core-fit \
+  -DskipTests -Dmodernizer.skip=true -Drat.skip=true -Dcheckstyle.skip=true package
+
+mvn -f fit/core-native-reference/pom.xml verify
+```
+
+The `native-core-fit` profile copies `core/persistence-jpa/src/test/resources/domains/*.xml` and `.json` into the
+native image classpath, so startup reads `classpath:domains/MasterContent.xml` and
+`classpath:domains/MasterKeymasterConfParams.json` as in the JVM Core FITs. The runtime properties mounted into
+`/opt/syncope/conf/` mirror `core-embedded.properties`; endpoint overrides are supplied as system properties with
+the JVM FIT addresses as defaults.
+
 ### Profiles
 
 | Profile | Purpose |
 |---------|---------|
 | `skipTests` | Skip tests via profile (used by CI build step) |
 | `docker` | Adds the `docker` module / image build |
+| `native-core` | Adds `fit/core-native-reference` to the reactor (opt-in native Core FITs) |
+| `native-core-fit` | `docker/core-native` only: bakes the Core FIT bootstrap dataset into the native image |
 | `site` | AsciiDoc site generation and deployment |
 | `mysql`, `mariadb`, `oracle` | `core/persistence-jpa` only: run its tests against the matching DBMS via Docker/Testcontainers instead of embedded PostgreSQL |
 | `zookeeper-it`, `elasticsearch-it`, `opensearch-it`, `mysql-it`, `mariadb-it`, `oracle-it`, `neo4j-it`, `debezium-it`, `syncrepl-it` | `fit/core-reference` only: run FIT against the matching backend/container - see [Integration Tests (FIT)](#integration-tests-fit) |

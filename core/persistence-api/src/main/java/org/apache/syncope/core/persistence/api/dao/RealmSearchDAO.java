@@ -45,7 +45,7 @@ public interface RealmSearchDAO {
         }
     }
 
-    default List<Realm> findAncestors(Realm realm) {
+    default List<Realm> findAncestors(final Realm realm) {
         List<Realm> result = new ArrayList<>();
         result.add(realm);
         findAncestors(result, realm);

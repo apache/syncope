@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 class AbstractTransactionalLogicTest {
 
-    private static class TestLogic extends AbstractTransactionalLogic<AnyTypeClassTO> {
+    private static final class TestLogic extends AbstractTransactionalLogic<AnyTypeClassTO> {
 
         @Override
         protected AnyTypeClassTO resolveReference(final Method method, final Object... args) {

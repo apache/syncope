@@ -38,6 +38,23 @@ under the License.
   </properties>
 
   <profiles>
+    <!--
+      Native Core FIT requires a purpose-built native image and Docker; keep it out of the default reactor.
+    -->
+    <profile>
+      <id>graalvm</id>
+
+      <activation>
+        <property>
+          <name>env.GRAALVM_HOME</name>
+        </property>
+      </activation>
+
+      <modules>
+        <module>core-native-reference</module>
+      </modules>
+    </profile>
+
     <profile>
       <id>site</id>
 

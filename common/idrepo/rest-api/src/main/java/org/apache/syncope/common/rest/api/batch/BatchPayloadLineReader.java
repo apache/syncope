@@ -168,7 +168,7 @@ public class BatchPayloadLineReader implements AutoCloseable {
     /**
      * Read state indicator (whether currently the {@code body} or {@code header} part is read).
      */
-    private static class ReadState {
+    private static final class ReadState {
 
         private int state = 0;
 

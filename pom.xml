@@ -419,14 +419,14 @@ under the License.
     <connid.soap.version>1.5.0</connid.soap.version>
     <connid.rest.version>1.2.0</connid.rest.version>
     <connid.db.version>2.5.0</connid.db.version>
-    <connid.csvdir.version>0.8.10</connid.csvdir.version>
+    <connid.csvdir.version>1.0.0-SNAPSHOT</connid.csvdir.version>
     <connid.ldap.version>1.5.11</connid.ldap.version>
     <connid.ad.version>1.4.0</connid.ad.version>
     <connid.googleapps.version>1.4.6</connid.googleapps.version>
     <connid.azure.version>3.0.0</connid.azure.version>
-    <connid.scim.version>1.0.5</connid.scim.version>
+    <connid.scim.version>1.1.0-SNAPSHOT</connid.scim.version>
     <connid.servicenow.version>1.0.4</connid.servicenow.version>
-    <connid.okta.version>3.0.9</connid.okta.version>
+    <connid.okta.version>4.0.0-SNAPSHOT</connid.okta.version>
     <connid.cmd.version>0.5</connid.cmd.version>
     <connid.kafka.version>1.0.0</connid.kafka.version>
     <connid.ldup.version>0.1.0</connid.ldup.version>
@@ -1604,6 +1604,12 @@ under the License.
           <version>3.11.0</version>
           <configuration>
             <outputDirectory>${bundles.directory}</outputDirectory>
+            <!--
+              Keep the base version in the copied file name (e.g. -SNAPSHOT instead of the timestamped snapshot
+              version), so that the resulting name is always ${artifactId}-${version}-bundle.jar and can be referenced
+              as such (see docker/core-native/pom.xml).
+            -->
+            <useBaseVersion>true</useBaseVersion>
             <artifactItems>
               <artifactItem>
                 <groupId>net.tirasa.connid.bundles.soap</groupId>
@@ -1763,6 +1769,12 @@ under the License.
         </plugin>
 
         <plugin>
+          <groupId>org.graalvm.buildtools</groupId>
+          <artifactId>native-maven-plugin</artifactId>
+          <version>1.1.19</version>
+        </plugin>
+
+        <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>
           <version>3.6.1</version>
@@ -1794,6 +1806,13 @@ under the License.
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-checkstyle-plugin</artifactId>
           <version>3.6.0</version>
+          <dependencies>
+            <dependency>
+              <groupId>com.puppycrawl.tools</groupId>
+              <artifactId>checkstyle</artifactId>
+              <version>14.4.0</version>
+            </dependency>
+          </dependencies>
           <configuration>
             <configLocation>${rootpom.basedir}/src/main/resources/org/apache/syncope/checkstyle.xml</configLocation>
             <includeTestSourceDirectory>true</includeTestSourceDirectory>

@@ -35,7 +35,7 @@ public interface PropagationActions {
      * @param orgUnit Realm provisioning information
      * @return additional attributes to include in the result from the underlying connector
      */
-    default Set<String> moreAttrsToGet(Optional<PropagationTaskInfo> taskInfo, OrgUnit orgUnit) {
+    default Set<String> moreAttrsToGet(final Optional<PropagationTaskInfo> taskInfo, final OrgUnit orgUnit) {
         return Set.of();
     }
 
@@ -46,7 +46,7 @@ public interface PropagationActions {
      * @param provision Any provisioning information
      * @return additional attributes to include in the result from the underlying connector
      */
-    default Set<String> moreAttrsToGet(Optional<PropagationTaskInfo> taskInfo, Provision provision) {
+    default Set<String> moreAttrsToGet(final Optional<PropagationTaskInfo> taskInfo, final Provision provision) {
         return Set.of();
     }
 
@@ -55,7 +55,7 @@ public interface PropagationActions {
      *
      * @param taskInfo propagation task
      */
-    default void before(PropagationTaskInfo taskInfo) {
+    default void before(final PropagationTaskInfo taskInfo) {
         // do nothing
     }
 
@@ -68,7 +68,10 @@ public interface PropagationActions {
      * @param execution execution result
      * @param error propagation error
      */
-    default void onError(PropagationTaskInfo taskInfo, TaskExec<PropagationTask> execution, Exception error) {
+    default void onError(
+            final PropagationTaskInfo taskInfo,
+            final TaskExec<PropagationTask> execution,
+            final Exception error) {
         // do nothing
     }
 
@@ -79,7 +82,10 @@ public interface PropagationActions {
      * @param execution execution result
      * @param afterObj connector object read after propagation
      */
-    default void after(PropagationTaskInfo taskInfo, TaskExec<PropagationTask> execution, ConnectorObject afterObj) {
+    default void after(
+            final PropagationTaskInfo taskInfo,
+            final TaskExec<PropagationTask> execution,
+            final ConnectorObject afterObj) {
         // do nothing
     }
 }

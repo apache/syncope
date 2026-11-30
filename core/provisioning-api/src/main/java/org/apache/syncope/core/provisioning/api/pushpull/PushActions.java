@@ -35,7 +35,7 @@ public interface PushActions extends ProvisioningActions {
      * @param entity entity
      * @return additional attributes to include in the result from the underlying connector
      */
-    default Set<String> moreAttrsToGet(ProvisioningProfile<?, ?> profile, Entity entity) {
+    default Set<String> moreAttrsToGet(final ProvisioningProfile<?, ?> profile, final Entity entity) {
         return Set.of();
     }
 
@@ -46,10 +46,7 @@ public interface PushActions extends ProvisioningActions {
      * @param entity entity to be created.
      * @return entity.
      */
-    default Entity beforeAssign(
-            ProvisioningProfile<?, ?> profile,
-            Entity entity) {
-
+    default Entity beforeAssign(final ProvisioningProfile<?, ?> profile, final Entity entity) {
         return entity;
     }
 
@@ -60,10 +57,7 @@ public interface PushActions extends ProvisioningActions {
      * @param entity entity to be created.
      * @return entity.
      */
-    default Entity beforeProvision(
-            ProvisioningProfile<?, ?> profile,
-            Entity entity) {
-
+    default Entity beforeProvision(final ProvisioningProfile<?, ?> profile, final Entity entity) {
         return entity;
     }
 
@@ -74,10 +68,7 @@ public interface PushActions extends ProvisioningActions {
      * @param entity entity to be updated.
      * @return entity.
      */
-    default Entity beforeUpdate(
-            ProvisioningProfile<?, ?> profile,
-            Entity entity) {
-
+    default Entity beforeUpdate(final ProvisioningProfile<?, ?> profile, final Entity entity) {
         return entity;
     }
 
@@ -88,10 +79,7 @@ public interface PushActions extends ProvisioningActions {
      * @param entity entity to be created.
      * @return entity.
      */
-    default Entity beforeLink(
-            ProvisioningProfile<?, ?> profile,
-            Entity entity) {
-
+    default Entity beforeLink(final ProvisioningProfile<?, ?> profile, final Entity entity) {
         return entity;
     }
 
@@ -102,10 +90,7 @@ public interface PushActions extends ProvisioningActions {
      * @param entity entity to be created.
      * @return entity.
      */
-    default Entity beforeUnlink(
-            ProvisioningProfile<?, ?> profile,
-            Entity entity) {
-
+    default Entity beforeUnlink(final ProvisioningProfile<?, ?> profile, final Entity entity) {
         return entity;
     }
 
@@ -116,10 +101,7 @@ public interface PushActions extends ProvisioningActions {
      * @param entity entity to be created.
      * @return entity.
      */
-    default Entity beforeUnassign(
-            ProvisioningProfile<?, ?> profile,
-            Entity entity) {
-
+    default Entity beforeUnassign(final ProvisioningProfile<?, ?> profile, final Entity entity) {
         return entity;
     }
 
@@ -130,10 +112,7 @@ public interface PushActions extends ProvisioningActions {
      * @param entity entity to be created.
      * @return entity.
      */
-    default Entity beforeDeprovision(
-            ProvisioningProfile<?, ?> profile,
-            Entity entity) {
-
+    default Entity beforeDeprovision(final ProvisioningProfile<?, ?> profile, final Entity entity) {
         return entity;
     }
 
@@ -144,10 +123,7 @@ public interface PushActions extends ProvisioningActions {
      * @param entity entity to be created.
      * @return entity.
      */
-    default Entity beforeDelete(
-            ProvisioningProfile<?, ?> profile,
-            Entity entity) {
-
+    default Entity beforeDelete(final ProvisioningProfile<?, ?> profile, final Entity entity) {
         return entity;
     }
 
@@ -160,10 +136,10 @@ public interface PushActions extends ProvisioningActions {
      * @param error error being reported
      */
     default void onError(
-            ProvisioningProfile<?, ?> profile,
-            Entity entity,
-            ProvisioningReport result,
-            Exception error) {
+            final ProvisioningProfile<?, ?> profile,
+            final Entity entity,
+            final ProvisioningReport result,
+            final Exception error) {
 
         // do nothing
     }
@@ -176,9 +152,9 @@ public interface PushActions extends ProvisioningActions {
      * @param result operation result.
      */
     default void after(
-            ProvisioningProfile<?, ?> profile,
-            Entity entity,
-            ProvisioningReport result) {
+            final ProvisioningProfile<?, ?> profile,
+            final Entity entity,
+            final ProvisioningReport result) {
 
         // do nothing
     }

@@ -16,17 +16,20 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-package org.apache.syncope.core.persistence.jpa.dao.repo;
+package org.apache.syncope.fit.core.reference;
 
-import java.util.List;
-import org.apache.syncope.common.keymaster.client.api.model.NetworkService;
-import org.apache.syncope.core.persistence.api.entity.keymaster.NetworkServiceEntity;
+import org.apache.syncope.core.provisioning.api.pushpull.ReconFilterBuilder;
+import org.identityconnectors.framework.common.objects.AttributeBuilder;
+import org.identityconnectors.framework.common.objects.ObjectClass;
+import org.identityconnectors.framework.common.objects.filter.Filter;
+import org.identityconnectors.framework.common.objects.filter.FilterBuilder;
 
-public interface NetworkServiceRepoExt {
+public class TestReconFilterBuilder implements ReconFilterBuilder {
 
-    List<NetworkServiceEntity> findAll(NetworkService.Type serviceType);
+    private static final Filter EQUALS = FilterBuilder.equalTo(AttributeBuilder.build("SURNAME", "Rossi"));
 
-    List<NetworkServiceEntity> findAll(NetworkService.Type serviceType, String domain);
-
-    void deleteAll(NetworkService service);
+    @Override
+    public Filter build(final ObjectClass objectClass) {
+        return EQUALS;
+    }
 }

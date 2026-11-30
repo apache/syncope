@@ -42,10 +42,10 @@ public interface ItemTransformer {
      * @return transformed values
      */
     default MappingManager.IntValues beforePropagation(
-            Item item,
-            Attributable attributable,
-            AttrSchemaType schemaType,
-            List<PlainAttrValue> values) {
+            final Item item,
+            final Attributable attributable,
+            final AttrSchemaType schemaType,
+            final List<PlainAttrValue> values) {
 
         return new MappingManager.IntValues(schemaType, values);
     }
@@ -59,9 +59,9 @@ public interface ItemTransformer {
      * @return transformed values
      */
     default List<Object> beforePull(
-            Item item,
-            EntityTO entityTO,
-            List<Object> values) {
+            final Item item,
+            final EntityTO entityTO,
+            final List<Object> values) {
 
         return values;
     }

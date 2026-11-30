@@ -123,9 +123,11 @@ public class SyncopeCoreApplication extends SpringBootServletInitializer {
         return new SyncopeCoreStop(domainHolder, keymasterProps.isEnableAutoRegistration());
     }
 
-    @ConditionalOnMissingBean
+    // The concrete return type lets Spring AOT generate the autowiring code for the @Autowired HttpServletRequest
+    // field, while the condition on the interface keeps the bean overridable by custom implementations.
+    @ConditionalOnMissingBean(SyncopeCoreInfoContributor.class)
     @Bean
-    public SyncopeCoreInfoContributor syncopeCoreInfoContributor(
+    public DefaultSyncopeCoreInfoContributor syncopeCoreInfoContributor(
             final AnyTypeDAO anyTypeDAO,
             final AnyTypeClassDAO anyTypeClassDAO,
             final ExternalResourceDAO resourceDAO,

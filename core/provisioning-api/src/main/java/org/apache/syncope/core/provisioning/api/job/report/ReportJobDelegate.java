@@ -31,7 +31,7 @@ public interface ReportJobDelegate extends JobDelegate {
      *
      * @param conf configuration
      */
-    default void setConf(ReportConf conf) {
+    default void setConf(final ReportConf conf) {
     }
 
     /**

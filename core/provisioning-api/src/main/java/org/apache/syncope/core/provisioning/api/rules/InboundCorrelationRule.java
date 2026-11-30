@@ -34,7 +34,7 @@ public interface InboundCorrelationRule {
 
     InboundMatch NO_MATCH = new InboundMatch(MatchType.ANY, null);
 
-    default void setConf(InboundCorrelationRuleConf conf) {
+    default void setConf(final InboundCorrelationRuleConf conf) {
     }
 
     /**
@@ -57,7 +57,7 @@ public interface InboundCorrelationRule {
      * @param provision resource provision
      * @return matching information
      */
-    default InboundMatch matching(Any any, LiveSyncDelta syncDelta, Provision provision) {
+    default InboundMatch matching(final Any any, final LiveSyncDelta syncDelta, final Provision provision) {
         return new InboundMatch(MatchType.ANY, any);
     }
 
@@ -71,7 +71,7 @@ public interface InboundCorrelationRule {
      * @param provision resource provision
      * @return matching information
      */
-    default Optional<InboundMatch> unmatching(LiveSyncDelta syncDelta, Provision provision) {
+    default Optional<InboundMatch> unmatching(final LiveSyncDelta syncDelta, final Provision provision) {
         return Optional.of(NO_MATCH);
     }
 }

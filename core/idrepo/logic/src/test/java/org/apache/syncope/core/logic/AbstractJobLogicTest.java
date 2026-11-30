@@ -42,7 +42,7 @@ import org.junit.jupiter.api.Test;
 
 class AbstractJobLogicTest {
 
-    private static class TestLogic extends AbstractJobLogic<AnyTypeClassTO> {
+    private static final class TestLogic extends AbstractJobLogic<AnyTypeClassTO> {
 
         TestLogic(
                 final JobManager jobManager,

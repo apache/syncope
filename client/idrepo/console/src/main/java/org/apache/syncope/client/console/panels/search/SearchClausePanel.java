@@ -122,11 +122,11 @@ public class SearchClausePanel extends FieldPanel<SearchClause> {
             return List.of();
         }
 
-        default String comparatorDisplayValue(Comparator object) {
+        default String comparatorDisplayValue(final Comparator object) {
             return object.toString();
         }
 
-        default Optional<SearchClause.Comparator> comparatorGetObject(String id) {
+        default Optional<SearchClause.Comparator> comparatorGetObject(final String id) {
             return Optional.empty();
         }
 
@@ -139,11 +139,11 @@ public class SearchClausePanel extends FieldPanel<SearchClause> {
         }
 
         default void adjust(
-                Type type,
-                AjaxTextFieldPanel property,
-                FieldPanel<Comparator> comparator,
-                FieldPanel<?> value,
-                LoadableDetachableModel<List<Pair<String, String>>> properties) {
+                final Type type,
+                final AjaxTextFieldPanel property,
+                final FieldPanel<Comparator> comparator,
+                final FieldPanel<?> value,
+                final LoadableDetachableModel<List<Pair<String, String>>> properties) {
 
             value.setEnabled(true);
             value.setModelObject(null);

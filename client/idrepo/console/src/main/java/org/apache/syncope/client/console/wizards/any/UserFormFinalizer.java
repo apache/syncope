@@ -20,11 +20,11 @@ package org.apache.syncope.client.console.wizards.any;
 
 public interface UserFormFinalizer {
 
-    default void beforeUpdate(String userKey) {
+    default void beforeUpdate(final String userKey) {
         // nothing to do;
     }
 
-    default void afterUpdate(String userKey) {
+    default void afterUpdate(final String userKey) {
         // nothing to do;
     }
 }

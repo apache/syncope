@@ -142,8 +142,6 @@ import org.apache.syncope.core.persistence.jpa.dao.repo.ImplementationRepoExt;
 import org.apache.syncope.core.persistence.jpa.dao.repo.ImplementationRepoExtImpl;
 import org.apache.syncope.core.persistence.jpa.dao.repo.MailTemplateRepo;
 import org.apache.syncope.core.persistence.jpa.dao.repo.NetworkServiceRepo;
-import org.apache.syncope.core.persistence.jpa.dao.repo.NetworkServiceRepoExt;
-import org.apache.syncope.core.persistence.jpa.dao.repo.NetworkServiceRepoExtImpl;
 import org.apache.syncope.core.persistence.jpa.dao.repo.NotificationRepo;
 import org.apache.syncope.core.persistence.jpa.dao.repo.NotificationRepoExt;
 import org.apache.syncope.core.persistence.jpa.dao.repo.NotificationRepoExtImpl;
@@ -977,17 +975,8 @@ public class PersistenceContext {
         return jpaRepositoryFactory.getRepository(DomainRepo.class);
     }
 
-    @ConditionalOnMissingBean
     @Bean
-    public NetworkServiceRepoExt networkServiceRepoExt(final EntityManager entityManager) {
-        return new NetworkServiceRepoExtImpl(entityManager);
-    }
-
-    @Bean
-    public NetworkServiceDAO networkServiceDAO(
-            final JpaRepositoryFactory jpaRepositoryFactory,
-            final NetworkServiceRepoExt networkServiceRepoExt) {
-
-        return jpaRepositoryFactory.getRepository(NetworkServiceRepo.class, networkServiceRepoExt);
+    public NetworkServiceDAO networkServiceDAO(final JpaRepositoryFactory jpaRepositoryFactory) {
+        return jpaRepositoryFactory.getRepository(NetworkServiceRepo.class);
     }
 }

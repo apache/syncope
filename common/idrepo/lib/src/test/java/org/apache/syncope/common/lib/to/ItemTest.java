@@ -125,7 +125,7 @@ class ItemTest {
         assertEquals(first.hashCode(), second.hashCode());
     }
 
-    private static class TestItemContainer extends ItemContainer {
+    private static final class TestItemContainer extends ItemContainer {
 
         private static final long serialVersionUID = 1L;
     }

@@ -25,7 +25,7 @@ public interface ProvisioningActions {
      *
      * @param profile provisioning profile
      */
-    default void beforeAll(ProvisioningProfile<?, ?> profile) {
+    default void beforeAll(final ProvisioningProfile<?, ?> profile) {
         // do nothing
     }
 
@@ -34,7 +34,7 @@ public interface ProvisioningActions {
      *
      * @param profile provisioning profile
      */
-    default void afterAll(ProvisioningProfile<?, ?> profile) {
+    default void afterAll(final ProvisioningProfile<?, ?> profile) {
         // do nothing        
     }
 }

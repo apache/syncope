@@ -31,7 +31,7 @@ public interface PasswordRule {
         return null;
     }
 
-    default void setConf(PasswordRuleConf conf) {
+    default void setConf(final PasswordRuleConf conf) {
     }
 
     void enforce(String username, String clearPassword);

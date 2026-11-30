@@ -44,13 +44,16 @@ import org.junit.jupiter.api.Test;
 
 public class PasswordManagementITCase extends AbstractITCase {
 
+    private static final String REST_ADDRESS = System.getProperty(
+            "syncope.buildtools.rest.address", "http://localhost:9443/syncope-fit-build-tools/cxf/rest");
+
     private enum PasswordManagementSupportedType {
         SYNCOPE,
         LDAP,
         JDBC,
         REST
 
-    };
+    }
 
     private static PasswordManagementTO createPasswordManagement(final PasswordManagementTO passwordManagementTO) {
         Response response = PASSWORD_MANAGEMENT_SERVICE.create(passwordManagementTO);
@@ -102,17 +105,17 @@ public class PasswordManagementITCase extends AbstractITCase {
                 conf = new RESTPasswordManagementConf();
                 RESTPasswordManagementConf.class.cast(conf).setEndpointPassword("password");
                 RESTPasswordManagementConf.class.cast(conf).setEndpointUrlAccountUnlock(
-                        "http://localhost:9443/syncope-fit-build-tools/cxf/rest/unlockAccount");
+                        REST_ADDRESS + "/unlockAccount");
                 RESTPasswordManagementConf.class.cast(conf).setEndpointUrlChange(
-                        "http://localhost:9443/syncope-fit-build-tools/cxf/rest/changePassword");
+                        REST_ADDRESS + "/changePassword");
                 RESTPasswordManagementConf.class.cast(conf).setEndpointUrlEmail(
-                        "http://localhost:9443/syncope-fit-build-tools/cxf/rest/findEmail");
+                        REST_ADDRESS + "/findEmail");
                 RESTPasswordManagementConf.class.cast(conf).setEndpointUrlPhone(
-                        "http://localhost:9443/syncope-fit-build-tools/cxf/rest/findPhone");
+                        REST_ADDRESS + "/findPhone");
                 RESTPasswordManagementConf.class.cast(conf).setEndpointUrlSecurityQuestions(
-                        "http://localhost:9443/syncope-fit-build-tools/cxf/rest/securityQuestions");
+                        REST_ADDRESS + "/securityQuestions");
                 RESTPasswordManagementConf.class.cast(conf).setEndpointUsername(
-                        "http://localhost:9443/syncope-fit-build-tools/cxf/rest/findUser");
+                        REST_ADDRESS + "/findUser");
                 RESTPasswordManagementConf.class.cast(conf).setFieldNamePasswordOld("oldPassword");
                 RESTPasswordManagementConf.class.cast(conf).setFieldNamePassword("password");
                 RESTPasswordManagementConf.class.cast(conf).setEndpointUsername("username");

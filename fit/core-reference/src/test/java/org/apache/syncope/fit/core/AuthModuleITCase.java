@@ -66,7 +66,7 @@ public class AuthModuleITCase extends AbstractITCase {
         OIDC,
         OAUTH20;
 
-    };
+    }
 
     private static AuthModuleTO createAuthModule(final AuthModuleTO authModule) {
         Response response = AUTH_MODULE_SERVICE.create(authModule);

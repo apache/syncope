@@ -128,7 +128,10 @@ public interface Connector {
      * @param handler to be used to handle deltas.
      * @param options ConnId's OperationOptions.
      */
-    default void fullReconciliation(ObjectClass objectClass, SyncResultsHandler handler, OperationOptions options) {
+    default void fullReconciliation(
+            final ObjectClass objectClass,
+            final SyncResultsHandler handler,
+            final OperationOptions options) {
         filteredReconciliation(objectClass, null, handler, options);
     }
 
@@ -141,10 +144,10 @@ public interface Connector {
      * @param options ConnId's OperationOptions.
      */
     default void filteredReconciliation(
-            ObjectClass objectClass,
-            ReconFilterBuilder filterBuilder,
-            SyncResultsHandler handler,
-            OperationOptions options) {
+            final ObjectClass objectClass,
+            final ReconFilterBuilder filterBuilder,
+            final SyncResultsHandler handler,
+            final OperationOptions options) {
 
         Filter filter = null;
         OperationOptions actualOptions = options;
@@ -243,13 +246,13 @@ public interface Connector {
      * @return search result
      */
     default SearchResult search(
-            ObjectClass objectClass,
-            Filter filter,
-            SearchResultsHandler handler,
-            int pageSize,
-            String pagedResultsCookie,
-            List<Sort.Order> sort,
-            OperationOptions options) {
+            final ObjectClass objectClass,
+            final Filter filter,
+            final SearchResultsHandler handler,
+            final int pageSize,
+            final String pagedResultsCookie,
+            final List<Sort.Order> sort,
+            final OperationOptions options) {
 
         OperationOptionsBuilder builder = new OperationOptionsBuilder().setPageSize(pageSize).setPagedResultsOffset(-1);
         Optional.ofNullable(pagedResultsCookie).ifPresent(builder::setPagedResultsCookie);

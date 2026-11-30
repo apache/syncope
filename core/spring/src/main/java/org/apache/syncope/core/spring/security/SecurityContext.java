@@ -57,6 +57,7 @@ import org.jenkinsci.plugins.scriptsecurity.sandbox.Whitelist;
 import org.jenkinsci.plugins.scriptsecurity.sandbox.whitelists.StaticWhitelist;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -192,7 +193,7 @@ public class SecurityContext {
             final UserDAO userDAO,
             final AccessTokenDAO accessTokenDAO,
             final AccessTokenManager accessTokenManager,
-            final @Lazy AuthDataAccessor authDataAccessor) {
+            final ObjectProvider<AuthDataAccessor> authDataAccessor) {
 
         return new SyncopeJWTSSOProvider(
                 props,
@@ -200,7 +201,7 @@ public class SecurityContext {
                 userDAO,
                 accessTokenDAO,
                 accessTokenManager,
-                authDataAccessor);
+                authDataAccessor::getObject);
     }
 
     @ConditionalOnMissingBean

@@ -44,7 +44,7 @@ public interface InboundActions extends ProvisioningActions {
      * @param orgUnit Realm provisioning information
      * @return additional attributes to include in the result from the underlying connector
      */
-    default Set<String> moreAttrsToGet(ProvisioningProfile<?, ?> profile, OrgUnit orgUnit) {
+    default Set<String> moreAttrsToGet(final ProvisioningProfile<?, ?> profile, final OrgUnit orgUnit) {
         return Set.of();
     }
 
@@ -55,7 +55,7 @@ public interface InboundActions extends ProvisioningActions {
      * @param provision Any provisioning information
      * @return additional attributes to include in the result from the underlying connector
      */
-    default Set<String> moreAttrsToGet(ProvisioningProfile<?, ?> profile, Provision provision) {
+    default Set<String> moreAttrsToGet(final ProvisioningProfile<?, ?> profile, final Provision provision) {
         return Set.of();
     }
 
@@ -67,7 +67,7 @@ public interface InboundActions extends ProvisioningActions {
      * @param delta retrieved inbound information
      * @return inbound information, possibly altered.
      */
-    default <T extends LiveSyncDelta> T preprocess(ProvisioningProfile<?, ?> profile, T delta) {
+    default <T extends LiveSyncDelta> T preprocess(final ProvisioningProfile<?, ?> profile, final T delta) {
         return delta;
     }
 
@@ -81,9 +81,9 @@ public interface InboundActions extends ProvisioningActions {
      * @param createReq create request
      */
     default void beforeProvision(
-            ProvisioningProfile<?, ?> profile,
-            LiveSyncDelta delta,
-            AnyCR createReq) {
+            final ProvisioningProfile<?, ?> profile,
+            final LiveSyncDelta delta,
+            final AnyCR createReq) {
     }
 
     /**
@@ -94,9 +94,9 @@ public interface InboundActions extends ProvisioningActions {
      * @param linkedAccount create request
      */
     default void beforeProvision(
-            ProvisioningProfile<?, ?> profile,
-            LiveSyncDelta delta,
-            LinkedAccountTO linkedAccount) {
+            final ProvisioningProfile<?, ?> profile,
+            final LiveSyncDelta delta,
+            final LinkedAccountTO linkedAccount) {
     }
 
     /**
@@ -109,9 +109,9 @@ public interface InboundActions extends ProvisioningActions {
      * @param realm realm
      */
     default void beforeProvision(
-            ProvisioningProfile<?, ?> profile,
-            LiveSyncDelta delta,
-            RealmTO realm) {
+            final ProvisioningProfile<?, ?> profile,
+            final LiveSyncDelta delta,
+            final RealmTO realm) {
     }
 
     /**
@@ -124,9 +124,9 @@ public interface InboundActions extends ProvisioningActions {
      * @param createReq create request
      */
     default void beforeAssign(
-            ProvisioningProfile<?, ?> profile,
-            LiveSyncDelta delta,
-            AnyCR createReq) {
+            final ProvisioningProfile<?, ?> profile,
+            final LiveSyncDelta delta,
+            final AnyCR createReq) {
     }
 
     /**
@@ -137,9 +137,9 @@ public interface InboundActions extends ProvisioningActions {
      * @param linkedAccount linked account
      */
     default void beforeAssign(
-            ProvisioningProfile<?, ?> profile,
-            LiveSyncDelta delta,
-            LinkedAccountTO linkedAccount) {
+            final ProvisioningProfile<?, ?> profile,
+            final LiveSyncDelta delta,
+            final LinkedAccountTO linkedAccount) {
     }
 
     /**
@@ -152,9 +152,9 @@ public interface InboundActions extends ProvisioningActions {
      * @param realm realm
      */
     default void beforeAssign(
-            ProvisioningProfile<?, ?> profile,
-            LiveSyncDelta delta,
-            RealmTO realm) {
+            final ProvisioningProfile<?, ?> profile,
+            final LiveSyncDelta delta,
+            final RealmTO realm) {
     }
 
     /**
@@ -167,9 +167,9 @@ public interface InboundActions extends ProvisioningActions {
      * @param entity entity
      */
     default void beforeUnassign(
-            ProvisioningProfile<?, ?> profile,
-            LiveSyncDelta delta,
-            EntityTO entity) {
+            final ProvisioningProfile<?, ?> profile,
+            final LiveSyncDelta delta,
+            final EntityTO entity) {
     }
 
     /**
@@ -182,9 +182,9 @@ public interface InboundActions extends ProvisioningActions {
      * @param entity entity
      */
     default void beforeDeprovision(
-            ProvisioningProfile<?, ?> profile,
-            LiveSyncDelta delta,
-            EntityTO entity) {
+            final ProvisioningProfile<?, ?> profile,
+            final LiveSyncDelta delta,
+            final EntityTO entity) {
     }
 
     /**
@@ -197,9 +197,9 @@ public interface InboundActions extends ProvisioningActions {
      * @param entity entity
      */
     default void beforeUnlink(
-            ProvisioningProfile<?, ?> profile,
-            LiveSyncDelta delta,
-            EntityTO entity) {
+            final ProvisioningProfile<?, ?> profile,
+            final LiveSyncDelta delta,
+            final EntityTO entity) {
     }
 
     /**
@@ -212,9 +212,9 @@ public interface InboundActions extends ProvisioningActions {
      * @param entity entity
      */
     default void beforeLink(
-            ProvisioningProfile<?, ?> profile,
-            LiveSyncDelta delta,
-            EntityTO entity) {
+            final ProvisioningProfile<?, ?> profile,
+            final LiveSyncDelta delta,
+            final EntityTO entity) {
     }
 
     /**
@@ -229,10 +229,10 @@ public interface InboundActions extends ProvisioningActions {
      * @throws JobExecutionException in case of generic failure.
      */
     default void beforeUpdate(
-            ProvisioningProfile<?, ?> profile,
-            LiveSyncDelta delta,
-            EntityTO entity,
-            AnyUR anyUR) throws JobExecutionException {
+            final ProvisioningProfile<?, ?> profile,
+            final LiveSyncDelta delta,
+            final EntityTO entity,
+            final AnyUR anyUR) throws JobExecutionException {
     }
 
     /**
@@ -243,9 +243,9 @@ public interface InboundActions extends ProvisioningActions {
      * @param entity entity
      */
     default void beforeDelete(
-            ProvisioningProfile<?, ?> profile,
-            LiveSyncDelta delta,
-            EntityTO entity) {
+            final ProvisioningProfile<?, ?> profile,
+            final LiveSyncDelta delta,
+            final EntityTO entity) {
     }
 
     /**
@@ -259,10 +259,10 @@ public interface InboundActions extends ProvisioningActions {
      * @throws JobExecutionException in case of generic failure
      */
     default void after(
-            ProvisioningProfile<?, ?> profile,
-            LiveSyncDelta delta,
-            EntityTO entity,
-            ProvisioningReport result) throws JobExecutionException {
+            final ProvisioningProfile<?, ?> profile,
+            final LiveSyncDelta delta,
+            final EntityTO entity,
+            final ProvisioningReport result) throws JobExecutionException {
 
         // do nothing
     }
@@ -277,9 +277,9 @@ public interface InboundActions extends ProvisioningActions {
      * @return an instance of the given exception type is that is to be thrown; {@code NULL} otherwise
      */
     default IgnoreProvisionException onError(
-            ProvisioningProfile<?, ?> profile,
-            LiveSyncDelta delta,
-            Exception e) {
+            final ProvisioningProfile<?, ?> profile,
+            final LiveSyncDelta delta,
+            final Exception e) {
 
         return null;
     }

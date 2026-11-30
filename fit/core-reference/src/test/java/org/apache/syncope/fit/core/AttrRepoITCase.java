@@ -54,7 +54,7 @@ public class AttrRepoITCase extends AbstractITCase {
         LDAP,
         JDBC;
 
-    };
+    }
 
     private static AttrRepoTO createAttrRepo(final AttrRepoTO attrRepo) {
         Response response = ATTR_REPO_SERVICE.create(attrRepo);

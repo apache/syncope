@@ -79,7 +79,7 @@ public abstract class AbstractTest {
 
     protected static final Logger LOG = LoggerFactory.getLogger(AbstractTest.class);
 
-    private static class DummyIPersonAttributeDao implements PersonAttributeDao {
+    private static final class DummyIPersonAttributeDao implements PersonAttributeDao {
 
         @Override
         public PersonAttributes getPerson(

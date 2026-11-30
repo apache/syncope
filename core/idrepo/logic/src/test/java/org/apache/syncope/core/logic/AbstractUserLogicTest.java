@@ -56,7 +56,7 @@ import org.junit.jupiter.api.Test;
 
 class AbstractUserLogicTest {
 
-    private static class TestLogic extends AbstractUserLogic {
+    private static final class TestLogic extends AbstractUserLogic {
 
         TestLogic(
                 final RealmSearchDAO realmSearchDAO,

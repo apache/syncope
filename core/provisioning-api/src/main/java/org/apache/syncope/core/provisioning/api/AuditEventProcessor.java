@@ -25,7 +25,7 @@ import org.apache.syncope.core.persistence.api.entity.AuditEvent;
 @FunctionalInterface
 public interface AuditEventProcessor {
 
-    default Set<OpEvent> getEvents(String domain) {
+    default Set<OpEvent> getEvents(final String domain) {
         return Set.of();
     }
 

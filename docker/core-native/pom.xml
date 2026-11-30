@@ -1,0 +1,619 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.apache.syncope</groupId>
+    <artifactId>syncope-docker</artifactId>
+    <version>5.0.0-SNAPSHOT</version>
+  </parent>
+
+  <name>Apache Syncope Docker Core Native</name>
+  <description>Apache Syncope Docker Core Native</description>
+  <groupId>org.apache.syncope</groupId>
+  <artifactId>syncope-docker-core-native</artifactId>
+  <packaging>jar</packaging>
+
+  <properties>
+    <rootpom.basedir>${basedir}/../..</rootpom.basedir>
+    <connid.bundles.dir>${rootpom.basedir}/core/provisioning-java/target/bundles</connid.bundles.dir>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.syncope.core.idm</groupId>
+      <artifactId>syncope-core-idm-rest-cxf</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.syncope.core.am</groupId>
+      <artifactId>syncope-core-am-rest-cxf</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.apache.syncope.core</groupId>
+      <artifactId>syncope-core-self-keymaster-starter</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter</artifactId>
+      <exclusions>
+        <exclusion>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-starter-logging</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-log4j2</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.apache.syncope.core.cache</groupId>
+      <artifactId>syncope-core-cache-caffeine</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+    </dependency>
+
+    <!--
+      The SOAP connector's JAX-WS client references this class from JaxWsClientFactoryBean's static initialization;
+      unlike the other CXF runtime modules, it is not pulled in by the REST-only application dependencies.
+    -->
+    <dependency>
+      <groupId>org.apache.cxf</groupId>
+      <artifactId>cxf-rt-bindings-soap</artifactId>
+      <version>${cxf.version}</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+        <filtering>true</filtering>
+        <excludes>
+          <exclude>META-INF/native-image/agent-extracted-predefined-classes/**</exclude>
+        </excludes>
+      </resource>
+      <!--
+        These agent-extracted classes are checked in deliberately: the SOAP connector defines jaxws_asm
+        classes at run time, which Native Image cannot do, and a normal build does not regenerate them
+        (see the class-define-support option of regenerate-native-metadata.sh). They are binary class files,
+        so no resource filtering.
+      -->
+      <resource>
+        <directory>src/main/resources</directory>
+        <filtering>false</filtering>
+        <includes>
+          <include>META-INF/native-image/agent-extracted-predefined-classes/**</include>
+        </includes>
+      </resource>
+    </resources>
+
+    <plugins>
+      <!--
+        Dockerfile and runtime configuration are not classpath resources: they are copied into the Docker build context
+        assembled under target/native, where Native Image writes the executable and the antrun executions add the ConnId
+        bundles. Nothing is filtered here, as the properties files contain Spring's own ${...} placeholders.
+      -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>docker-context</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/native</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>src/main/docker</directory>
+                  <filtering>false</filtering>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+
+          <execution>
+            <id>docker-context-conf</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/native/conf</outputDirectory>
+              <resources>
+                <!-- Kept on the classpath for local runs, mounted in the image to allow customizing the logging -->
+                <resource>
+                  <directory>src/main/resources</directory>
+                  <includes>
+                    <include>log4j2.xml</include>
+                  </includes>
+                  <filtering>false</filtering>
+                </resource>
+
+                <!-- Database-specific runtime configuration, shared with the JVM-based Docker image -->
+                <resource>
+                  <directory>${basedir}/../core/src/main/resources</directory>
+                  <includes>
+                    <include>core-postgresql.properties</include>
+                  </includes>
+                  <filtering>false</filtering>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!--
+        The ConnId bundles are not part of the application classpath: they are loaded at runtime by ConnId's
+        BundleClassLoader, from the directory configured via provisioning.connIdLocation.
+
+        A native image cannot define, at run time, a class whose supertypes are image classes, so every bundle type
+        that the image needs to know about (because a bundle class extends or implements it) must itself be an image
+        class: the bundles and the few libraries they embed are therefore appended to the image build classpath, which
+        is only used to build the image: at runtime the bundle classes are defined by ConnId's BundleClassLoader.
+
+        Only the libraries actually needed are listed, one version each: putting every library embedded in every bundle
+        on the build classpath would mix different versions of the same libraries (CXF, Jackson, Netty, ...) and make
+        Native Image fail with VerifyError.
+      -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>connid-native-classpath</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <exportAntProperties>true</exportAntProperties>
+              <target>
+                <delete dir="${project.build.directory}/connid-classpath"/>
+
+                <!-- Azure -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.azure-${connid.azure.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/azure">
+                  <patternset>
+                    <include name="lib/microsoft-graph-*.jar"/>
+                    <include name="lib/microsoft-kiota-abstractions-*.jar"/>
+                    <include name="lib/msal4j-*.jar"/>
+                    <include name="lib/okhttp-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!-- CSV directory -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.csvdir-${connid.csvdir.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/csvdir">
+                  <patternset>
+                    <include name="lib/hsqldb-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!-- Database: commons-db is shared with the CSV directory bundle -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.db-${connid.db.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/db">
+                  <patternset>
+                    <include name="lib/commons-db-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!-- Google Apps -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.googleapps-${connid.googleapps.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/googleapps">
+                  <patternset>
+                    <include name="lib/google-api-client-*.jar"/>
+                    <include name="lib/google-api-services-admin-directory-*.jar"/>
+                    <include name="lib/google-api-services-licensing-*.jar"/>
+                    <include name="lib/google-auth-library-credentials-*.jar"/>
+                    <include name="lib/google-auth-library-oauth2-http-*.jar"/>
+                    <include name="lib/google-http-client-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!-- Kafka -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.kafka-${connid.kafka.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/kafka">
+                  <patternset>
+                    <include name="lib/kafka-clients-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!-- LDAP user password (ldaptive) -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.ldup-${connid.ldup.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/ldup">
+                  <patternset>
+                    <include name="lib/ldaptive-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!-- Okta -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.okta-${connid.okta.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/okta">
+                  <patternset>
+                    <include name="lib/okta-sdk-api-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!--
+                  Shared by the scripted connectors (REST and ScriptedSQL): net.tirasa.connid.commons.scripted classes
+                  extend ConnId framework classes, hence they must be ordinary image classes.
+                -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.rest-${connid.rest.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/scripted">
+                  <patternset>
+                    <include name="lib/commons-scripted-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!--
+                  The SOAP connector references ProvisioningException from this embedded library; without it on the
+                  image build classpath, the BundleClassLoader cannot resolve the exception when checking a resource.
+                -->
+                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.soap-${connid.soap.version}-bundle.jar"
+                       dest="${project.build.directory}/connid-classpath/soap">
+                  <patternset>
+                    <include name="lib/cxf-rt-frontend-jaxws-*.jar"/>
+                    <include name="lib/cxf-rt-frontend-simple-*.jar"/>
+                    <include name="lib/soap-utilities-*.jar"/>
+                  </patternset>
+                </unzip>
+
+                <!--
+                  SCIM is built against JAX-RS 4 (jakarta.ws.rs-api 4.0.0), which the application already provides through
+                  Apache CXF: unlike its JAX-RS 2.x (javax.ws.rs) predecessors, none of its embedded libraries needs to
+                  be added to the image build classpath.
+                -->
+
+                <pathconvert property="connid.classpath" pathsep=",">
+                  <path>
+                    <fileset dir="${connid.bundles.dir}" includes="*.jar"/>
+                    <fileset dir="${project.build.directory}/connid-classpath" includes="*/lib/*.jar"/>
+                  </path>
+                </pathconvert>
+              </target>
+            </configuration>
+          </execution>
+
+          <!--
+            Assemble the Docker build context: the native executable is written there directly by Native Image
+            (see -H:Path below), while the ConnId bundles are loaded at runtime from /opt/syncope/bundles.
+          -->
+          <execution>
+            <id>docker-context</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <target>
+                <copy todir="${project.build.directory}/native/bundles" flatten="true">
+                  <fileset dir="${connid.bundles.dir}" includes="*.jar"/>
+                </copy>
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>native-image-classpath</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>build-classpath</goal>
+            </goals>
+            <configuration>
+              <outputProperty>native.dependencies.classpath</outputProperty>
+              <includeScope>runtime</includeScope>
+              <pathSeparator>,</pathSeparator>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <configuration>
+          <profiles>
+            <profile>native</profile>
+          </profiles>
+        </configuration>
+        <executions>
+          <execution>
+            <id>process-aot</id>
+            <goals>
+              <goal>process-aot</goal>
+            </goals>
+            <phase>process-classes</phase>
+            <configuration>
+              <mainClass>org.apache.syncope.core.starter.SyncopeCoreApplication</mainClass>
+              <!--
+                Build-time only: NativeConnIdBundleRuntimeHints reads the bundle locations to register the reflection
+                hints of the connector configuration classes, which are defined at run time by ConnId's
+                BundleClassLoader and can therefore not be recorded by the tracing agent. The keymaster address is
+                passed as a system property so that the self-keymaster auto-configuration is part of the generated
+                context, without relying on a build-time properties file.
+              -->
+              <systemPropertyVariables>
+                <provisioning.connIdLocation>file://${connid.bundles.dir}</provisioning.connIdLocation>
+                <keymaster.address>http://localhost:8080/syncope/rest/keymaster</keymaster.address>
+              </systemPropertyVariables>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.graalvm.buildtools</groupId>
+        <artifactId>native-maven-plugin</artifactId>
+        <configuration>
+          <mainClass>org.apache.syncope.core.starter.SyncopeCoreApplication</mainClass>
+          <quickBuild>true</quickBuild>
+          <!--
+            The image build classpath also contains the ConnId bundles and the few libraries they embed which are needed
+            by the bundle classes extending application types, see the antrun execution above. It is only used to build
+            the image: the bundles are not part of the application classpath and, at runtime, their classes are defined
+            by ConnId's BundleClassLoader.
+          -->
+          <classpath>${project.build.outputDirectory},${native.dependencies.classpath},${connid.classpath}</classpath>
+          <buildArgs>
+            <buildArg>-H:Name=syncope</buildArg>
+            <buildArg>-H:Path=${project.build.directory}/native</buildArg>
+            <buildArg>-H:+ReportExceptionStackTraces</buildArg>
+            <!--
+              Overriding the classpath above makes the plugin pick the paths from it instead of the defaults, hence
+              the reachability metadata directory (src/main/resources/META-INF/native-image, populated by the
+              spring-boot-maven-plugin process-aot execution and the add-reachability-metadata goal) must be passed
+              explicitly here.
+
+              When regenerating reachability-metadata.json with the tracing agent, make sure not to register
+              META-INF/services/org.hibernate.bytecode.spi.BytecodeProvider as a resource: that would defeat the
+              ServiceLoaderFeatureExcludeServices setting coming from spring-orm and make the image attempt to
+              generate ByteBuddy classes at run time.
+            -->
+            <buildArg>-H:ConfigurationFileDirectories=${project.build.outputDirectory}/META-INF/native-image</buildArg>
+            <!--
+              The libraries embedded in the bundles ship their own native-image configuration, which assumes the bundle
+              is the whole application: it clashes with the application one (e.g. the Azure SDK forces
+              com.fasterxml.jackson.core.Base64Variants to be initialized at build time, and LoggerFactory to hold a
+              SubstituteServiceProvider in the image heap). Their reflection metadata is not needed either, as it is
+              already provided by the tracing agent.
+            -->
+            <buildArg>--exclude-config</buildArg>
+            <buildArg>.*/connid-classpath/.*</buildArg>
+            <buildArg>META-INF/native-image/.*</buildArg>
+            <buildArg>--exclude-config</buildArg>
+            <buildArg>.*/bundles/net\.tirasa\.connid.*</buildArg>
+            <buildArg>META-INF/native-image/.*</buildArg>
+          </buildArgs>
+        </configuration>
+        <executions>
+          <execution>
+            <id>add-reachability-metadata</id>
+            <goals>
+              <goal>add-reachability-metadata</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>native-image</id>
+            <goals>
+              <goal>build</goal>
+            </goals>
+            <phase>package</phase>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>io.fabric8</groupId>
+        <artifactId>docker-maven-plugin</artifactId>
+        <configuration>
+          <verbose>true</verbose>
+          <images>
+            <image>
+              <name>apache/syncope-native:%v</name>
+              <build>
+                <dockerFileDir>${project.build.directory}/native</dockerFileDir>
+              </build>
+            </image>
+          </images>
+        </configuration>
+        <executions>
+          <execution>
+            <id>remove-syncope-native</id>
+            <phase>initialize</phase>
+            <goals>
+              <goal>remove</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>build-syncope-native</id>
+            <phase>package</phase>
+            <goals>
+              <goal>build</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+
+    </plugins>
+  </build>
+
+  <profiles>
+    <!--
+      FIT-only image variant: replace the minimal production bootstrap content with the full test dataset used by
+      fit/core-reference. The files are copied into the image classpath before Native Image AOT processing, so the
+      existing domains/.* resource configuration makes them available from classpath:domains/... at run time.
+    -->
+    <profile>
+      <id>native-core-fit</id>
+
+      <properties>
+        <!--
+          Must match the directory populated by fit/core-native-reference before the ITs run. Use the canonical
+          root path: the container mounts this exact directory, so an embedded '..' would not resolve there.
+        -->
+        <test.csvdir.path>${project.parent.parent.basedir}/fit/core-native-reference/target/test-csvdir</test.csvdir.path>
+      </properties>
+
+      <build>
+        <plugins>
+          <!--
+            The test dataset references custom implementations that live in fit/core-reference. They are ordinary
+            image classes in the JVM FIT Core WAR, so they must also be compiled into this FIT-only native image.
+            The FIT-only sources, owned by fit/core-native-reference, provide compiled equivalents of the Groovy
+            implementations, because Native Image cannot define classes at run time.
+          -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <configuration>
+              <compilerArgs>
+                <arg>-Xlint:unchecked</arg>
+                <arg>-parameters</arg>
+                <arg>-Alog4j.graalvm.groupId=org.apache.logging.log4j</arg>
+                <arg>-Alog4j.graalvm.artifactId=log4j-core</arg>
+              </compilerArgs>
+            </configuration>
+          </plugin>
+
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>build-helper-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>add-core-reference-implementations</id>
+                <phase>initialize</phase>
+                <goals>
+                  <goal>add-source</goal>
+                </goals>
+                <configuration>
+                  <sources>
+                    <source>${basedir}/../../fit/core-reference/src/main/java</source>
+                    <source>${basedir}/../../fit/core-native-reference/src/main/fit-java</source>
+                  </sources>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+
+          <!--
+            Spring Boot AOT only retains the actuator endpoints exposed at build time. The shared Core ITs inspect
+            the beans endpoint, so expose it while processing this FIT-only image (runtime exposure is still driven
+            by the mounted configuration file).
+          -->
+          <plugin>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-maven-plugin</artifactId>
+            <configuration>
+              <profiles>
+                <profile>native</profile>
+              </profiles>
+            </configuration>
+            <executions>
+              <execution>
+                <id>process-aot</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>process-aot</goal>
+                </goals>
+                <configuration>
+                  <mainClass>org.apache.syncope.core.starter.SyncopeCoreApplication</mainClass>
+                  <systemPropertyVariables>
+                    <provisioning.connIdLocation>file://${connid.bundles.dir}</provisioning.connIdLocation>
+                    <keymaster.address>http://localhost:8080/syncope/rest/keymaster</keymaster.address>
+                    <management.endpoints.web.exposure.include>health,info,beans,env,loggers,entityCache,job,metrics,testSecurity</management.endpoints.web.exposure.include>
+                  </systemPropertyVariables>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+
+        <resources combine.children="append">
+          <!-- Filtering is required: the test content contains placeholders such as ${testds.port} inside JSON. -->
+          <resource>
+            <directory>${basedir}/../../core/persistence-jpa/src/test/resources/domains</directory>
+            <targetPath>${project.build.outputDirectory}/domains</targetPath>
+            <filtering>true</filtering>
+          </resource>
+          <!--
+            Spring Boot reads a single AutoConfiguration.imports file per classpath location; this FIT-owned file
+            is copied after src/main/resources into the same target path and therefore replaces the base file in
+            the image. It must list the four native auto-configurations as well as the two FIT-only ones
+            (NativeFitContext and CoreReferenceContext), instead of only the CoreReferenceContext entry inherited
+            from fit/core-reference. The file is owned by fit/core-native-reference and referenced from here only
+            for this image build.
+          -->
+          <resource>
+            <directory>${basedir}/../../fit/core-native-reference/src/main/fit-resources</directory>
+            <filtering>false</filtering>
+          </resource>
+        </resources>
+      </build>
+    </profile>
+
+    <profile>
+      <id>apache-release</id>
+
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-deploy-plugin</artifactId>
+            <configuration>
+              <skip>true</skip>
+            </configuration>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <inherited>false</inherited>
+            <configuration>
+              <skipSource>true</skipSource>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+
+</project>

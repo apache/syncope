@@ -35,7 +35,7 @@ public interface SyncopeCoreLoader extends Ordered {
      *
      * @param domain domain to initialize
      */
-    default void load(String domain) {
+    default void load(final String domain) {
         // nothing to do        
     }
 
@@ -44,7 +44,7 @@ public interface SyncopeCoreLoader extends Ordered {
      *
      * @param domain domain to unload
      */
-    default void unload(String domain) {
+    default void unload(final String domain) {
         // nothing to do        
     }
 
