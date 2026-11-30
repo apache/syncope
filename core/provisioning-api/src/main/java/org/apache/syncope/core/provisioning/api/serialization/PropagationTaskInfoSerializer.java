@@ -59,7 +59,7 @@ class PropagationTaskInfoSerializer extends ValueSerializer<PropagationTaskInfo>
             jgen.writePOJO(propagationTaskInfo.getConnector().getConnInstance().getKey());
         }
         jgen.writeName("beforeObj");
-        jgen.writePOJO(propagationTaskInfo.getBeforeObj());
+        jgen.writePOJO(propagationTaskInfo.getBeforeObj().orElse(null));
 
         jgen.writeEndObject();
     }

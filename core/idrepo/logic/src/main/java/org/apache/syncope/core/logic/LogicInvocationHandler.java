@@ -18,10 +18,12 @@
  */
 package org.apache.syncope.core.logic;
 
+import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.common.lib.types.OpEvent;
 import org.apache.syncope.core.provisioning.api.AuditManager;
+import org.apache.syncope.core.provisioning.api.Sensitive;
 import org.apache.syncope.core.provisioning.api.event.AfterHandlingEvent;
 import org.apache.syncope.core.provisioning.api.notification.NotificationManager;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
@@ -31,6 +33,7 @@ import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.aop.support.AopUtils;
 
 @Aspect
 public class LogicInvocationHandler {
@@ -46,12 +49,29 @@ public class LogicInvocationHandler {
         this.auditManager = auditManager;
     }
 
+    protected static Object[] maskSensitive(final Class<?> targetClass, final Method method, final Object[] input) {
+        if (input == null) {
+            return null;
+        }
+
+        Annotation[][] parameterAnnotations =
+                AopUtils.getMostSpecificMethod(method, targetClass).getParameterAnnotations();
+        Object[] masked = input.clone();
+        for (int i = 0; i < masked.length && i < parameterAnnotations.length; i++) {
+            for (Annotation annotation : parameterAnnotations[i]) {
+                if (annotation instanceof Sensitive) {
+                    masked[i] = AuditManager.MASKED_VALUE;
+                    break;
+                }
+            }
+        }
+        return masked;
+    }
+
     @SuppressWarnings("rawtypes")
     @Around("execution(* org.apache.syncope.core.logic.AbstractLogic+.*(..))")
     public Object around(final ProceedingJoinPoint joinPoint) throws Throwable {
         Class<?> clazz = joinPoint.getTarget().getClass();
-
-        Object[] input = joinPoint.getArgs();
 
         String category = clazz.getSimpleName();
 
@@ -59,6 +79,9 @@ public class LogicInvocationHandler {
         Method method = ms.getMethod();
 
         String event = joinPoint.getSignature().getName();
+
+        Object[] input = joinPoint.getArgs();
+        Object[] auditInput = maskSensitive(clazz, method, joinPoint.getArgs());
 
         boolean notificationsAvailable = notificationManager.notificationsAvailable(
                 AuthContextUtils.getDomain(),
@@ -80,7 +103,7 @@ public class LogicInvocationHandler {
 
         try {
             LOG.debug("Before {}.{}({})", clazz.getSimpleName(), event,
-                    input == null || input.length == 0 ? StringUtils.EMPTY : input);
+                    auditInput == null || auditInput.length == 0 ? StringUtils.EMPTY : auditInput);
 
             if (notificationsAvailable || auditRequested) {
                 try {
@@ -113,7 +136,7 @@ public class LogicInvocationHandler {
                         outcome,
                         before,
                         output,
-                        input);
+                        auditInput);
 
                 try {
                     notificationManager.createTasks(afterHandlingEvent);
