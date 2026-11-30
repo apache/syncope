@@ -20,9 +20,15 @@ package org.apache.syncope.core.logic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -42,17 +48,53 @@ import org.apache.syncope.core.persistence.api.dao.RealmDAO;
 import org.apache.syncope.core.persistence.api.dao.RealmSearchDAO;
 import org.apache.syncope.core.persistence.api.dao.SAML2SPClientAppDAO;
 import org.apache.syncope.core.persistence.api.dao.TaskDAO;
+import org.apache.syncope.core.persistence.api.dao.search.AnyCond;
+import org.apache.syncope.core.persistence.api.dao.search.AttrCond;
 import org.apache.syncope.core.persistence.api.dao.search.SearchCond;
 import org.apache.syncope.core.persistence.api.entity.Realm;
 import org.apache.syncope.core.provisioning.api.data.RealmDataBinder;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationManager;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationTaskExecutor;
+import org.apache.syncope.core.spring.security.SyncopeGrantedAuthority;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 class RealmLogicTest {
+
+    private static Realm realm(final String fullPath) {
+        Realm result = mock(Realm.class);
+        when(result.getFullPath()).thenReturn(fullPath);
+        return result;
+    }
+
+    private static void authenticate(final String entitlement, final String realm) {
+        List<SyncopeGrantedAuthority> authorities = entitlement == null
+                ? List.of()
+                : List.of(new SyncopeGrantedAuthority(entitlement, realm));
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("user", "password", authorities));
+    }
+
+    private static SearchCond attrCond() {
+        AttrCond cond = new AttrCond(AttrCond.Type.EQ);
+        cond.setSchema("pocRealmNote");
+        cond.setExpression("secret");
+        return SearchCond.of(cond);
+    }
+
+    private static SearchCond nameCond() {
+        AnyCond cond = new AnyCond(AttrCond.Type.EQ);
+        cond.setSchema("name");
+        cond.setExpression("even");
+        return SearchCond.of(cond);
+    }
 
     private RealmDAO realmDAO;
 
@@ -69,7 +111,21 @@ class RealmLogicTest {
         realmDAO = mock(RealmDAO.class);
         realmSearchDAO = mock(RealmSearchDAO.class);
         searchDAO = mock(AnySearchDAO.class);
+
+        Realm root = realm(SyncopeConstants.ROOT_REALM);
+        Realm even = realm("/even");
+        doReturn(Optional.of(root)).when(realmSearchDAO).findByFullPath(SyncopeConstants.ROOT_REALM);
+        doReturn(Optional.of(even)).when(realmSearchDAO).findByFullPath("/even");
+        doReturn(Optional.of(realm("/odd"))).when(realmSearchDAO).findByFullPath("/odd");
+
+        when(realmSearchDAO.search(anySet(), any(), any())).thenReturn(List.of(even));
+
         binder = mock(RealmDataBinder.class);
+        when(binder.getRealmTO(any(), anyBoolean())).thenAnswer(invocation -> {
+            RealmTO result = new RealmTO();
+            result.setFullPath(((Realm) invocation.getArgument(0)).getFullPath());
+            return result;
+        });
 
         logic = new RealmLogic(
                 realmDAO,
@@ -169,5 +225,58 @@ class RealmLogicTest {
         when(searchDAO.count(any(), any(Boolean.class), any(), any(SearchCond.class), any())).thenReturn(1L);
 
         assertThrows(SyncopeClientException.class, () -> logic.delete("/realm"));
+    }
+
+    @Test
+    void attrCondWithoutRealmSearchDoesNotReachDAO() {
+        authenticate(null, null);
+
+        Page<RealmTO> result = logic.search(Set.of(SyncopeConstants.ROOT_REALM), attrCond(), PageRequest.of(0, 10));
+
+        assertTrue(result.isEmpty());
+        assertEquals(0, result.getTotalElements());
+        verify(realmSearchDAO, never()).count(anySet(), any());
+        verify(realmSearchDAO, never()).search(anySet(), any(), any());
+    }
+
+    @Test
+    void attrCondIsLimitedToAuthorizedSubtree() {
+        authenticate(IdRepoEntitlement.REALM_SEARCH, "/even");
+        SearchCond cond = attrCond();
+
+        logic.search(Set.of(SyncopeConstants.ROOT_REALM), cond, PageRequest.of(0, 10));
+
+        verify(realmSearchDAO).count(eq(Set.of("/even")), eq(cond));
+        verify(realmSearchDAO).search(eq(Set.of("/even")), eq(cond), any());
+    }
+
+    @Test
+    void nestedAttrCondIsLimitedToAuthorizedSubtree() {
+        authenticate(IdRepoEntitlement.REALM_SEARCH, "/even");
+        SearchCond cond = SearchCond.or(nameCond(), attrCond());
+
+        logic.search(Set.of(SyncopeConstants.ROOT_REALM), cond, PageRequest.of(0, 10));
+
+        verify(realmSearchDAO).count(eq(Set.of("/even")), eq(cond));
+    }
+
+    @Test
+    void attrCondOnUnauthorizedBaseDoesNotReachDAO() {
+        authenticate(IdRepoEntitlement.REALM_SEARCH, "/even");
+
+        Page<RealmTO> result = logic.search(Set.of("/odd"), attrCond(), PageRequest.of(0, 10));
+
+        assertTrue(result.isEmpty());
+        verify(realmSearchDAO, never()).count(anySet(), any());
+    }
+
+    @Test
+    void realmFieldCondDoesNotRestrictBases() {
+        authenticate(null, null);
+        SearchCond cond = nameCond();
+
+        logic.search(Set.of(SyncopeConstants.ROOT_REALM), cond, PageRequest.of(0, 10));
+
+        verify(realmSearchDAO).count(eq(Set.of(SyncopeConstants.ROOT_REALM)), eq(cond));
     }
 }
