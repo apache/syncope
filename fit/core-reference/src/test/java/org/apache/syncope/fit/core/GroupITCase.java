@@ -655,8 +655,17 @@ public class GroupITCase extends AbstractITCase {
             assertNotNull(e);
         }
 
-        assertFalse(ANONYMOUS_CLIENT.getService(SyncopeService.class).
-                searchAssignableGroups("/even", null, 1, 100).getResult().isEmpty());
+        PagedResult<GroupTO> assignable = ANONYMOUS_CLIENT.getService(SyncopeService.class).
+                searchAssignableGroups("/even", null, 1, 100);
+        assertFalse(assignable.getResult().isEmpty());
+        assertTrue(assignable.getResult().stream().allMatch(group ->
+                group.getPlainAttrs().isEmpty()
+                && group.getDerAttrs().isEmpty()
+                && group.getResources().isEmpty()
+                && group.getRelationships().isEmpty()
+                && group.getTypeExtensions().isEmpty()
+                && group.getUserMembershipCount() == 0
+                && group.getAnyObjectMembershipCount() == 0));
     }
 
     @Test

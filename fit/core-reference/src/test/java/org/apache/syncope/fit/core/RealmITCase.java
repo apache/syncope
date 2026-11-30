@@ -698,4 +698,27 @@ public class RealmITCase extends AbstractITCase {
         assertDoesNotThrow(() -> result.getResult().stream().
                 filter(r -> "two".equals(r.getName())).findFirst().orElseThrow());
     }
+
+    @Test
+    public void anonymousAttributeSearchDoesNotLeakValues() {
+        RealmTO realm = new RealmTO();
+        realm.setName("secret" + getUUIDString().replace("-", ""));
+        realm.getAnyTypeClasses().add("other");
+        realm.getPlainAttrs().add(new Attr.Builder("aLong").value("987654321").build());
+        REALM_SERVICE.create("/even", realm);
+
+        try {
+            RealmService anonymousRealmService = ANONYMOUS_CLIENT.getService(RealmService.class);
+
+            // attribute values are not searchable without REALM_SEARCH, even if hidden in the response
+            assertTrue(anonymousRealmService.search(
+                    new RealmQuery.Builder().fiql("aLong==987654321").build()).getResult().isEmpty());
+
+            // realm name remains visible and searchable
+            assertFalse(anonymousRealmService.search(
+                    new RealmQuery.Builder().fiql("name==" + realm.getName()).build()).getResult().isEmpty());
+        } finally {
+            REALM_SERVICE.delete("/even/" + realm.getName());
+        }
+    }
 }

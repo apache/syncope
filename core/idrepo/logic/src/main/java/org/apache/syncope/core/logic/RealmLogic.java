@@ -137,13 +137,29 @@ public class RealmLogic extends AbstractTransactionalLogic<RealmTO> {
 
         SearchCond effectiveCond = searchCond == null ? realmSearchDAO.getAllMatchingCond() : searchCond;
 
-        long count = realmSearchDAO.count(baseRealms, effectiveCond);
-
         Set<String> authorizations = AuthContextUtils.getAuthorizations().
                 getOrDefault(IdRepoEntitlement.REALM_SEARCH, Set.of());
+        RealmUtils.SubtreePredicate canSearch = RealmUtils.SubtreePredicate.of(authorizations);
+
+        // Attribute values are only exposed for realms where REALM_SEARCH is granted; do not allow attribute
+        // conditions to reveal matching for realms whose values are hidden from the caller.
+        if (effectiveCond.hasAttrCond()) {
+            Set<String> requestedBases = Set.copyOf(baseRealms);
+            Set<String> searchableBases = new HashSet<>();
+            requestedBases.stream().filter(canSearch).forEach(searchableBases::add);
+            authorizations.stream().
+                    filter(realm -> requestedBases.stream().anyMatch(base -> RealmUtils.subtree(realm, base))).
+                    forEach(searchableBases::add);
+            if (searchableBases.isEmpty()) {
+                return new SyncopePage<>(List.of(), pageable, 0);
+            }
+            baseRealms = searchableBases;
+        }
+
+        long count = realmSearchDAO.count(baseRealms, effectiveCond);
+
         List<RealmTO> result = realmSearchDAO.search(baseRealms, effectiveCond, pageable).stream().
-                map(realm -> binder.getRealmTO(
-                        realm, RealmUtils.SubtreePredicate.of(authorizations).test(realm.getFullPath()))).
+                map(realm -> binder.getRealmTO(realm, canSearch.test(realm.getFullPath()))).
                 sorted(Comparator.comparing(RealmTO::getFullPath)).
                 toList();
 

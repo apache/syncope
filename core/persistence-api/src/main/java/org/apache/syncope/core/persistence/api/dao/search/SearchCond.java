@@ -173,6 +173,24 @@ public class SearchCond extends AbstractSearchCond {
         return type;
     }
 
+    protected boolean hasAttrCond(final SearchCond cond) {
+        if (cond == null || cond.getType() == null) {
+            return false;
+        }
+
+        return switch (cond.getType()) {
+            case LEAF, NOT_LEAF ->
+                cond.asLeaf(AttrCond.class).
+                filter(attrCond -> !(attrCond instanceof AnyCond)).isPresent();
+            case AND, OR ->
+                hasAttrCond(cond.getLeft()) || hasAttrCond(cond.getRight());
+        };
+    }
+
+    public boolean hasAttrCond() {
+        return hasAttrCond(this);
+    }
+
     @Override
     public boolean isValid() {
         boolean isValid = false;
