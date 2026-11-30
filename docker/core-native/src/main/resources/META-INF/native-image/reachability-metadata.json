@@ -19685,7 +19685,7 @@
       "type": "org.apache.syncope.core.spring.task.VirtualThreadPoolTaskExecutor"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeAopRuntimeHints"
+      "type": "org.apache.syncope.core.starter.hints.NativeAopRuntimeHints"
     },
     {
       "type": "org.apache.syncope.core.starter.NativeCXFContext",
@@ -19710,10 +19710,10 @@
       "type": "org.apache.syncope.core.starter.NativeCXFContext$1"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeCaffeineRuntimeHints"
+      "type": "org.apache.syncope.core.starter.hints.NativeCaffeineRuntimeHints"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeConnIdBundleRuntimeHints"
+      "type": "org.apache.syncope.core.starter.hints.NativeConnIdBundleRuntimeHints"
     },
     {
       "type": "org.apache.syncope.core.starter.NativeConnIdContext",
@@ -19729,16 +19729,16 @@
       ]
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeConnIdRuntimeHints"
+      "type": "org.apache.syncope.core.starter.hints.NativeConnIdRuntimeHints"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeEnumRuntimeHints"
+      "type": "org.apache.syncope.core.starter.hints.NativeEnumRuntimeHints"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeImplementationRuntimeHints"
+      "type": "org.apache.syncope.core.starter.hints.NativeImplementationRuntimeHints"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeJacksonRuntimeHints"
+      "type": "org.apache.syncope.core.starter.hints.NativeJacksonRuntimeHints"
     },
     {
       "type": "org.apache.syncope.core.starter.NativeJaxbContext",
@@ -19754,16 +19754,16 @@
       ]
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeJaxbRuntimeHints"
+      "type": "org.apache.syncope.core.starter.hints.NativeJaxbRuntimeHints"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeJobRuntimeHints"
+      "type": "org.apache.syncope.core.starter.hints.NativeJobRuntimeHints"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeJpaRepositoryFactory"
+      "type": "org.apache.syncope.core.persistence.jpa.spring.NativeJpaRepositoryFactory"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeOpenApiScanner",
+      "type": "org.apache.syncope.core.rest.cxf.NativeOpenApiScanner",
       "methods": [
         {
           "name": "<init>",
@@ -19795,19 +19795,19 @@
       ]
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeRESTRuntimeHints"
+      "type": "org.apache.syncope.core.starter.hints.NativeRESTRuntimeHints"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeRepositoryRuntimeHints"
+      "type": "org.apache.syncope.core.starter.hints.NativeRepositoryRuntimeHints"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeSpelRuntimeHints"
+      "type": "org.apache.syncope.core.starter.hints.NativeSpelRuntimeHints"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeSwaggerRuntimeHints"
+      "type": "org.apache.syncope.core.starter.hints.NativeSwaggerRuntimeHints"
     },
     {
-      "type": "org.apache.syncope.core.starter.NativeValidationRuntimeHints"
+      "type": "org.apache.syncope.core.starter.hints.NativeValidationRuntimeHints"
     },
     {
       "type": "org.apache.syncope.core.starter.ProductionModeChecker",
