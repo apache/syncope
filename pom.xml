@@ -433,7 +433,7 @@ under the License.
 
     <cxf.version>4.2.4</cxf.version>
     <bouncycastle.version>1.87</bouncycastle.version>
-    <nimbus-jose-jwt.version>10.10</nimbus-jose-jwt.version>
+    <nimbus-jose-jwt.version>10.11</nimbus-jose-jwt.version>
 
     <spring-boot.version>4.2.0</spring-boot.version>
 
