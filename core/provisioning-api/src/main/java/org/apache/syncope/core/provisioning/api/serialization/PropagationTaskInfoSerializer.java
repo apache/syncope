@@ -54,7 +54,7 @@ class PropagationTaskInfoSerializer extends JsonSerializer<PropagationTaskInfo> 
         if (propagationTaskInfo.getConnector() != null) {
             jgen.writeObjectField("connector", propagationTaskInfo.getConnector().getConnInstance().getKey());
         }
-        jgen.writeObjectField("beforeObj", propagationTaskInfo.getBeforeObj());
+        jgen.writeObjectField("beforeObj", propagationTaskInfo.getBeforeObj().orElse(null));
 
         jgen.writeEndObject();
     }

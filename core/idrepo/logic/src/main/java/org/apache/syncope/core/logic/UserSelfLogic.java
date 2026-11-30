@@ -57,6 +57,7 @@ import org.apache.syncope.core.persistence.api.entity.policy.PasswordPolicy;
 import org.apache.syncope.core.persistence.api.entity.user.User;
 import org.apache.syncope.core.persistence.api.utils.RealmUtils.ManagerRealm;
 import org.apache.syncope.core.persistence.api.utils.RealmUtils.NormalizedRealms;
+import org.apache.syncope.core.provisioning.api.Sensitive;
 import org.apache.syncope.core.provisioning.api.UserProvisioningManager;
 import org.apache.syncope.core.provisioning.api.data.UserDataBinder;
 import org.apache.syncope.core.provisioning.api.jexl.TemplateUtils;
@@ -309,7 +310,7 @@ public class UserSelfLogic extends AbstractUserLogic {
     @Transactional
     public void requestPasswordReset(
             final String username,
-            final String securityAnswer,
+            @Sensitive final String securityAnswer,
             final String clientAddress) {
 
         if (!confParamOps.get(
@@ -338,7 +339,7 @@ public class UserSelfLogic extends AbstractUserLogic {
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.ANONYMOUS + "')")
     @Transactional
-    public void confirmPasswordReset(final String token, final String password) {
+    public void confirmPasswordReset(@Sensitive final String token, @Sensitive final String password) {
         if (!confParamOps.get(
                 AuthContextUtils.getDomain(), StandardConfParams.PASSWORD_RESET_ALLOWED, false, boolean.class)) {
 

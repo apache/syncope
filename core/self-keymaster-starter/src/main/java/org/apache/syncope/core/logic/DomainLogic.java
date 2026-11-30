@@ -34,6 +34,7 @@ import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.keymaster.DomainDAO;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.persistence.api.entity.keymaster.DomainEntity;
+import org.apache.syncope.core.provisioning.api.Sensitive;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -102,7 +103,10 @@ public class DomainLogic extends AbstractTransactionalLogic<EntityTO> {
     }
 
     @PreAuthorize("@environment.getProperty('keymaster.username') == authentication.name")
-    public void changeAdminPassword(final String key, final String password, final CipherAlgorithm cipherAlgorithm) {
+    public void changeAdminPassword(
+            final String key,
+            @Sensitive final String password,
+            final CipherAlgorithm cipherAlgorithm) {
         DomainEntity domain = domainDAO.findById(key).
                 orElseThrow(() -> new NotFoundException("Domain " + key));
 
@@ -114,7 +118,7 @@ public class DomainLogic extends AbstractTransactionalLogic<EntityTO> {
     }
 
     @PreAuthorize("@environment.getProperty('keymaster.username') == authentication.name")
-    public void setAdminMfaSecret(final String key, final String secret) {
+    public void setAdminMfaSecret(final String key, @Sensitive final String secret) {
         DomainEntity domain = domainDAO.findById(key).
                 orElseThrow(() -> new NotFoundException("Domain " + key));
 

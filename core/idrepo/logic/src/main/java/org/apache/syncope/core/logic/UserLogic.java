@@ -51,6 +51,7 @@ import org.apache.syncope.core.persistence.api.entity.Realm;
 import org.apache.syncope.core.persistence.api.entity.user.User;
 import org.apache.syncope.core.persistence.api.search.SyncopePage;
 import org.apache.syncope.core.persistence.api.utils.RealmUtils;
+import org.apache.syncope.core.provisioning.api.Sensitive;
 import org.apache.syncope.core.provisioning.api.UserProvisioningManager;
 import org.apache.syncope.core.provisioning.api.data.UserDataBinder;
 import org.apache.syncope.core.provisioning.api.jexl.TemplateUtils;
@@ -229,7 +230,7 @@ public class UserLogic extends AbstractUserLogic implements UserLogicOp {
             final String key,
             final Collection<String> resources,
             final boolean changepwd,
-            final String password,
+            @Sensitive final String password,
             final boolean nullPriorityAsync) {
 
         updateChecks(key);
@@ -272,7 +273,7 @@ public class UserLogic extends AbstractUserLogic implements UserLogicOp {
             final String key,
             final List<String> resources,
             final boolean changePwd,
-            final String password,
+            @Sensitive final String password,
             final boolean nullPriorityAsync) {
 
         updateChecks(key);
@@ -296,7 +297,7 @@ public class UserLogic extends AbstractUserLogic implements UserLogicOp {
     @PreAuthorize("hasRole('" + IdRepoEntitlement.USER_SEARCH + "')")
     @Transactional(readOnly = true)
     @Override
-    public void verifySecurityAnswer(final String username, final String securityAnswer) {
+    public void verifySecurityAnswer(final String username, @Sensitive final String securityAnswer) {
         if (!confParamOps.get(
                 AuthContextUtils.getDomain(), StandardConfParams.PASSWORD_RESET_ALLOWED, false, boolean.class)) {
 

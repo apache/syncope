@@ -61,6 +61,7 @@ import org.apache.syncope.core.persistence.api.search.SyncopePage;
 import org.apache.syncope.core.persistence.api.utils.RealmUtils;
 import org.apache.syncope.core.provisioning.api.GroupProvisioningManager;
 import org.apache.syncope.core.provisioning.api.ProvisioningManager;
+import org.apache.syncope.core.provisioning.api.Sensitive;
 import org.apache.syncope.core.provisioning.api.data.GroupDataBinder;
 import org.apache.syncope.core.provisioning.api.data.TaskDataBinder;
 import org.apache.syncope.core.provisioning.api.jexl.TemplateUtils;
@@ -339,7 +340,7 @@ public class GroupLogic extends AbstractAnyLogic<GroupTO, GroupCR, GroupUR> impl
             final String key,
             final Collection<String> resources,
             final boolean changepwd,
-            final String password,
+            @Sensitive final String password,
             final boolean nullPriorityAsync) {
 
         GroupTO groupTO = updateChecks(key);
@@ -378,7 +379,7 @@ public class GroupLogic extends AbstractAnyLogic<GroupTO, GroupCR, GroupUR> impl
             final String key,
             final List<String> resources,
             final boolean changePwd,
-            final String password,
+            @Sensitive final String password,
             final boolean nullPriorityAsync) {
 
         updateChecks(key);

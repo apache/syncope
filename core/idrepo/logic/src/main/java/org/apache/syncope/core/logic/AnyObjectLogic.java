@@ -52,6 +52,7 @@ import org.apache.syncope.core.persistence.api.search.SyncopePage;
 import org.apache.syncope.core.persistence.api.utils.RealmUtils;
 import org.apache.syncope.core.provisioning.api.AnyObjectProvisioningManager;
 import org.apache.syncope.core.provisioning.api.ProvisioningManager;
+import org.apache.syncope.core.provisioning.api.Sensitive;
 import org.apache.syncope.core.provisioning.api.data.AnyObjectDataBinder;
 import org.apache.syncope.core.provisioning.api.jexl.TemplateUtils;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
@@ -290,7 +291,7 @@ public class AnyObjectLogic extends AbstractAnyLogic<AnyObjectTO, AnyObjectCR, A
             final String key,
             final Collection<String> resources,
             final boolean changepwd,
-            final String password,
+            @Sensitive final String password,
             final boolean nullPriorityAsync) {
 
         updateChecks(key);
@@ -326,7 +327,7 @@ public class AnyObjectLogic extends AbstractAnyLogic<AnyObjectTO, AnyObjectCR, A
             final String key,
             final List<String> resources,
             final boolean changePwd,
-            final String password,
+            @Sensitive final String password,
             final boolean nullPriorityAsync) {
 
         updateChecks(key);

@@ -18,18 +18,17 @@
  */
 package org.apache.syncope.core.provisioning.java;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
-import org.apache.commons.lang3.SerializationUtils;
-import org.apache.syncope.common.keymaster.client.api.model.Domain;
-import org.apache.syncope.common.lib.request.UserCR;
-import org.apache.syncope.common.lib.request.UserUR;
-import org.apache.syncope.common.lib.to.ConnInstanceTO;
-import org.apache.syncope.common.lib.to.ResourceTO;
-import org.apache.syncope.common.lib.to.UserTO;
-import org.apache.syncope.common.lib.types.ConnConfProperty;
+import java.util.Set;
 import org.apache.syncope.common.lib.types.OpEvent;
 import org.apache.syncope.core.persistence.api.dao.AuditConfDAO;
 import org.apache.syncope.core.persistence.api.dao.AuditEventDAO;
@@ -42,6 +41,7 @@ import org.apache.syncope.core.provisioning.api.AuditManager;
 import org.apache.syncope.core.provisioning.api.event.AfterHandlingEvent;
 import org.apache.syncope.core.provisioning.api.serialization.POJOHelper;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
+import org.identityconnectors.framework.common.objects.OperationalAttributes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.task.AsyncTaskExecutor;
@@ -51,90 +51,89 @@ public class DefaultAuditManager implements AuditManager {
 
     protected static final Logger LOG = LoggerFactory.getLogger(AuditManager.class);
 
-    protected static final String MASKED_VALUE = "<MASKED>";
+    protected static final Set<String> SENSITIVE_PROPERTY_NAMES = Set.of(
+            OperationalAttributes.PASSWORD_NAME.toLowerCase(), "accesstoken", "adminmfasecret", "adminpassword",
+            "apikey", "bindcredential", "bindpassword", "clientsecret", "credential", "credentials", "jwt",
+            "keypassword", "otp", "password", "passwd", "privatekey", "recoverycodes", "refreshtoken", "resettoken",
+            "secret", "securityanswer", "token");
 
-    protected static void maskSensitive(final List<ConnConfProperty> conf) {
-        conf.stream().filter(property -> property.getSchema().isConfidential()).forEach(property -> {
-            int size = property.getValues().size();
-            property.getValues().clear();
-            for (int i = 0; i < size; i++) {
-                property.getValues().add(MASKED_VALUE);
-            }
-        });
+    protected static String maskAndSerialize(final Object object) {
+        JsonNode root = POJOHelper.convertValue(object, JsonNode.class);
+        if (root == null) {
+            return null;
+        }
+
+        maskSensitive(root);
+        return POJOHelper.serialize(root);
     }
 
-    protected static Object maskSensitive(final Object object) {
-        return switch (object) {
-            case UserTO userTO -> {
-                UserTO clone = SerializationUtils.clone(userTO);
-                if (clone.getPassword() != null) {
-                    clone.setPassword(MASKED_VALUE);
+    protected static String maskSerialized(final String serialized) {
+        if (serialized == null) {
+            return null;
+        }
+
+        JsonNode root = POJOHelper.deserialize(serialized, JsonNode.class);
+        if (root == null || root.isValueNode()) {
+            return serialized;
+        }
+
+        maskSensitive(root);
+        return POJOHelper.serialize(root);
+    }
+
+    protected static void maskSensitive(final JsonNode node) {
+        if (node.isObject()) {
+            ObjectNode object = (ObjectNode) node;
+            List<String> sensitive = new ArrayList<>();
+
+            for (Map.Entry<String, JsonNode> field : object.properties()) {
+                if (isSensitive(object, field.getKey(), field.getValue())) {
+                    sensitive.add(field.getKey());
+                } else {
+                    maskSensitive(field.getValue());
                 }
-                clone.getLinkedAccounts().forEach(linkedAccount -> {
-                    if (linkedAccount.getPassword() != null) {
-                        linkedAccount.setPassword(MASKED_VALUE);
-                    }
-                });
-                yield clone;
             }
 
-            case UserCR userCR -> {
-                UserCR clone = SerializationUtils.clone(userCR);
-                if (clone.getPassword() != null) {
-                    clone.setPassword(MASKED_VALUE);
-                }
-                if (clone.getSecurityAnswer() != null) {
-                    clone.setSecurityAnswer(MASKED_VALUE);
-                }
-                clone.getLinkedAccounts().forEach(linkedAccount -> {
-                    if (linkedAccount.getPassword() != null) {
-                        linkedAccount.setPassword(MASKED_VALUE);
-                    }
-                });
-                yield clone;
+            sensitive.forEach(name -> replaceWithMask(object, name));
+        } else if (node.isArray()) {
+            node.forEach(DefaultAuditManager::maskSensitive);
+        }
+    }
+
+    protected static boolean isSensitive(final ObjectNode object, final String name, final JsonNode value) {
+        String property = name.toLowerCase(Locale.ROOT);
+        if (isSensitiveName(property)) {
+            return true;
+        }
+
+        if ("value".equals(property) || property.startsWith("valuesto")) {
+            String attributeName = object.path("name").asText(null);
+            if (isSensitiveName(attributeName)) {
+                return true;
             }
+        }
 
-            case UserUR userUR -> {
-                UserUR clone = SerializationUtils.clone(userUR);
-                if (clone.getPassword() != null) {
-                    clone.getPassword().setValue(MASKED_VALUE);
-                }
-                if (clone.getSecurityAnswer() != null) {
-                    clone.getSecurityAnswer().setValue(MASKED_VALUE);
-                }
-                clone.getLinkedAccounts().forEach(linkedAccountUR -> Optional.ofNullable(
-                        linkedAccountUR.getLinkedAccountTO()).ifPresent(linkedAccount -> {
+        if ("value".equals(property) && object.has("operation")) {
+            return true;
+        }
 
-                    if (linkedAccount.getPassword() != null) {
-                        linkedAccount.setPassword(MASKED_VALUE);
-                    }
-                }));
-                yield clone;
-            }
+        return "values".equals(property)
+                && value.isArray()
+                && object.path("schema").path("confidential").asBoolean(false);
+    }
 
-            case ConnInstanceTO connInstanceTO -> {
-                ConnInstanceTO clone = SerializationUtils.clone(connInstanceTO);
-                maskSensitive(clone.getConf());
-                yield clone;
-            }
+    protected static boolean isSensitiveName(final String name) {
+        return name != null && SENSITIVE_PROPERTY_NAMES.contains(name.toLowerCase(Locale.ROOT));
+    }
 
-            case ResourceTO resourceTO -> {
-                ResourceTO clone = SerializationUtils.clone(resourceTO);
-                clone.getConfOverride().ifPresent(DefaultAuditManager::maskSensitive);
-                yield clone;
-            }
-
-            case Domain domain -> {
-                Domain clone = SerializationUtils.clone(domain);
-                clone.setAdminPassword(MASKED_VALUE);
-                yield clone;
-            }
-
-            case null ->
-                null;
-            default ->
-                object;
-        };
+    protected static void replaceWithMask(final ObjectNode object, final String name) {
+        JsonNode value = object.get(name);
+        if (value.isArray()) {
+            ArrayNode masked = object.putArray(name);
+            value.forEach(child -> masked.add(MASKED_VALUE));
+        } else {
+            object.put(name, MASKED_VALUE);
+        }
     }
 
     protected final AuditConfDAO auditConfDAO;
@@ -231,17 +230,16 @@ public class DefaultAuditManager implements AuditManager {
                     auditEvent.setOpEvent(opEvent.toString());
                     auditEvent.setWho(who);
                     auditEvent.setWhen(OffsetDateTime.now());
-                    auditEvent.setBefore(POJOHelper.serialize((maskSensitive(before))));
+                    auditEvent.setBefore(maskAndSerialize(before));
 
                     Optional.ofNullable(input).ifPresent(in -> auditEvent.setInputs(Arrays.stream(in).
-                            map(DefaultAuditManager::maskSensitive).map(POJOHelper::serialize).
-                            toList()));
+                            map(DefaultAuditManager::maskAndSerialize).toList()));
 
                     if (output instanceof Throwable throwable) {
                         auditEvent.setOutput(throwable.getMessage());
                         auditEvent.setThrowable(ExceptionUtils2.getFullStackTrace(throwable));
                     } else {
-                        auditEvent.setOutput(POJOHelper.serialize((maskSensitive(output))));
+                        auditEvent.setOutput(maskAndSerialize(output));
                     }
 
                     auditEventDAO.save(auditEvent);
