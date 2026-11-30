@@ -23,7 +23,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import org.apache.syncope.common.lib.Attr;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.SyncopeConstants;
@@ -32,17 +39,31 @@ import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.IdRepoImplementationType;
 import org.apache.syncope.common.lib.types.ImplementationEngine;
+import org.apache.syncope.core.persistence.api.attrvalue.PlainAttrValidationManager;
+import org.apache.syncope.core.persistence.api.dao.AnyTypeClassDAO;
+import org.apache.syncope.core.persistence.api.dao.AnyTypeDAO;
+import org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO;
 import org.apache.syncope.core.persistence.api.dao.ImplementationDAO;
+import org.apache.syncope.core.persistence.api.dao.PlainSchemaDAO;
+import org.apache.syncope.core.persistence.api.dao.PolicyDAO;
 import org.apache.syncope.core.persistence.api.dao.RealmDAO;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.persistence.api.entity.Implementation;
+import org.apache.syncope.core.persistence.api.entity.PlainAttr;
 import org.apache.syncope.core.persistence.api.entity.Realm;
+import org.apache.syncope.core.provisioning.api.DerAttrHandler;
+import org.apache.syncope.core.provisioning.api.IntAttrNameParser;
+import org.apache.syncope.core.provisioning.api.MappingManager;
 import org.apache.syncope.core.provisioning.api.PropagationByResource;
 import org.apache.syncope.core.provisioning.api.data.RealmDataBinder;
+import org.apache.syncope.core.provisioning.api.jexl.JexlTools;
+import org.apache.syncope.core.provisioning.api.jexl.TemplateUtils;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 class RealmDataBinderTest extends AbstractDataBinderTest {
+
+    private static final String CIPHERTEXT = "5wJmV6h9pM8=";
 
     private static final String ROOT_KEY = "e4c28e7a-9dbf-4ee7-9441-93812a0d4a28";
 
@@ -76,6 +97,62 @@ class RealmDataBinderTest extends AbstractDataBinderTest {
 
     protected Attr attr(final String schema, final String value) {
         return new Attr.Builder(schema).value(value).build();
+    }
+
+    private Realm mockRealmWithAttrs() {
+        PlainAttr plainAttr = mock(PlainAttr.class);
+        lenient().when(plainAttr.getSchema()).thenReturn("secret");
+        lenient().when(plainAttr.getValuesAsStrings()).thenReturn(List.of(CIPHERTEXT));
+
+        Realm realm = mock(Realm.class);
+        lenient().when(realm.getKey()).thenReturn(UUID.randomUUID().toString());
+        lenient().when(realm.getName()).thenReturn("even");
+        lenient().when(realm.getFullPath()).thenReturn("/even");
+        lenient().when(realm.getAnyTypeClasses()).thenReturn(Set.of());
+        lenient().when(realm.getPlainAttrs()).thenReturn(List.of(plainAttr));
+
+        return realm;
+    }
+
+    private RealmDataBinder mockBinder() {
+        DerAttrHandler derAttrHandler = mock(DerAttrHandler.class);
+        lenient().when(derAttrHandler.getValues(any(Realm.class))).thenReturn(Map.of("derived", "value"));
+
+        return new RealmDataBinderImpl(
+                mock(AnyTypeDAO.class),
+                mock(AnyTypeClassDAO.class),
+                mock(ImplementationDAO.class),
+                mock(RealmDAO.class),
+                mock(PolicyDAO.class),
+                mock(ExternalResourceDAO.class),
+                mock(PlainSchemaDAO.class),
+                mock(EntityFactory.class),
+                derAttrHandler,
+                mock(PlainAttrValidationManager.class),
+                mock(MappingManager.class),
+                mock(IntAttrNameParser.class),
+                mock(JexlTools.class),
+                mock(TemplateUtils.class));
+    }
+
+    @Test
+    void nonAdminDoesNotSeeRealmAttributes() {
+        Realm realm = mockRealmWithAttrs();
+
+        RealmTO realmTO = mockBinder().getRealmTO(realm, false);
+        assertEquals("/even", realmTO.getFullPath());
+        assertTrue(realmTO.getPlainAttrs().isEmpty());
+        assertTrue(realmTO.getDerAttrs().isEmpty());
+    }
+
+    @Test
+    void adminSeesRealmAttributes() {
+        Realm realm = mockRealmWithAttrs();
+
+        RealmTO realmTO = mockBinder().getRealmTO(realm, true);
+        assertEquals(1, realmTO.getPlainAttrs().size());
+        assertEquals(CIPHERTEXT, realmTO.getPlainAttrs().iterator().next().getValues().getFirst());
+        assertEquals("value", realmTO.getDerAttrs().iterator().next().getValues().getFirst());
     }
 
     @Test
