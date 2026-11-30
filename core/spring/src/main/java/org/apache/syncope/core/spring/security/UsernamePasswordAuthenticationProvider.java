@@ -18,6 +18,8 @@
  */
 package org.apache.syncope.core.spring.security;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import javax.cache.Cache;
@@ -118,6 +120,20 @@ public class UsernamePasswordAuthenticationProvider implements AuthenticationPro
                 authentication);
     }
 
+    protected static Map<String, String> auditInput(
+            final String domain,
+            final String login,
+            final String username,
+            final String delegationKey) {
+
+        Map<String, String> input = new LinkedHashMap<>();
+        input.put("domain", domain);
+        input.put("login", login);
+        input.put("username", username);
+        Optional.ofNullable(delegationKey).ifPresent(key -> input.put("delegation", key));
+        return input;
+    }
+
     protected Authentication finalizeAuthentication(
             final String domain,
             final String login,
@@ -139,7 +155,7 @@ public class UsernamePasswordAuthenticationProvider implements AuthenticationPro
                         authResult.delegationKey(),
                         OpEvent.Outcome.SUCCESS,
                         true,
-                        authentication,
+                        auditInput(domain, login, username, authResult.delegationKey()),
                         "Successfully authenticated, with entitlements: " + authResult.authorities());
                 return upat;
             });
@@ -154,7 +170,7 @@ public class UsernamePasswordAuthenticationProvider implements AuthenticationPro
                 null,
                 OpEvent.Outcome.FAILURE,
                 false,
-                authentication,
+                auditInput(domain, login, username, null),
                 "Not authenticated");
 
         LOG.debug("User {} not authenticated", username);

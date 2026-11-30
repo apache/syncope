@@ -49,6 +49,7 @@ import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.user.User;
 import org.apache.syncope.core.persistence.api.utils.RealmUtils;
+import org.apache.syncope.core.provisioning.api.Sensitive;
 import org.apache.syncope.core.provisioning.api.data.UserDataBinder;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
 import org.apache.syncope.core.spring.security.SecurityProperties;
@@ -133,7 +134,7 @@ public class MfaLogic extends AbstractLogic<EntityTO> {
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.MFA_ENROLL + "')"
             + "or @environment.getProperty('security.adminUser') == authentication.name")
-    public void enroll(final Mfa mfa) {
+    public void enroll(@Sensitive final Mfa mfa) {
         String encrypted;
         try {
             encrypted = encryptorManager.getInstance().encode(mfa.secret(), CipherAlgorithm.AES);
@@ -241,7 +242,7 @@ public class MfaLogic extends AbstractLogic<EntityTO> {
     }
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.ANONYMOUS + "')")
-    public boolean check(final MfaCheck mfaCheck) {
+    public boolean check(@Sensitive final MfaCheck mfaCheck) {
         if (mfaCheck.secret() == null || mfaCheck.otp() == null) {
             SyncopeClientException sce = SyncopeClientException.build(ClientExceptionType.InvalidValues);
             sce.getElements().add("No secret and / or OTP provided");
@@ -253,6 +254,6 @@ public class MfaLogic extends AbstractLogic<EntityTO> {
 
     @Override
     protected EntityTO resolveReference(final Method method, final Object... args) throws UnresolvedReferenceException {
-        throw new UnsupportedOperationException();
+        throw new UnresolvedReferenceException();
     }
 }

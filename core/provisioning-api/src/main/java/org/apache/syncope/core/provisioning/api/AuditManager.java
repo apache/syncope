@@ -23,6 +23,9 @@ import org.apache.syncope.core.provisioning.api.event.AfterHandlingEvent;
 
 public interface AuditManager {
 
+    /** Value replacing sensitive information in audit records. */
+    String MASKED_VALUE = "<MASKED>";
+
     /**
      * Checks if audit is requested matching the provided conditions.
      *

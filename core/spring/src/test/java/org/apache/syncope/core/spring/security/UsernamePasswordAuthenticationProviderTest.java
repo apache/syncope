@@ -34,6 +34,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import javax.cache.Cache;
@@ -53,6 +54,7 @@ import org.apache.syncope.core.spring.security.throttle.ThrottlerAttempts;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.support.StaticApplicationContext;
@@ -171,7 +173,7 @@ class UsernamePasswordAuthenticationProviderTest {
                 isNull(),
                 eq(OpEvent.Outcome.SUCCESS),
                 eq(true),
-                eq(authentication),
+                eq(Map.of("domain", SyncopeConstants.MASTER_DOMAIN, "login", "bob", "username", "bob")),
                 anyString());
     }
 
@@ -236,7 +238,7 @@ class UsernamePasswordAuthenticationProviderTest {
                 isNull(),
                 eq(OpEvent.Outcome.FAILURE),
                 eq(false),
-                eq(authentication),
+                eq(Map.of("domain", SyncopeConstants.MASTER_DOMAIN, "login", "bob", "username", "bob")),
                 eq("Not authenticated"));
     }
 
@@ -286,7 +288,54 @@ class UsernamePasswordAuthenticationProviderTest {
                 eq("delegation-key"),
                 eq(OpEvent.Outcome.SUCCESS),
                 eq(true),
-                eq(authentication),
+                eq(Map.of(
+                        "domain", SyncopeConstants.MASTER_DOMAIN,
+                        "login", "bob",
+                        "username", "bob",
+                        "delegation", "delegation-key")),
                 anyString());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void doesNotAuditRawAuthentication() {
+        SecurityProperties props = new SecurityProperties();
+        props.getAuthenticationThrottle().setEnabled(false);
+
+        AuthDataAccessor da = mock(AuthDataAccessor.class);
+        Cache<String, ThrottlerAttempts> cache = mock(Cache.class);
+
+        UsernamePasswordAuthenticationProvider upap = new UsernamePasswordAuthenticationProvider(
+                mock(DomainOps.class),
+                da,
+                mock(UserProvisioningManager.class),
+                props,
+                mock(EncryptorManager.class),
+                cache);
+
+        UsernamePasswordAuthenticationToken authentication =
+                new UsernamePasswordAuthenticationToken("bellini", "Victim-Pass-4242!");
+        AuthDataAccessor.UsernamePasswordAuthResult authResult =
+                new AuthDataAccessor.UsernamePasswordAuthResult(null, false, null, null, Set.of());
+
+        assertThrows(BadCredentialsException.class, () -> upap.finalizeAuthentication(
+                "Master", "bellini", "bellini", authResult, authentication));
+
+        ArgumentCaptor<Object> firstInput = ArgumentCaptor.forClass(Object.class);
+        ArgumentCaptor<Object> secondInput = ArgumentCaptor.forClass(Object.class);
+        verify(da).audit(
+                eq("Master"),
+                eq("bellini"),
+                isNull(),
+                eq(OpEvent.Outcome.FAILURE),
+                eq(false),
+                firstInput.capture(),
+                secondInput.capture());
+
+        assertFalse(firstInput.getValue() instanceof UsernamePasswordAuthenticationToken);
+        assertFalse(secondInput.getValue() instanceof UsernamePasswordAuthenticationToken);
+        assertTrue(firstInput.getValue() instanceof Map);
+        assertFalse(String.valueOf(firstInput.getValue()).contains("Victim-Pass-4242!"));
+        assertTrue(String.valueOf(firstInput.getValue()).contains("bellini"));
     }
 }
