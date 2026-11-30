@@ -18,7 +18,6 @@
  */
 package org.apache.syncope.core.starter.hints;
 
-import org.apache.syncope.core.starter.hints.NativeClassNames;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
 import jakarta.persistence.MappedSuperclass;

@@ -19,6 +19,8 @@
 package org.apache.syncope.core.starter;
 
 import java.util.List;
+import org.apache.syncope.core.logic.NativeAuditLogic;
+import org.apache.syncope.core.provisioning.java.NativeAuditManager;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;

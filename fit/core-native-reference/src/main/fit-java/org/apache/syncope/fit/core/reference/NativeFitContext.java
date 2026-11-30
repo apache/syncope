@@ -20,6 +20,7 @@ package org.apache.syncope.fit.core.reference;
 
 import java.util.List;
 import org.apache.syncope.core.logic.ImplementationLogic;
+import org.apache.syncope.core.logic.NativeAuditLogic;
 import org.apache.syncope.core.persistence.api.DomainHolder;
 import org.apache.syncope.core.persistence.api.dao.AnySearchDAO;
 import org.apache.syncope.core.persistence.api.dao.AuditConfDAO;
@@ -30,8 +31,7 @@ import org.apache.syncope.core.provisioning.api.AuditEventProcessor;
 import org.apache.syncope.core.provisioning.api.AuditManager;
 import org.apache.syncope.core.provisioning.api.ImplementationLookup;
 import org.apache.syncope.core.provisioning.api.data.AuditDataBinder;
-import org.apache.syncope.core.starter.NativeAuditLogic;
-import org.apache.syncope.core.starter.NativeAuditManager;
+import org.apache.syncope.core.provisioning.java.NativeAuditManager;
 import org.apache.syncope.core.starter.NativeCustomJWTSSOProvider;
 import org.apache.syncope.core.starter.NativeFitBeanFactoryPostProcessor;
 import org.apache.syncope.core.starter.NativeFitContentLoader;

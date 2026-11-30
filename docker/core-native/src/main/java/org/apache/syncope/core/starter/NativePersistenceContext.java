@@ -18,17 +18,6 @@
  */
 package org.apache.syncope.core.starter;
 
-import org.apache.syncope.core.starter.hints.NativeRepositoryRuntimeHints;
-import org.apache.syncope.core.starter.hints.NativeSpelRuntimeHints;
-import org.apache.syncope.core.starter.hints.NativeValidationRuntimeHints;
-import org.apache.syncope.core.starter.hints.NativeJobRuntimeHints;
-import org.apache.syncope.core.starter.hints.NativeRESTRuntimeHints;
-import org.apache.syncope.core.starter.hints.NativeSwaggerRuntimeHints;
-import org.apache.syncope.core.starter.hints.NativeEnumRuntimeHints;
-import org.apache.syncope.core.starter.hints.NativeCaffeineRuntimeHints;
-import org.apache.syncope.core.starter.hints.NativeJacksonRuntimeHints;
-import org.apache.syncope.core.starter.hints.NativeAopRuntimeHints;
-import org.apache.syncope.core.starter.hints.NativeImplementationRuntimeHints;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceConfiguration;
 import jakarta.persistence.ValidationMode;
@@ -42,6 +31,17 @@ import org.apache.syncope.core.persistence.jpa.hibernate.DomainJCacheRegionFacto
 import org.apache.syncope.core.persistence.jpa.spring.CommonEntityManagerFactoryConf;
 import org.apache.syncope.core.persistence.jpa.spring.NativeJpaRepositoryFactory;
 import org.apache.syncope.core.provisioning.java.pushpull.PushResultHandlerDispatcher;
+import org.apache.syncope.core.starter.hints.NativeAopRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeCaffeineRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeEnumRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeImplementationRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeJacksonRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeJobRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeRESTRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeRepositoryRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeSpelRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeSwaggerRuntimeHints;
+import org.apache.syncope.core.starter.hints.NativeValidationRuntimeHints;
 import org.hibernate.cache.jcache.ConfigSettings;
 import org.hibernate.cfg.AvailableSettings;
 import org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessor;
