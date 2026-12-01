@@ -334,7 +334,7 @@ public class SyncopeWebApplication extends WicketBootSecuredWebApplication imple
     }
 
     public String getDefaultDirectoryColumns(final String type) {
-        return props.getDirectory().getDefaults().get(type);
+        return props.getColumn().getDefaults().get(type);
     }
 
     @Override

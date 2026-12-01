@@ -33,7 +33,7 @@ public class ConsoleProperties extends CommonUIProperties {
 
     private final Map<String, Class<? extends BasePage>> page = new HashMap<>();
 
-    private final Directory directory = new Directory();
+    private final ColumnProperties column = new ColumnProperties();
 
     private String defaultAnyPanelClass = AnyPanel.class.getName();
 
@@ -45,11 +45,11 @@ public class ConsoleProperties extends CommonUIProperties {
         return page;
     }
 
-    public Directory getDirectory() {
-        return directory;
+    public ColumnProperties getColumn() {
+        return column;
     }
 
-    public static class Directory implements Serializable {
+    public static class ColumnProperties implements Serializable {
 
         private static final long serialVersionUID = 7723041679390852821L;
 
