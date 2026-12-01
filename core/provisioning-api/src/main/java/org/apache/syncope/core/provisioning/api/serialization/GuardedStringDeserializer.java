@@ -24,6 +24,7 @@ import com.fasterxml.jackson.databind.JsonDeserializer;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import org.identityconnectors.common.security.EncryptorFactory;
 import org.identityconnectors.common.security.GuardedString;
@@ -68,9 +69,16 @@ class GuardedStringDeserializer extends JsonDeserializer<GuardedString> {
             base64SHA1Hash = tree.get(BASE64_SHA1_HASH).asText();
         }
 
-        final byte[] clearBytes = EncryptorFactory.getInstance().getDefaultEncryptor().decrypt(encryptedBytes);
+        byte[] clearBytes;
+        try {
+            clearBytes = EncryptorFactory.getInstance().getConfiguredEncryptor().decrypt(encryptedBytes);
+        } catch (IllegalArgumentException e) {
+            // values persisted before the adoption of the ConnId configured encryptor
+            LOG.debug("Decrypting legacy GuardedString value with the ConnId default encryptor", e);
+            clearBytes = EncryptorFactory.getInstance().getDefaultEncryptor().decrypt(encryptedBytes);
+        }
 
-        GuardedString dest = new GuardedString(new String(clearBytes).toCharArray());
+        GuardedString dest = new GuardedString(new String(clearBytes, StandardCharsets.UTF_8).toCharArray());
 
         try {
             Field field = GuardedString.class.getDeclaredField(READONLY);

@@ -172,6 +172,8 @@ public class SecurityProperties {
 
     private String aesSecretKey;
 
+    private String connIdEncKey;
+
     private String groovyWhitelist = "classpath:META-INF/groovy.whitelist";
 
     private final ThrottleProperties authenticationThrottle = new ThrottleProperties();
@@ -270,6 +272,14 @@ public class SecurityProperties {
 
     public void setAesSecretKey(final String secretKey) {
         this.aesSecretKey = secretKey;
+    }
+
+    public String getConnIdEncKey() {
+        return connIdEncKey;
+    }
+
+    public void setConnIdEncKey(final String connIdEncKey) {
+        this.connIdEncKey = connIdEncKey;
     }
 
     public String getGroovyWhitelist() {

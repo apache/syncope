@@ -49,7 +49,7 @@ public class DefaultEncryptorTest {
         securityProperties.setAesSecretKey(SpringTestConfiguration.AES_SECRET_KEY);
 
         ENCRYPTOR = new DefaultEncryptorManager(
-                new DefaultCredentialChecker("", "", "", "", false), securityProperties).getInstance();
+                new DefaultCredentialChecker("", "", "", "", "", false), securityProperties).getInstance();
     }
 
     @Test

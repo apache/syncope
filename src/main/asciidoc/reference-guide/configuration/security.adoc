@@ -67,6 +67,11 @@ specification. See <<jws-signature>> for more details.
 encryption is needed. +
 The actual value length is used to drive the AES algorithm variant selection:
 16 characters implies `AES-128`, 24 selects `AES-192` and 32 configures `AES-256`.
+|`security.connIdEncKey`
+|Value from the Maven property `connIdEncKey`
+|Key used by https://connid.tirasa.net[ConnId^] to encrypt / decrypt passwords and other sensitive values persisted in
+JSON format (e.g. propagation task data and connector configuration). +
+It must be exactly 32 characters long; changing it after data has been persisted makes such data unreadable.
 |===
 
 ==== Production Mode
@@ -81,6 +86,9 @@ For example, when the `security.aesSecretKey` value has length less than 16, bet
 the configured value is right-padded by random characters during startup, to reach the nearest option.
 If the specified value is instead longer than 32 characters, it is truncated to 32. +
 Finally, the resulting value is sent to the debug logs for administrators to take note and report to configuration.
+
+Unlike `security.aesSecretKey`, `security.connIdEncKey` is never padded or truncated: it must be exactly 32 characters,
+otherwise Core will refuse to start.
 
 ==== JWS Signature
 
