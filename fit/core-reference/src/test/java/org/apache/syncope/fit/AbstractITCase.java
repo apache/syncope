@@ -22,6 +22,7 @@ import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.Mockito.mock;
 
 import com.nimbusds.jose.JWSAlgorithm;
 import com.unboundid.ldap.sdk.AddRequest;
@@ -177,6 +178,7 @@ import org.apache.syncope.common.rest.api.service.wa.MfaTrustStorageService;
 import org.apache.syncope.common.rest.api.service.wa.WAConfigService;
 import org.apache.syncope.common.rest.api.service.wa.WebAuthnRegistrationService;
 import org.apache.syncope.core.persistence.api.EncryptorManager;
+import org.apache.syncope.core.spring.security.ConnIdEncryptorLoader;
 import org.apache.syncope.core.spring.security.DefaultCredentialChecker;
 import org.apache.syncope.core.spring.security.DefaultEncryptorManager;
 import org.apache.syncope.core.spring.security.SecurityProperties;
@@ -1231,11 +1233,18 @@ public abstract class AbstractITCase {
 
     protected AbstractITCase() {
         SecurityProperties securityProperties = new SecurityProperties();
-        securityProperties.setAesSecretKey(StringUtils.EMPTY);
         securityProperties.setProductionMode(false);
-        try {
+        securityProperties.setAesSecretKey(StringUtils.EMPTY);
+
+        try (InputStream propStream = getClass().getResourceAsStream("/test.properties")) {
+            Properties props = new Properties();
+            props.load(propStream);
+            securityProperties.setConnIdEncKey(props.getProperty("connIdEncKey"));
+
+            new ConnIdEncryptorLoader(securityProperties, mock(DefaultCredentialChecker.class)).load();
+
             encryptorManager = new DefaultEncryptorManager(
-                    new DefaultCredentialChecker("", "", "", "", false), securityProperties);
+                    new DefaultCredentialChecker("", "", "", "", "", false), securityProperties);
         } catch (IOException e) {
             fail(e.getMessage(), e);
         }

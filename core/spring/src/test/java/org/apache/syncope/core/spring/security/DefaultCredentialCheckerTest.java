@@ -29,6 +29,8 @@ class DefaultCredentialCheckerTest {
 
     private static final String DEFAULT_AES_KEY = "1abcdefghilmnopqrstuvz2!";
 
+    private static final String DEFAULT_CONNID_ENC_KEY = "1abcdefghilmnopqrstuvz2!3abcdefg";
+
     private static final String DEFAULT_JWS_KEY =
             "ZW7pRixehFuNUtnY5Se47IemgMryTzazPPJ9CGX5LTCmsOJpOgHAQEuPQeV9A28f";
 
@@ -40,6 +42,7 @@ class DefaultCredentialCheckerTest {
     private static DefaultCredentialChecker withDefaultCredentials(final boolean productionMode) throws IOException {
         return new DefaultCredentialChecker(
                 DEFAULT_AES_KEY,
+                DEFAULT_CONNID_ENC_KEY,
                 DEFAULT_JWS_KEY,
                 DEFAULT_ADMIN_PASSWORD,
                 DEFAULT_ANONYMOUS_KEY,
@@ -52,6 +55,14 @@ class DefaultCredentialCheckerTest {
 
         IllegalStateException ex = assertThrows(IllegalStateException.class, checker::checkIsDefaultAESKeyInUse);
         assertTrue(ex.getMessage().contains("default AES key"));
+    }
+
+    @Test
+    void defaultConnIdEncKeyRejectedInProductionMode() throws IOException {
+        DefaultCredentialChecker checker = withDefaultCredentials(true);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, checker::checkIsDefaultConnIdEncKeyInUse);
+        assertTrue(ex.getMessage().contains("default ConnId encryption key"));
     }
 
     @Test
@@ -92,9 +103,10 @@ class DefaultCredentialCheckerTest {
     @Test
     void customCredentialsAcceptedInProductionMode() throws IOException {
         DefaultCredentialChecker checker = new DefaultCredentialChecker(
-                "custom-aes", "custom-jws", "custom-admin", "custom-anonymous", true);
+                "custom-aes", "custom-connid", "custom-jws", "custom-admin", "custom-anonymous", true);
 
         assertDoesNotThrow(checker::checkIsDefaultAESKeyInUse);
+        assertDoesNotThrow(checker::checkIsDefaultConnIdEncKeyInUse);
         assertDoesNotThrow(checker::checkIsDefaultJWSKeyInUse);
         assertDoesNotThrow(checker::checkIsDefaultAdminPasswordInUse);
         assertDoesNotThrow(checker::checkIsDefaultAnonymousKeyInUse);
@@ -102,9 +114,10 @@ class DefaultCredentialCheckerTest {
 
     @Test
     void emptyCredentialsAreNotConsideredDefault() throws IOException {
-        DefaultCredentialChecker checker = new DefaultCredentialChecker("", "", "", "", true);
+        DefaultCredentialChecker checker = new DefaultCredentialChecker("", "", "", "", "", true);
 
         assertDoesNotThrow(checker::checkIsDefaultAESKeyInUse);
+        assertDoesNotThrow(checker::checkIsDefaultConnIdEncKeyInUse);
         assertDoesNotThrow(checker::checkIsDefaultJWSKeyInUse);
         assertDoesNotThrow(checker::checkIsDefaultAdminPasswordInUse);
         assertDoesNotThrow(checker::checkIsDefaultAnonymousKeyInUse);

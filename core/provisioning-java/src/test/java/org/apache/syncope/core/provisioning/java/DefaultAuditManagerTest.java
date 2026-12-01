@@ -48,12 +48,24 @@ import org.apache.syncope.core.provisioning.api.AuditManager;
 import org.apache.syncope.core.provisioning.api.data.AccessTokenDataBinder;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationTaskInfo;
 import org.apache.syncope.core.provisioning.api.serialization.POJOHelper;
+import org.apache.syncope.core.spring.security.ConnIdEncryptorLoader;
+import org.apache.syncope.core.spring.security.DefaultCredentialChecker;
+import org.apache.syncope.core.spring.security.SecurityProperties;
 import org.identityconnectors.framework.common.objects.AttributeBuilder;
 import org.identityconnectors.framework.common.objects.AttributeDeltaBuilder;
 import org.identityconnectors.framework.common.objects.ObjectClass;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 public class DefaultAuditManagerTest {
+
+    @BeforeAll
+    static void init() {
+        SecurityProperties securityProperties = new SecurityProperties();
+        securityProperties.setConnIdEncKey("1abcdefghilmnopqrstuvz2!3abcdefg");
+
+        new ConnIdEncryptorLoader(securityProperties, mock(DefaultCredentialChecker.class)).load();
+    }
 
     @Test
     void masksJwtFromAccessTokenInfo() {
@@ -135,8 +147,7 @@ public class DefaultAuditManagerTest {
                 AnyTypeKind.USER.name(),
                 "entity-key",
                 "conn-object-key",
-                new PropagationData(Set.of(
-                        AttributeBuilder.buildPassword("Prop-Secret-81!".toCharArray()))));
+                new PropagationData(Set.of(AttributeBuilder.buildPassword("Prop-Secret-81!".toCharArray()))));
 
         String masked = DefaultAuditManager.maskAndSerialize(taskInfo);
 

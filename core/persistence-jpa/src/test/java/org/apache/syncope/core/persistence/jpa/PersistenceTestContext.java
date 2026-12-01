@@ -40,6 +40,7 @@ import org.apache.syncope.core.persistence.jpa.spring.DomainRoutingEntityManager
 import org.apache.syncope.core.provisioning.api.ConnectorManager;
 import org.apache.syncope.core.provisioning.api.ImplementationLookup;
 import org.apache.syncope.core.spring.security.AccessTokenManager;
+import org.apache.syncope.core.spring.security.ConnIdEncryptorLoader;
 import org.apache.syncope.core.spring.security.DefaultCredentialChecker;
 import org.apache.syncope.core.spring.security.DefaultEncryptorManager;
 import org.apache.syncope.core.spring.security.DefaultPasswordGenerator;
@@ -72,15 +73,8 @@ public class PersistenceTestContext {
     @Value("${security.anonymousUser}")
     private String anonymousUser;
 
-    @Bean
-    public String adminUser() {
-        return adminUser;
-    }
-
-    @Bean
-    public String anonymousUser() {
-        return anonymousUser;
-    }
+    @Value("${security.connIdEncKey}")
+    private String connIdEncKey;
 
     @Bean
     public TestInitializer testInitializer(
@@ -95,7 +89,14 @@ public class PersistenceTestContext {
 
     @Bean
     public SecurityProperties securityProperties() {
-        return new SecurityProperties();
+        SecurityProperties securityProperties = new SecurityProperties();
+        securityProperties.setAdminUser(adminUser);
+        securityProperties.setAnonymousUser(anonymousUser);
+        securityProperties.setConnIdEncKey(connIdEncKey);
+
+        new ConnIdEncryptorLoader(securityProperties, mock(DefaultCredentialChecker.class)).load();
+
+        return securityProperties;
     }
 
     @Bean
@@ -133,7 +134,7 @@ public class PersistenceTestContext {
         SecurityProperties securityProperties = new SecurityProperties();
         securityProperties.setAesSecretKey(StringUtils.EMPTY);
         securityProperties.setProductionMode(false);
-        return new DefaultEncryptorManager(new DefaultCredentialChecker("", "", "", "", false), securityProperties);
+        return new DefaultEncryptorManager(new DefaultCredentialChecker("", "", "", "", "", false), securityProperties);
     }
 
     @Bean

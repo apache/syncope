@@ -51,7 +51,7 @@ public class SpringTestConfiguration {
     public EncryptorManager encryptorManager() throws IOException {
         SecurityProperties securityProperties = new SecurityProperties();
         securityProperties.setAesSecretKey(AES_SECRET_KEY);
-        return new DefaultEncryptorManager(new DefaultCredentialChecker("", "", "", "", false), securityProperties);
+        return new DefaultEncryptorManager(new DefaultCredentialChecker("", "", "", "", "", false), securityProperties);
     }
 
     @Primary
