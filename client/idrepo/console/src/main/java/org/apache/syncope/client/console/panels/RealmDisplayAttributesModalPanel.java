@@ -28,6 +28,7 @@ import org.apache.syncope.client.console.commons.IdRepoConstants;
 import org.apache.syncope.client.console.wicket.markup.html.bootstrap.dialog.BaseModal;
 import org.apache.syncope.client.ui.commons.Constants;
 import org.apache.syncope.common.lib.to.RealmTO;
+import org.apache.syncope.common.lib.to.SchemaTO;
 import org.apache.wicket.PageReference;
 
 public class RealmDisplayAttributesModalPanel<T extends Serializable> extends AbstractDisplayModalPanel<T> {
@@ -59,12 +60,17 @@ public class RealmDisplayAttributesModalPanel<T extends Serializable> extends Ab
 
     private static final long serialVersionUID = 4055453846383559861L;
 
+    public static String getPrefColumnView() {
+        return IdRepoConstants.PREF_REALM_COLUMNS_VIEW;
+    }
+
     public RealmDisplayAttributesModalPanel(
             final BaseModal<T> modal,
             final PageReference pageRef,
             final List<String> availableDetails,
-            final List<String> availablePlainSchemas,
-            final List<String> availableDerSchemas) {
+            final List<? extends SchemaTO> availablePlainSchemas,
+            final List<? extends SchemaTO> availableDerSchemas,
+            final List<String> selection) {
 
         super(
                 modal,
@@ -72,8 +78,7 @@ public class RealmDisplayAttributesModalPanel<T extends Serializable> extends Ab
                 availableDetails,
                 availablePlainSchemas,
                 availableDerSchemas,
-                IdRepoConstants.PREF_REALM_DETAILS_VIEW,
-                IdRepoConstants.PREF_REALM_PLAIN_ATTRS_VIEW,
-                IdRepoConstants.PREF_REALM_DER_ATTRS_VIEW);
+                getPrefColumnView(),
+                selection);
     }
 }

@@ -21,6 +21,7 @@ package org.apache.syncope.client.console.panels;
 import java.io.Serializable;
 import java.util.List;
 import org.apache.syncope.client.console.wicket.markup.html.bootstrap.dialog.BaseModal;
+import org.apache.syncope.common.lib.to.SchemaTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.wicket.PageReference;
 
@@ -34,14 +35,19 @@ public class UserDisplayAttributesModalPanel<T extends Serializable> extends Any
 
     private static final long serialVersionUID = 5194630813773543054L;
 
-    public static final String[] DEFAULT_SELECTION = { "username", "status", "mustChangePassword", "realm" };
+    public static final List<String> DEFAULT_SELECTION = List.of(
+            "username",
+            "status",
+            "mustChangePassword",
+            "realm");
 
     public UserDisplayAttributesModalPanel(
             final BaseModal<T> modal,
             final PageReference pageRef,
-            final List<String> schemaNames,
-            final List<String> dSchemaNames) {
+            final List<? extends SchemaTO> schemaNames,
+            final List<? extends SchemaTO> dSchemaNames,
+            final List<String> selection) {
 
-        super(modal, pageRef, schemaNames, dSchemaNames, AnyTypeKind.USER.name());
+        super(modal, pageRef, schemaNames, dSchemaNames, AnyTypeKind.USER.name(), selection);
     }
 }
