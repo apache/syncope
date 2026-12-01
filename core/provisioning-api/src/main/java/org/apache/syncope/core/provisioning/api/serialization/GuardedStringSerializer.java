@@ -19,6 +19,7 @@
 package org.apache.syncope.core.provisioning.api.serialization;
 
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import org.identityconnectors.common.security.EncryptorFactory;
 import org.identityconnectors.common.security.GuardedString;
@@ -71,8 +72,9 @@ class GuardedStringSerializer extends ValueSerializer<GuardedString> {
         }
         jgen.writeBooleanProperty(DISPOSED, disposed);
 
-        byte[] encryptedBytes =
-                EncryptorFactory.getInstance().getDefaultEncryptor().encrypt(SecurityUtil.decrypt(source).getBytes());
+
+        byte[] encryptedBytes = EncryptorFactory.getInstance().getConfiguredEncryptor().
+                encrypt(SecurityUtil.decrypt(source).getBytes(StandardCharsets.UTF_8));
         jgen.writeStringProperty(ENCRYPTED_BYTES, Base64.getEncoder().encodeToString(encryptedBytes));
 
         String base64SHA1Hash = null;

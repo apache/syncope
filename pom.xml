@@ -415,7 +415,7 @@ under the License.
     <project.build.outputTimestamp>2026-10-26T13:18:09Z</project.build.outputTimestamp>
     <syncope.version>${project.version}</syncope.version>
 
-    <connid.version>1.7.0.0</connid.version>
+    <connid.version>1.7.1.0-SNAPSHOT</connid.version>
     <connid.soap.version>1.5.0</connid.soap.version>
     <connid.rest.version>1.2.0</connid.rest.version>
     <connid.db.version>2.5.0</connid.db.version>
@@ -546,6 +546,7 @@ under the License.
     <!-- static keys, only used for build: generated overlays will override during archetype:generate -->
     <anonymousKey>anonymousKey</anonymousKey>
     <secretKey>1abcdefghilmnopqrstuvz2!</secretKey>
+    <connIdEncKey>1abcdefghilmnopqrstuvz2!3abcdefg</connIdEncKey>
     <jwsKey>ZW7pRixehFuNUtnY5Se47IemgMryTzazPPJ9CGX5LTCmsOJpOgHAQEuPQeV9A28f</jwsKey>
 
     <!--

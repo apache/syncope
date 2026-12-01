@@ -32,6 +32,7 @@ under the License.
   <properties>
     <syncope.version>syncopeVersion</syncope.version>
     <secretKey>${secretKey}</secretKey>
+    <connIdEncKey>${connIdEncKey}</connIdEncKey>
     <anonymousKey>${anonymousKey}</anonymousKey>
     <jwsKey>${jwsKey}</jwsKey>
     <adminPassword>${adminPassword}</adminPassword>

@@ -35,6 +35,10 @@ public class DefaultCredentialChecker {
             "⚠️ WARNING: The default AES key property is being used. "
             + "This must be changed to avoid a security breach!";
 
+    private static final String DEFAULT_CONNID_ENC_KEY_ERROR_MESSAGE =
+            "⚠️ WARNING: The default ConnId encryption key property is being used. "
+            + "This must be changed to avoid a security breach!";
+
     private static final String DEFAULT_JWS_KEY_ERROR_MESSAGE =
             "⚠️ WARNING: The default JWKS key property is being used. "
             + "This must be changed to avoid a security breach!";
@@ -49,6 +53,8 @@ public class DefaultCredentialChecker {
 
     private final boolean defaultAesKeyInUse;
 
+    private final boolean defaultConnIdEncKeyInUse;
+
     private final boolean defaultJwsKeyInUse;
 
     private final boolean defaultAdminPasswordInUse;
@@ -59,6 +65,7 @@ public class DefaultCredentialChecker {
 
     public DefaultCredentialChecker(
             final String aesKey,
+            final String connIdEncKey,
             final String jwsKey,
             final String adminPassword,
             final String anonymousKey,
@@ -70,6 +77,7 @@ public class DefaultCredentialChecker {
             Properties defaultCredentials = new Properties();
             defaultCredentials.load(in);
             defaultAesKeyInUse = defaultCredentials.getProperty("default.aesSecretKey").equals(aesKey);
+            defaultConnIdEncKeyInUse = defaultCredentials.getProperty("default.connIdEncKey").equals(connIdEncKey);
             defaultJwsKeyInUse = defaultCredentials.getProperty("default.jwsKey").equals(jwsKey);
             defaultAdminPasswordInUse = defaultCredentials.getProperty("default.adminPassword").equals(adminPassword);
             defaultAnonymousKeyInUse = defaultCredentials.getProperty("default.anonymousKey").equals(anonymousKey);
@@ -84,6 +92,15 @@ public class DefaultCredentialChecker {
                 throw new IllegalStateException(DEFAULT_AES_KEY_ERROR_MESSAGE);
             }
             LOG.warn(DEFAULT_AES_KEY_ERROR_MESSAGE);
+        }
+    }
+
+    public void checkIsDefaultConnIdEncKeyInUse() {
+        if (defaultConnIdEncKeyInUse) {
+            if (productionMode) {
+                throw new IllegalStateException(DEFAULT_CONNID_ENC_KEY_ERROR_MESSAGE);
+            }
+            LOG.warn(DEFAULT_CONNID_ENC_KEY_ERROR_MESSAGE);
         }
     }
 

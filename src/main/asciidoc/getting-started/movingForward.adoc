@@ -37,9 +37,10 @@ The following values **must be changed** from the defaults in the `core.properti
 * `security.adminPassword`
 * `security.anonymousKey`
 * `security.aesSecretKey`
+* `security.connIdEncKey`
 * `security.jwsKey`
 
 Note that if you installed Syncope using the maven archetype method, then you will have already supplied custom values
-for `security.aesSecretKey`, `security.anonymousKey` and `security.jwsKey`.
+for `security.aesSecretKey`, `security.connIdEncKey`, `security.anonymousKey` and `security.jwsKey`.
 
 See the https://syncope.apache.org/docs/4.2/reference-guide.html#security[security configuration section] for more details.

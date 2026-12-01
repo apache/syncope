@@ -135,10 +135,19 @@ public class SecurityContext {
 
         return new DefaultCredentialChecker(
                 props.getAesSecretKey(),
+                props.getConnIdEncKey(),
                 jwsKey(jwsAlgorithm, props),
                 props.getAdminPassword(),
                 props.getAnonymousKey(),
                 props.isProductionMode());
+    }
+
+    @ConditionalOnMissingBean
+    @Bean
+    public ConnIdEncryptorLoader connIdEncryptorLoader(
+            final SecurityProperties props, final DefaultCredentialChecker credentialChecker) {
+
+        return new ConnIdEncryptorLoader(props, credentialChecker);
     }
 
     @ConditionalOnMissingBean
