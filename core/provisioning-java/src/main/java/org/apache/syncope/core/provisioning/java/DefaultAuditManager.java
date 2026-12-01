@@ -107,7 +107,7 @@ public class DefaultAuditManager implements AuditManager {
         }
 
         if ("value".equals(property) || property.startsWith("valuesto")) {
-            String attributeName = object.path("name").asText(null);
+            String attributeName = object.path("name").asString(null);
             if (isSensitiveName(attributeName)) {
                 return true;
             }
