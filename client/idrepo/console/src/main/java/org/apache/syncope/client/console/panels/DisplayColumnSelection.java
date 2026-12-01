@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.client.console.PreferenceManager;
+import org.apache.syncope.client.console.SyncopeWebApplication;
 import org.apache.syncope.client.ui.commons.Constants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,6 +59,13 @@ public final class DisplayColumnSelection {
             return resolve(ordered, defaults, available);
         }
 
+        String configured = SyncopeWebApplication.get().getDefaultDirectoryColumns(type);
+        if (StringUtils.isNotBlank(configured)) {
+            List<String> selection = resolveDefaults(split(configured), available, type);
+            if (!selection.isEmpty()) {
+                return selection;
+            }
+        }
         return resolve(null, defaults, available);
     }
 
