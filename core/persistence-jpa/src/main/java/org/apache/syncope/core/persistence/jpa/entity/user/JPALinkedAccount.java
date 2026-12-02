@@ -18,12 +18,12 @@
  */
 package org.apache.syncope.core.persistence.jpa.entity.user;
 
-import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
@@ -68,7 +68,7 @@ public class JPALinkedAccount extends AbstractAttributable implements LinkedAcco
     @Enumerated(EnumType.STRING)
     private CipherAlgorithm cipherAlgorithm;
 
-    @Column(nullable = true)
+    @Lob
     private String password;
 
     private Boolean suspended = false;

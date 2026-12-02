@@ -22,7 +22,8 @@
 Most run-time configuration options are available as parameters and can be tuned via the admin console:
 
 * `password.cipher.algorithm` - which cipher algorithm shall be used for encrypting password values; supported 
-algorithms include `SHA-1`, `SHA-256`, `SHA-512`, `AES`, `S-MD5`, `S-SHA-1`, `S-SHA-256`, `S-SHA-512` and `BCRYPT`;
+algorithms include `SHA-1`, `SHA-256`, `SHA-512`, `AES`, `MLKEM`, `S-MD5`, `S-SHA-1`, `S-SHA-256`, `S-SHA-512` and
+`BCRYPT`;
 salting options are available in the `core.properties` file;
 * `jwt.lifetime.minutes` - validity of https://en.wikipedia.org/wiki/JSON_Web_Token[JSON Web Token^] values used for
 <<rest-authentication-and-authorization,authentication>> (in minutes);

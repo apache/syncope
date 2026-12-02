@@ -50,7 +50,7 @@ can be selected
 *** secret key (stored or referenced as https://docs.spring.io/spring-framework/reference/7.0/core/beans/environment.html#beans-using-propertysource[Spring property^])
 *** cipher algorithm
 *** whether transparent encryption is to be enabled, e.g. attribute values are stored as encrypted but available as
-cleartext on-demand (requires AES ciphering)
+cleartext on-demand (requires a reversible cipher algorithm, like `AES` or `MLKEM`)
 ** `Binary` - it is required to provide the declared mime type
 * Validator - (optional) <<implementations,implementation>> validating the value(s) provided for attributes, see 
 ifeval::["{snapshotOrRelease}" == "release"]

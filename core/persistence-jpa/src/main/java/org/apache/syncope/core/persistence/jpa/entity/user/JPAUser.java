@@ -81,7 +81,7 @@ public class JPAUser
 
     public static final String TABLE = "SyncopeUser";
 
-    @Column(nullable = true)
+    @Lob
     protected String password;
 
     @ManyToMany(fetch = FetchType.EAGER)
@@ -166,7 +166,7 @@ public class JPAUser
     @ManyToOne(fetch = FetchType.EAGER)
     protected JPASecurityQuestion securityQuestion;
 
-    @Column(nullable = true)
+    @Lob
     protected String securityAnswer;
 
     @Lob

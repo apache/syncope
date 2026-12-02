@@ -25,6 +25,7 @@ public enum CipherAlgorithm {
     SHA256("SHA-256", false),
     SHA512("SHA-512", false),
     AES("AES", true),
+    MLKEM("ML-KEM-768", true),
     SMD5("S-MD5", false),
     SSHA("S-SHA-1", false),
     SSHA1("S-SHA-1", false),

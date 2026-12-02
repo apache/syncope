@@ -59,7 +59,7 @@ During propagation, Syncope fetches all data of the given User, then prepares th
 the provided mapping; password has a special treatment:
 
 * if cleartext value is available (this cannot happen during <<provisioning-push>>), it is sent to the External Resource
-* if `password.cipher.algorithm` is `AES` (the only supported reversible algorithm), then the ciphered password value is
+* if `password.cipher.algorithm` is a reversible algorithm (`AES` or `MLKEM`), then the ciphered password value is
  made cleartext again, and sent to the External Resource
 * if the `GenerateRandomPasswordPropagationActions` is enabled, a random password value is generated
  according to the defined <<policies-password,password policy>> and sent to the External Resource

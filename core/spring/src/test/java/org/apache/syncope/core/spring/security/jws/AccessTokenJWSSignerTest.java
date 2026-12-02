@@ -29,6 +29,7 @@ import com.nimbusds.jose.util.Base64URL;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.security.spec.NamedParameterSpec;
 import java.util.Base64;
 import org.junit.jupiter.api.Test;
 
@@ -38,8 +39,16 @@ class AccessTokenJWSSignerTest {
             "0123456789012345678901234567890123456789012345678901234567890123456789";
 
     private static String keyPair() throws Exception {
-        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
-        generator.initialize(2048);
+        return keyPair("RSA");
+    }
+
+    private static String keyPair(final String algorithm) throws Exception {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance(algorithm);
+        if ("RSA".equals(algorithm)) {
+            generator.initialize(2048);
+        } else {
+            generator.initialize(new NamedParameterSpec(algorithm));
+        }
         KeyPair keyPair = generator.generateKeyPair();
 
         return Base64.getEncoder().encodeToString(keyPair.getPrivate().getEncoded())
@@ -69,6 +78,31 @@ class AccessTokenJWSSignerTest {
         assertNotNull(signer.sign(
                 new JWSHeader(JWSAlgorithm.RS256),
                 "payload".getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test
+    void signWithMlDsa() throws Exception {
+        JWSAlgorithm algorithm = new JWSAlgorithm("ML-DSA-65");
+        AccessTokenJWSSigner signer = new AccessTokenJWSSigner(algorithm, keyPair(algorithm.getName()));
+
+        assertEquals(algorithm, signer.getJwsAlgorithm());
+        assertTrue(signer.supportedJWSAlgorithms().contains(algorithm));
+        assertNotNull(signer.getJCAContext());
+
+        Base64URL signature = signer.sign(
+                new JWSHeader(algorithm),
+                "payload".getBytes(StandardCharsets.UTF_8));
+        assertNotNull(signature);
+        assertTrue(signature.toString().length() > 0);
+    }
+
+    @Test
+    void mlDsaRequiresKeyPair() {
+        JWSAlgorithm algorithm = new JWSAlgorithm("ML-DSA-65");
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> new AccessTokenJWSSigner(algorithm, HMAC_KEY));
+        assertEquals("A key pair is required, in the 'private:public' format", ex.getMessage());
     }
 
     @Test
