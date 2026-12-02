@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.security.InvalidKeyException;
 import java.util.Base64;
 import java.util.List;
@@ -141,6 +142,21 @@ class DefaultEncryptorTest {
     void mlKemTooShortPayload() {
         assertThrows(BadPaddingException.class,
                 () -> ENCRYPTOR.decode(DefaultEncryptor.ML_KEM_PREFIX + "AAAA", CipherAlgorithm.MLKEM));
+    }
+
+    @Test
+    void mlKemInvalidEncapsulationLength() {
+        ByteBuffer negative = ByteBuffer.allocate(Integer.BYTES + 64);
+        negative.putInt(-1);
+        assertThrows(BadPaddingException.class, () -> ENCRYPTOR.decode(
+                DefaultEncryptor.ML_KEM_PREFIX + Base64.getEncoder().encodeToString(negative.array()),
+                CipherAlgorithm.MLKEM));
+
+        ByteBuffer tooLarge = ByteBuffer.allocate(Integer.BYTES + 64);
+        tooLarge.putInt(Integer.MAX_VALUE);
+        assertThrows(BadPaddingException.class, () -> ENCRYPTOR.decode(
+                DefaultEncryptor.ML_KEM_PREFIX + Base64.getEncoder().encodeToString(tooLarge.array()),
+                CipherAlgorithm.MLKEM));
     }
 
     @Test

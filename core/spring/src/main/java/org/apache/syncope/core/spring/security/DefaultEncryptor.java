@@ -18,6 +18,7 @@
  */
 package org.apache.syncope.core.spring.security;
 
+import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidAlgorithmParameterException;
@@ -162,9 +163,13 @@ public class DefaultEncryptor implements Encryptor {
                 }
 
                 byte[] ciphertext = cipher.doFinal(value.getBytes(StandardCharsets.UTF_8));
-                byte[] payload = ByteBuffer.allocate(salt.length + iv.length + ciphertext.length).
-                        put(salt).put(iv).put(ciphertext).array();
-                encoded = GCM_PREFIX + Base64.getEncoder().encodeToString(payload);
+                // Assembling the payload with a stream avoids computing its size via arithmetic on
+                // array lengths, which could otherwise overflow.
+                ByteArrayOutputStream payload = new ByteArrayOutputStream();
+                payload.writeBytes(salt);
+                payload.writeBytes(iv);
+                payload.writeBytes(ciphertext);
+                encoded = GCM_PREFIX + Base64.getEncoder().encodeToString(payload.toByteArray());
             } else if (cipherAlgorithm == CipherAlgorithm.MLKEM) {
                 encoded = encodeMlKem(value);
             } else if (cipherAlgorithm == CipherAlgorithm.BCRYPT) {
@@ -282,11 +287,16 @@ public class DefaultEncryptor implements Encryptor {
 
         byte[] ciphertext = cipher.doFinal(value.getBytes(StandardCharsets.UTF_8));
         byte[] encapsulation = encapsulated.encapsulation();
-        byte[] payload = ByteBuffer.allocate(
-                Integer.BYTES + encapsulation.length + salt.length + iv.length + ciphertext.length).
-                putInt(encapsulation.length).put(encapsulation).put(salt).put(iv).put(ciphertext).array();
+        // Build the payload with a stream: no size needs to be computed from array lengths, so the
+        // payload cannot be affected by an integer overflow.
+        ByteArrayOutputStream payload = new ByteArrayOutputStream();
+        payload.writeBytes(ByteBuffer.allocate(Integer.BYTES).putInt(encapsulation.length).array());
+        payload.writeBytes(encapsulation);
+        payload.writeBytes(salt);
+        payload.writeBytes(iv);
+        payload.writeBytes(ciphertext);
 
-        return ML_KEM_PREFIX + Base64.getEncoder().encodeToString(payload);
+        return ML_KEM_PREFIX + Base64.getEncoder().encodeToString(payload.toByteArray());
     }
 
     protected String decodeMlKem(final String encoded)
