@@ -37,7 +37,7 @@ class AttributeDeserializer extends AbstractValueDeserializer<Attribute> {
 
         String name = tree.get("name").asText();
 
-        List<Object> values = doDeserialize(tree.get("value"), jp);
+        List<Object> values = ensurePasswordValues(name, doDeserialize(tree.get("value"), jp));
 
         if (Uid.NAME.equals(name)) {
             return new Uid(values.isEmpty() || values.getFirst() == null ? null : values.getFirst().toString());
