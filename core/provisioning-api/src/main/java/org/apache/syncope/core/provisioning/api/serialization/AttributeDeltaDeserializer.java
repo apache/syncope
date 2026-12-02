@@ -36,11 +36,11 @@ class AttributeDeltaDeserializer extends AbstractValueDeserializer<AttributeDelt
 
         String name = tree.get("name").asString();
 
-        List<Object> valuesToAdd = doDeserialize(tree.get("valuesToAdd"), jp);
-        List<Object> valuesToRemove = doDeserialize(tree.get("valuesToRemove"), jp);
+        List<Object> valuesToAdd = ensurePasswordValues(name, doDeserialize(tree.get("valuesToAdd"), jp));
+        List<Object> valuesToRemove = ensurePasswordValues(name, doDeserialize(tree.get("valuesToRemove"), jp));
 
         JsonNode valuesToReplaceNode = tree.get("valuesToReplace");
-        List<Object> valuesToReplace = doDeserialize(valuesToReplaceNode, jp);
+        List<Object> valuesToReplace = ensurePasswordValues(name, doDeserialize(valuesToReplaceNode, jp));
 
         return valuesToReplaceNode.isNull()
                 ? AttributeDeltaBuilder.build(name, valuesToAdd, valuesToRemove)
