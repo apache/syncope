@@ -59,7 +59,8 @@ public class PlainSchemaValidator extends AbstractValidator<PlainSchemaCheck, Pl
                             addPropertyNode("secretKey").addPropertyNode("cipherAlgorithm").addConstraintViolation();
                     return false;
                 }
-                if (schema.getCipherAlgorithm() == CipherAlgorithm.AES
+                if ((schema.getCipherAlgorithm() == CipherAlgorithm.AES
+                        || schema.getCipherAlgorithm() == CipherAlgorithm.MLKEM)
                         && !SyncopeConstants.ENCRYPTED_DECODE_CONVERSION_PATTERN.equals(schema.getConversionPattern())
                         && !PlainAttrValue.SPRING_ENV_PROPERTY.matcher(schema.getSecretKey()).matches()
                         && Optional.ofNullable(schema.getSecretKey()).
@@ -69,7 +70,8 @@ public class PlainSchemaValidator extends AbstractValidator<PlainSchemaCheck, Pl
                     context.disableDefaultConstraintViolation();
                     context.buildConstraintViolationWithTemplate(
                             getTemplate(EntityViolationType.InvalidSchema,
-                                    "SecretKey length requirements not met for AES: must be 16 24 or 32")).
+                                    "SecretKey length requirements not met for " + schema.getCipherAlgorithm()
+                                    + ": must be 16 24 or 32")).
                             addPropertyNode("secretKey").addConstraintViolation();
                     return false;
                 }

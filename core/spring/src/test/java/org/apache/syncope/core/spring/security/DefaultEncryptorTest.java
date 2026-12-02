@@ -61,8 +61,9 @@ class DefaultEncryptorTest {
             assertTrue(ENCRYPTOR.verify(PASSWORD_VALUE, cipherAlgorithm, encPassword));
             assertFalse(ENCRYPTOR.verify(PASSWORD_VALUE + "diff", cipherAlgorithm, encPassword));
 
-            // check that same password encoded with AES, BCRYPT or Salted versions results in different values
+            // check that same password encoded with AES, ML-KEM, BCRYPT or Salted versions results in different values
             if (cipherAlgorithm == CipherAlgorithm.AES
+                    || cipherAlgorithm == CipherAlgorithm.MLKEM
                     || cipherAlgorithm == CipherAlgorithm.BCRYPT
                     || cipherAlgorithm.isSalted()) {
 
@@ -97,6 +98,49 @@ class DefaultEncryptorTest {
     void gcmTooShortPayload() {
         assertThrows(BadPaddingException.class,
                 () -> ENCRYPTOR.decode(DefaultEncryptor.GCM_PREFIX + "AAAA", CipherAlgorithm.AES));
+    }
+
+    @Test
+    void mlKemEnvelope() throws Exception {
+        String encoded = ENCRYPTOR.encode(PASSWORD_VALUE, CipherAlgorithm.MLKEM);
+
+        assertTrue(encoded.startsWith(DefaultEncryptor.ML_KEM_PREFIX));
+        assertEquals(PASSWORD_VALUE, ENCRYPTOR.decode(encoded, CipherAlgorithm.MLKEM));
+        assertTrue(ENCRYPTOR.verify(PASSWORD_VALUE, CipherAlgorithm.MLKEM, encoded));
+        assertFalse(ENCRYPTOR.verify(PASSWORD_VALUE + "diff", CipherAlgorithm.MLKEM, encoded));
+
+        String encSamePassword = ENCRYPTOR.encode(PASSWORD_VALUE, CipherAlgorithm.MLKEM);
+        assertNotEquals(encoded, encSamePassword);
+        assertEquals(PASSWORD_VALUE, ENCRYPTOR.decode(encSamePassword, CipherAlgorithm.MLKEM));
+    }
+
+    @Test
+    void mlKemDecodeWithDifferentInstance() throws Exception {
+        String encoded = ENCRYPTOR.encode(PASSWORD_VALUE, CipherAlgorithm.MLKEM);
+
+        SecurityProperties securityProperties = new SecurityProperties();
+        securityProperties.setAesSecretKey(SpringTestConfiguration.AES_SECRET_KEY);
+        Encryptor other = new DefaultEncryptorManager(
+                new DefaultCredentialChecker("", "", "", "", "", false), securityProperties).getInstance();
+
+        assertEquals(PASSWORD_VALUE, other.decode(encoded, CipherAlgorithm.MLKEM));
+    }
+
+    @Test
+    void mlKemTamperingIsDetected() throws Exception {
+        String encoded = ENCRYPTOR.encode(PASSWORD_VALUE, CipherAlgorithm.MLKEM);
+        byte[] payload = Base64.getDecoder().decode(encoded.substring(DefaultEncryptor.ML_KEM_PREFIX.length()));
+        payload[payload.length - 1] ^= 0x01;
+        String tampered = DefaultEncryptor.ML_KEM_PREFIX + Base64.getEncoder().encodeToString(payload);
+
+        assertThrows(BadPaddingException.class, () -> ENCRYPTOR.decode(tampered, CipherAlgorithm.MLKEM));
+        assertFalse(ENCRYPTOR.verify(PASSWORD_VALUE, CipherAlgorithm.MLKEM, tampered));
+    }
+
+    @Test
+    void mlKemTooShortPayload() {
+        assertThrows(BadPaddingException.class,
+                () -> ENCRYPTOR.decode(DefaultEncryptor.ML_KEM_PREFIX + "AAAA", CipherAlgorithm.MLKEM));
     }
 
     @Test

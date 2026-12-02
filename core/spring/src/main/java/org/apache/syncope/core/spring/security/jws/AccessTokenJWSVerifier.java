@@ -51,6 +51,8 @@ public class AccessTokenJWSVerifier implements JWSVerifier {
             X509EncodedKeySpec keySpecX509 = new X509EncodedKeySpec(
                     Base64.getDecoder().decode(StringUtils.substringAfter(jwsKey, ":").getBytes()));
             delegate = new RSASSAVerifier((RSAPublicKey) kf.generatePublic(keySpecX509));
+        } else if (jwsAlgorithm.getName().startsWith("ML-DSA")) {
+            delegate = new MLDSAVerifier(jwsAlgorithm, jwsKey);
         } else if (JWSAlgorithm.Family.HMAC_SHA.contains(jwsAlgorithm)) {
             delegate = new MACVerifier(jwsKey);
         } else {

@@ -55,6 +55,8 @@ public class AccessTokenJWSSigner implements JWSSigner {
             PKCS8EncodedKeySpec keySpecPKCS8 = new PKCS8EncodedKeySpec(
                     Base64.getDecoder().decode(StringUtils.substringBefore(jwsKey, ":").getBytes()));
             delegate = new RSASSASigner(kf.generatePrivate(keySpecPKCS8));
+        } else if (jwsAlgorithm.getName().startsWith("ML-DSA")) {
+            delegate = new MLDSASigner(jwsAlgorithm, jwsKey);
         } else if (JWSAlgorithm.Family.HMAC_SHA.contains(jwsAlgorithm)) {
             delegate = new MACSigner(jwsKey);
         } else {

@@ -56,7 +56,8 @@ Check <<set-admin-credentials,how to generate this value>>.
 |`security.jwsAlgorithm`
 |`HS512`
 |Algorithm used to sign the JWT values according to the https://tools.ietf.org/html/rfc7515[JWS^] (JSON Web Signature)
-specification. See <<jws-signature>> for more details.
+specification. Besides `HS256` / `HS384` / `HS512`, `RS256` / `RS384` / `RS512` and `ML-DSA-44` / `ML-DSA-65` /
+`ML-DSA-87` are supported. See <<jws-signature>> for more details.
 |`security.jwsKey`
 |Value from the Maven property `jwsKey`
 |Key used to sign the JWT values according to the https://tools.ietf.org/html/rfc7515[JWS^] (JSON Web Signature)
@@ -67,7 +68,10 @@ specification. See <<jws-signature>> for more details.
 encryption is needed. +
 It must be 16, 24 or 32 characters long. New values are encrypted with `AES/GCM` using a key derived from the
 configured one and a random salt / IV per value, and stored with the `\{SYNCOPE-AES-GCM}` prefix; values written with
-the legacy `AES/ECB` format remain readable.
+the legacy `AES/ECB` format remain readable. +
+When `MLKEM` is selected as `CipherAlgorithm`, the configured key is used to derive an `ML-KEM-768` key pair and values
+are encrypted with a hybrid ML-KEM / `AES/GCM` scheme, stored with the `\{SYNCOPE-ML-KEM-768}` prefix. ML-KEM requires
+a JDK with PQC support (JDK 24 or later).
 |`security.connIdEncKey`
 |Value from the Maven property `connIdEncKey`
 |Key used by https://connid.tirasa.net[ConnId^] to encrypt / decrypt passwords and other sensitive values persisted in
@@ -144,3 +148,24 @@ QB3bLt44/+MLgHGKM0dcROXtoBI9AUOl8+zRC4XHhGaW1yHikg6JS3Qiq1Wdb3Q9Kvx3Y2NqngQAqnhv
 [TIP]
 Longer RSA keys offer stronger protection against cracking. The JWS specification suggests at least 2048 bits.
 Please consider that higher CPU usage is involved with longer keys.
+
+[[jws-ml-dsa]]
+===== Post-Quantum Digital Signatures
+
+`ML-DSA` (Module-Lattice-Based Digital Signature Algorithm) is supported through the standard JCA API available in
+JDK 24 and later. As for RSA, a key pair is required, in the `private:public` format, with the private key encoded as
+PKCS#8 and the public key encoded as X.509, both Base64 encoded.
+
+.JWS configuration with ML-DSA
+====
+[source,properties]
+----
+security.jwsAlgorithm=ML-DSA-65 // <1>
+security.jwsKey=<PKCS#8 private key>:<X.509 public key> // <2>
+----
+<1> Valid values are `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`
+<2> The two Base64 values, separated by `:`
+====
+
+[TIP]
+`ML-DSA-65` provides a good balance between security and performance for most deployments.

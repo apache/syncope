@@ -22,16 +22,23 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.security.SecureRandomSpi;
 import java.security.spec.InvalidKeySpecException;
+import java.security.spec.NamedParameterSpec;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.crypto.BadPaddingException;
 import javax.crypto.Cipher;
+import javax.crypto.DecapsulateException;
 import javax.crypto.IllegalBlockSizeException;
+import javax.crypto.KEM;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 import javax.crypto.SecretKeyFactory;
@@ -69,9 +76,13 @@ public class DefaultEncryptor implements Encryptor {
 
     protected static final String KEY_FACTORY_ALGORITHM = "PBKDF2WithHmacSHA256";
 
+    protected static final String ML_KEM_PREFIX = "{SYNCOPE-ML-KEM-768}";
+
     protected final SecurityProperties.DigesterProperties digesterProperties;
 
     protected final Map<CipherAlgorithm, StandardStringDigester> digesters = new ConcurrentHashMap<>();
+
+    protected final Map<CipherAlgorithm, KeyPair> mlKemKeyPairs = new ConcurrentHashMap<>();
 
     protected final Optional<SecretKeySpec> aesKeySpec;
 
@@ -154,6 +165,8 @@ public class DefaultEncryptor implements Encryptor {
                 byte[] payload = ByteBuffer.allocate(salt.length + iv.length + ciphertext.length).
                         put(salt).put(iv).put(ciphertext).array();
                 encoded = GCM_PREFIX + Base64.getEncoder().encodeToString(payload);
+            } else if (cipherAlgorithm == CipherAlgorithm.MLKEM) {
+                encoded = encodeMlKem(value);
             } else if (cipherAlgorithm == CipherAlgorithm.BCRYPT) {
                 encoded = BCrypt.hashpw(value, BCrypt.gensalt());
             } else {
@@ -170,7 +183,12 @@ public class DefaultEncryptor implements Encryptor {
 
         try {
             if (value != null) {
-                if (cipherAlgorithm == null || cipherAlgorithm == CipherAlgorithm.AES) {
+                if (cipherAlgorithm == CipherAlgorithm.MLKEM) {
+                    String decoded = decode(encoded, CipherAlgorithm.MLKEM);
+                    verified = decoded != null && MessageDigest.isEqual(
+                            decoded.getBytes(StandardCharsets.UTF_8),
+                            value.getBytes(StandardCharsets.UTF_8));
+                } else if (cipherAlgorithm == null || cipherAlgorithm == CipherAlgorithm.AES) {
                     String decoded = decode(encoded, CipherAlgorithm.AES);
                     verified = decoded != null && MessageDigest.isEqual(
                             decoded.getBytes(StandardCharsets.UTF_8),
@@ -195,8 +213,12 @@ public class DefaultEncryptor implements Encryptor {
 
         String decoded = null;
 
-        if (encoded != null && (cipherAlgorithm == null || cipherAlgorithm == CipherAlgorithm.AES)) {
-            decoded = encoded.startsWith(GCM_PREFIX) ? decodeGCM(encoded) : decodeLegacy(encoded);
+        if (encoded != null) {
+            if (cipherAlgorithm == CipherAlgorithm.MLKEM) {
+                decoded = decodeMlKem(encoded);
+            } else if (cipherAlgorithm == null || cipherAlgorithm == CipherAlgorithm.AES) {
+                decoded = encoded.startsWith(GCM_PREFIX) ? decodeGCM(encoded) : decodeLegacy(encoded);
+            }
         }
 
         return decoded;
@@ -240,6 +262,104 @@ public class DefaultEncryptor implements Encryptor {
         return new String(cipher.doFinal(Base64.getDecoder().decode(encoded)), StandardCharsets.UTF_8);
     }
 
+    protected String encodeMlKem(final String value)
+            throws NoSuchAlgorithmException, NoSuchPaddingException, InvalidKeyException,
+            IllegalBlockSizeException, BadPaddingException {
+
+        KEM kem = KEM.getInstance(CipherAlgorithm.MLKEM.getAlgorithm());
+        KEM.Encapsulated encapsulated = kem.newEncapsulator(mlKemKeyPair().getPublic()).encapsulate();
+
+        byte[] salt = SecureRandomUtils.generateRandomBytes(GCM_SALT_LENGTH);
+        byte[] iv = SecureRandomUtils.generateRandomBytes(GCM_IV_LENGTH);
+
+        Cipher cipher = Cipher.getInstance(GCM_ALGORITHM);
+        try {
+            cipher.init(Cipher.ENCRYPT_MODE, deriveAesKeyFromSharedSecret(encapsulated.key().getEncoded(), salt),
+                    new GCMParameterSpec(GCM_TAG_LENGTH, iv));
+        } catch (InvalidAlgorithmParameterException e) {
+            throw new InvalidKeyException("Invalid ML-KEM/AES/GCM parameters", e);
+        }
+
+        byte[] ciphertext = cipher.doFinal(value.getBytes(StandardCharsets.UTF_8));
+        byte[] encapsulation = encapsulated.encapsulation();
+        byte[] payload = ByteBuffer.allocate(
+                Integer.BYTES + encapsulation.length + salt.length + iv.length + ciphertext.length).
+                putInt(encapsulation.length).put(encapsulation).put(salt).put(iv).put(ciphertext).array();
+
+        return ML_KEM_PREFIX + Base64.getEncoder().encodeToString(payload);
+    }
+
+    protected String decodeMlKem(final String encoded)
+            throws NoSuchAlgorithmException, NoSuchPaddingException, InvalidKeyException,
+            IllegalBlockSizeException, BadPaddingException {
+
+        if (!encoded.startsWith(ML_KEM_PREFIX)) {
+            throw new BadPaddingException("Invalid ML-KEM payload");
+        }
+
+        byte[] payload = Base64.getDecoder().decode(encoded.substring(ML_KEM_PREFIX.length()));
+        ByteBuffer buffer = ByteBuffer.wrap(payload);
+        int minimum = GCM_SALT_LENGTH + GCM_IV_LENGTH + GCM_TAG_LENGTH / Byte.SIZE;
+        if (buffer.remaining() < Integer.BYTES + minimum) {
+            throw new BadPaddingException("Invalid ML-KEM payload");
+        }
+
+        int encapsulationLength = buffer.getInt();
+        if (encapsulationLength <= 0 || encapsulationLength > buffer.remaining() - minimum) {
+            throw new BadPaddingException("Invalid ML-KEM payload");
+        }
+        byte[] encapsulation = new byte[encapsulationLength];
+        buffer.get(encapsulation);
+
+        byte[] salt = new byte[GCM_SALT_LENGTH];
+        buffer.get(salt);
+        byte[] iv = new byte[GCM_IV_LENGTH];
+        buffer.get(iv);
+        byte[] ciphertext = new byte[buffer.remaining()];
+        buffer.get(ciphertext);
+
+        SecretKey sharedSecret;
+        try {
+            sharedSecret = KEM.getInstance(CipherAlgorithm.MLKEM.getAlgorithm()).
+                    newDecapsulator(mlKemKeyPair().getPrivate()).decapsulate(encapsulation);
+        } catch (DecapsulateException e) {
+            throw new InvalidKeyException("Could not decapsulate ML-KEM payload", e);
+        }
+
+        Cipher cipher = Cipher.getInstance(GCM_ALGORITHM);
+        try {
+            cipher.init(Cipher.DECRYPT_MODE, deriveAesKeyFromSharedSecret(sharedSecret.getEncoded(), salt),
+                    new GCMParameterSpec(GCM_TAG_LENGTH, iv));
+        } catch (InvalidAlgorithmParameterException e) {
+            throw new InvalidKeyException("Invalid ML-KEM/AES/GCM parameters", e);
+        }
+
+        return new String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8);
+    }
+
+    protected KeyPair mlKemKeyPair() throws NoSuchAlgorithmException, InvalidKeyException {
+        KeyPair keyPair = mlKemKeyPairs.get(CipherAlgorithm.MLKEM);
+        if (keyPair == null) {
+            synchronized (mlKemKeyPairs) {
+                keyPair = mlKemKeyPairs.get(CipherAlgorithm.MLKEM);
+                if (keyPair == null) {
+                    KeyPairGenerator generator = KeyPairGenerator.getInstance(CipherAlgorithm.MLKEM.getAlgorithm());
+                    try {
+                        generator.initialize(
+                                new NamedParameterSpec(CipherAlgorithm.MLKEM.getAlgorithm()),
+                                new DeterministicSecureRandom(aesKey().getEncoded()));
+                    } catch (InvalidAlgorithmParameterException e) {
+                        throw new InvalidKeyException("Invalid ML-KEM parameters", e);
+                    }
+                    keyPair = generator.generateKeyPair();
+                    mlKemKeyPairs.put(CipherAlgorithm.MLKEM, keyPair);
+                }
+            }
+        }
+
+        return keyPair;
+    }
+
     protected SecretKeySpec aesKey() throws InvalidKeyException {
         SecretKeySpec keySpec = aesKeySpec.orElseThrow(() -> new IllegalArgumentException("AES not configured"));
         int keyLength = keySpec.getEncoded().length;
@@ -248,6 +368,12 @@ public class DefaultEncryptor implements Encryptor {
         }
 
         return keySpec;
+    }
+
+    protected SecretKey deriveAesKeyFromSharedSecret(final byte[] sharedSecret, final byte[] salt) {
+        // KEM shared secrets are arbitrary bytes: Base64-encoding them preserves all the entropy when
+        // feeding PBKDF2, which otherwise operates on char[] and would corrupt non-UTF-8 sequences.
+        return deriveAesKey(Base64.getEncoder().encode(sharedSecret), salt);
     }
 
     protected SecretKey deriveAesKey(final byte[] secretKey, final byte[] salt) {
@@ -290,5 +416,72 @@ public class DefaultEncryptor implements Encryptor {
             digester.setStringOutputType(CommonUtils.STRING_OUTPUT_TYPE_HEXADECIMAL);
             return digester;
         });
+    }
+
+    private static final class DeterministicSecureRandom extends SecureRandom {
+
+        private static final long serialVersionUID = 1L;
+
+        private DeterministicSecureRandom(final byte[] seed) {
+            super(new DeterministicRandomSpi(seed), null);
+        }
+    }
+
+    private static final class DeterministicRandomSpi extends SecureRandomSpi {
+
+        private static final long serialVersionUID = 1L;
+
+        private static final int BLOCK_SIZE = 32;
+
+        private final byte[] seed;
+
+        private long counter;
+
+        private byte[] block = new byte[BLOCK_SIZE];
+
+        private int offset = BLOCK_SIZE;
+
+        private DeterministicRandomSpi(final byte[] seed) {
+            this.seed = seed.clone();
+        }
+
+        @Override
+        protected void engineSetSeed(final byte[] seed) {
+            // The seed is immutable: it is derived from the configured AES secret key.
+        }
+
+        @Override
+        protected void engineNextBytes(final byte[] bytes) {
+            int written = 0;
+            while (written < bytes.length) {
+                if (offset == block.length) {
+                    block = block(counter++);
+                    offset = 0;
+                }
+
+                int toCopy = Math.min(bytes.length - written, block.length - offset);
+                System.arraycopy(block, offset, bytes, written, toCopy);
+                offset += toCopy;
+                written += toCopy;
+            }
+        }
+
+        @Override
+        protected byte[] engineGenerateSeed(final int numBytes) {
+            byte[] generated = new byte[numBytes];
+            engineNextBytes(generated);
+            return generated;
+        }
+
+        private byte[] block(final long index) {
+            try {
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                digest.update(seed);
+                digest.update(ByteBuffer.allocate(Long.BYTES).putLong(index).array());
+                return digest.digest();
+            } catch (NoSuchAlgorithmException e) {
+                throw new IllegalStateException("SHA-256 not available", e);
+            }
+        }
     }
 }

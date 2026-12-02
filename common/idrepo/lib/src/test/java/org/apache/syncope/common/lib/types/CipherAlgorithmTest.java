@@ -33,6 +33,7 @@ class CipherAlgorithmTest {
         assertEquals("SHA-256", CipherAlgorithm.SHA256.getAlgorithm());
         assertEquals("SHA-512", CipherAlgorithm.SHA512.getAlgorithm());
         assertEquals("AES", CipherAlgorithm.AES.getAlgorithm());
+        assertEquals("ML-KEM-768", CipherAlgorithm.MLKEM.getAlgorithm());
         assertEquals("S-MD5", CipherAlgorithm.SMD5.getAlgorithm());
         assertEquals("S-SHA-1", CipherAlgorithm.SSHA.getAlgorithm());
         assertEquals("S-SHA-256", CipherAlgorithm.SSHA256.getAlgorithm());
@@ -44,6 +45,7 @@ class CipherAlgorithmTest {
     void invertible() {
         assertFalse(CipherAlgorithm.SHA.isInvertible());
         assertTrue(CipherAlgorithm.AES.isInvertible());
+        assertTrue(CipherAlgorithm.MLKEM.isInvertible());
         assertFalse(CipherAlgorithm.BCRYPT.isInvertible());
     }
 
@@ -51,6 +53,7 @@ class CipherAlgorithmTest {
     void salted() {
         assertFalse(CipherAlgorithm.SHA.isSalted());
         assertFalse(CipherAlgorithm.AES.isSalted());
+        assertFalse(CipherAlgorithm.MLKEM.isSalted());
         assertTrue(CipherAlgorithm.SMD5.isSalted());
         assertTrue(CipherAlgorithm.SSHA.isSalted());
         assertTrue(CipherAlgorithm.SSHA1.isSalted());
