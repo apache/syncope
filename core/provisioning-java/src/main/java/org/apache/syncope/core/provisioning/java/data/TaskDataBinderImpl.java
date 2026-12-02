@@ -23,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.common.lib.SyncopeClientException;
@@ -43,7 +44,9 @@ import org.apache.syncope.common.lib.to.PullTaskTO;
 import org.apache.syncope.common.lib.to.PushTaskTO;
 import org.apache.syncope.common.lib.to.SchedTaskTO;
 import org.apache.syncope.common.lib.to.TaskTO;
+import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.IdRepoImplementationType;
 import org.apache.syncope.common.lib.types.ImplementationEngine;
 import org.apache.syncope.common.lib.types.JobType;
@@ -56,6 +59,7 @@ import org.apache.syncope.core.persistence.api.dao.ImplementationDAO;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.RealmSearchDAO;
 import org.apache.syncope.core.persistence.api.dao.TaskExecDAO;
+import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.persistence.api.entity.Implementation;
 import org.apache.syncope.core.persistence.api.entity.task.AnyTemplateLiveSyncTask;
@@ -75,6 +79,7 @@ import org.apache.syncope.core.persistence.api.entity.task.Task;
 import org.apache.syncope.core.persistence.api.entity.task.TaskExec;
 import org.apache.syncope.core.persistence.api.entity.task.TaskUtils;
 import org.apache.syncope.core.persistence.api.entity.task.TaskUtilsFactory;
+import org.apache.syncope.core.persistence.api.utils.RealmUtils;
 import org.apache.syncope.core.provisioning.api.data.TaskDataBinder;
 import org.apache.syncope.core.provisioning.api.jexl.TemplateUtils;
 import org.apache.syncope.core.provisioning.api.job.JobNamer;
@@ -86,6 +91,7 @@ import org.apache.syncope.core.provisioning.java.pushpull.PullJobDelegate;
 import org.apache.syncope.core.provisioning.java.pushpull.PushJobDelegate;
 import org.apache.syncope.core.spring.implementation.ImplementationManager;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
+import org.apache.syncope.core.spring.security.DelegatedAdministrationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -100,6 +106,8 @@ public class TaskDataBinderImpl extends AbstractExecutableDatabinder implements 
     protected final TaskExecDAO taskExecDAO;
 
     protected final AnyTypeDAO anyTypeDAO;
+
+    protected final UserDAO userDAO;
 
     protected final ImplementationDAO implementationDAO;
 
@@ -118,6 +126,7 @@ public class TaskDataBinderImpl extends AbstractExecutableDatabinder implements 
             final ExternalResourceDAO resourceDAO,
             final TaskExecDAO taskExecDAO,
             final AnyTypeDAO anyTypeDAO,
+            final UserDAO userDAO,
             final ImplementationDAO implementationDAO,
             final EntityFactory entityFactory,
             final SyncopeTaskScheduler scheduler,
@@ -128,6 +137,7 @@ public class TaskDataBinderImpl extends AbstractExecutableDatabinder implements 
         this.resourceDAO = resourceDAO;
         this.taskExecDAO = taskExecDAO;
         this.anyTypeDAO = anyTypeDAO;
+        this.userDAO = userDAO;
         this.implementationDAO = implementationDAO;
         this.entityFactory = entityFactory;
         this.scheduler = scheduler;
@@ -276,7 +286,7 @@ public class TaskDataBinderImpl extends AbstractExecutableDatabinder implements 
                 // remove all templates not contained in the TO
                 pullTask.getTemplates().
                         removeIf(anyTemplate -> !pullTaskTO.getTemplates().
-                        containsKey(anyTemplate.getAnyType().getKey()));
+                                containsKey(anyTemplate.getAnyType().getKey()));
             }
         }
 
@@ -302,29 +312,29 @@ public class TaskDataBinderImpl extends AbstractExecutableDatabinder implements 
         macroTask.getCommands().clear();
         macroTaskTO.getCommands().
                 forEach(command -> implementationDAO.findById(command.getKey()).ifPresentOrElse(
-                impl -> {
-                    try {
-                        CommandArgs args = command.getArgs();
-                        if (args == null) {
-                            args = ImplementationManager.emptyArgs(AuthContextUtils.getDomain(), impl);
-                        }
+                        impl -> {
+                            try {
+                                CommandArgs args = command.getArgs();
+                                if (args == null) {
+                                    args = ImplementationManager.emptyArgs(AuthContextUtils.getDomain(), impl);
+                                }
 
-                        MacroTaskCommand macroTaskCommand = entityFactory.newEntity(MacroTaskCommand.class);
-                        macroTaskCommand.setCommand(impl);
-                        macroTaskCommand.setArgs(args);
+                                MacroTaskCommand macroTaskCommand = entityFactory.newEntity(MacroTaskCommand.class);
+                                macroTaskCommand.setCommand(impl);
+                                macroTaskCommand.setArgs(args);
 
-                        macroTaskCommand.setMacroTask(macroTask);
-                        macroTask.add(macroTaskCommand);
-                    } catch (Exception e) {
-                        LOG.error("While adding Command {} to Macro", impl.getKey(), e);
+                                macroTaskCommand.setMacroTask(macroTask);
+                                macroTask.add(macroTaskCommand);
+                            } catch (Exception e) {
+                                LOG.error("While adding Command {} to Macro", impl.getKey(), e);
 
-                        SyncopeClientException sce = SyncopeClientException.build(
-                                ClientExceptionType.InvalidImplementationType);
-                        sce.getElements().add("While adding Command " + impl.getKey() + ": " + e.getMessage());
-                        throw sce;
-                    }
-                },
-                () -> LOG.error("Could not find Command {}", command.getKey())));
+                                SyncopeClientException sce = SyncopeClientException.build(
+                                        ClientExceptionType.InvalidImplementationType);
+                                sce.getElements().add("While adding Command " + impl.getKey() + ": " + e.getMessage());
+                                throw sce;
+                            }
+                        },
+                        () -> LOG.error("Could not find Command {}", command.getKey())));
 
         macroTask.setContinueOnError(macroTaskTO.isContinueOnError());
         macroTask.setSaveExecs(macroTaskTO.isSaveExecs());
@@ -500,6 +510,31 @@ public class TaskDataBinderImpl extends AbstractExecutableDatabinder implements 
         }
     }
 
+    protected boolean isNotificationBodyAllowed(final NotificationTask notificationTask) {
+        if (notificationTask.getAnyTypeKind() != AnyTypeKind.USER
+                || StringUtils.isBlank(notificationTask.getEntityKey())) {
+            return false;
+        }
+
+        return userDAO.findById(notificationTask.getEntityKey()).map(user -> {
+            Set<String> authRealms = RealmUtils.getEffective(AuthContextUtils.getAuthorizations().
+                    getOrDefault(IdRepoEntitlement.USER_UPDATE, Set.of()),
+                    user.getRealm().getFullPath());
+            try {
+                userDAO.securityChecks(
+                        authRealms,
+                        user.getKey(),
+                        user.getRealm().getFullPath(),
+                        userDAO.findAllGroupKeys(user));
+                return true;
+            } catch (DelegatedAdministrationException e) {
+                LOG.debug("Not allowed to read body of notification task {} for user {}",
+                        notificationTask.getKey(), user.getKey());
+                return false;
+            }
+        }).orElse(false);
+    }
+
     @Override
     public <T extends TaskTO> T getTaskTO(final Task<?> task, final TaskUtils taskUtils, final boolean details) {
         T taskTO = taskUtils.newTaskTO();
@@ -599,7 +634,7 @@ public class TaskDataBinderImpl extends AbstractExecutableDatabinder implements 
 
                 liveSyncTask.getTemplates().
                         forEach(template -> liveSyncTaskTO.getTemplates().
-                        put(template.getAnyType().getKey(), template.get()));
+                                put(template.getAnyType().getKey(), template.get()));
             }
 
             case PULL -> {
@@ -620,7 +655,7 @@ public class TaskDataBinderImpl extends AbstractExecutableDatabinder implements 
 
                 pullTask.getTemplates().
                         forEach(template -> pullTaskTO.getTemplates().
-                        put(template.getAnyType().getKey(), template.get()));
+                                put(template.getAnyType().getKey(), template.get()));
 
                 pullTaskTO.setRemediation(pullTask.isRemediation());
             }
@@ -650,8 +685,10 @@ public class TaskDataBinderImpl extends AbstractExecutableDatabinder implements 
                 notificationTaskTO.setSender(notificationTask.getSender());
                 notificationTaskTO.getRecipients().addAll(notificationTask.getRecipients());
                 notificationTaskTO.setSubject(notificationTask.getSubject());
-                notificationTaskTO.setHtmlBody(notificationTask.getHtmlBody());
-                notificationTaskTO.setTextBody(notificationTask.getTextBody());
+                if (isNotificationBodyAllowed(notificationTask)) {
+                    notificationTaskTO.setHtmlBody(notificationTask.getHtmlBody());
+                    notificationTaskTO.setTextBody(notificationTask.getTextBody());
+                }
                 notificationTaskTO.setExecuted(notificationTask.isExecuted());
                 if (notificationTask.isExecuted() && StringUtils.isBlank(taskTO.getLatestExecStatus())) {
                     taskTO.setLatestExecStatus("[EXECUTED]");
