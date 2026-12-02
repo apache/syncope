@@ -321,7 +321,6 @@ under the License.
             <syncope.core.address>${syncope.core.address}</syncope.core.address>
             <syncope.buildtools.address>${syncope.buildtools.address}</syncope.buildtools.address>
             <syncope.buildtools.rest.address>${syncope.buildtools.address}/rest</syncope.buildtools.rest.address>
-            <syncope.buildtools.soap.address>${syncope.buildtools.address}/soap</syncope.buildtools.soap.address>
             <syncope.scim.address>${syncope.core.address}/scim/v2</syncope.scim.address>
             <syncope.invalid.address>http://localhost:${cargo.servlet.port}/does_not_work</syncope.invalid.address>
           </systemPropertyVariables>

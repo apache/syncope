@@ -159,7 +159,7 @@ public class TopologyITCase extends AbstractConsoleITCase {
     public void createNewResurceAndProvisionRules() {
         // ConnInstance100
         Component connector = findComponentByProp(
-                "key", "body:conns:0:conns", "88a7a819-dab5-46b4-9b90-0b9769eabdb8");
+                "key", "body:conns", "88a7a819-dab5-46b4-9b90-0b9769eabdb8");
         assertNotNull(connector);
 
         int bodyIdx = connector.getPath().indexOf("body");

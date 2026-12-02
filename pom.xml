@@ -416,7 +416,6 @@ under the License.
     <syncope.version>${project.version}</syncope.version>
 
     <connid.version>1.7.1.0-SNAPSHOT</connid.version>
-    <connid.soap.version>1.5.0</connid.soap.version>
     <connid.rest.version>1.2.0</connid.rest.version>
     <connid.db.version>2.5.0</connid.db.version>
     <connid.csvdir.version>1.0.0-SNAPSHOT</connid.csvdir.version>
@@ -1612,12 +1611,6 @@ under the License.
             -->
             <useBaseVersion>true</useBaseVersion>
             <artifactItems>
-              <artifactItem>
-                <groupId>net.tirasa.connid.bundles.soap</groupId>
-                <artifactId>net.tirasa.connid.bundles.soap</artifactId>
-                <version>${connid.soap.version}</version>
-                <classifier>bundle</classifier>
-              </artifactItem>
               <artifactItem>
                 <groupId>net.tirasa.connid.bundles</groupId>
                 <artifactId>net.tirasa.connid.bundles.rest</artifactId>

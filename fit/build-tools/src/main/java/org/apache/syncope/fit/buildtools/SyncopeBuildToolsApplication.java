@@ -21,20 +21,14 @@ package org.apache.syncope.fit.buildtools;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRegistration;
-import jakarta.xml.ws.Endpoint;
 import java.util.List;
-import javax.sql.DataSource;
-import net.tirasa.connid.bundles.soap.provisioning.interfaces.Provisioning;
 import org.apache.cxf.Bus;
 import org.apache.cxf.endpoint.Server;
 import org.apache.cxf.jaxrs.spring.JAXRSServerFactoryBeanDefinitionParser.SpringJAXRSServerFactoryBean;
-import org.apache.cxf.jaxws.EndpointImpl;
 import org.apache.syncope.fit.buildtools.cxf.DateParamConverterProvider;
 import org.apache.syncope.fit.buildtools.cxf.GreenMailService;
 import org.apache.syncope.fit.buildtools.cxf.KafkaService;
-import org.apache.syncope.fit.buildtools.cxf.ProvisioningImpl;
 import org.apache.syncope.fit.buildtools.cxf.UserService;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -74,19 +68,6 @@ public class SyncopeBuildToolsApplication extends SpringBootServletInitializer {
         DriverManagerDataSource testDataSource = new DriverManagerDataSource(testDbUrl, testDbUsername, testDbPassword);
         testDataSource.setDriverClassName(testDbDriver);
         return testDataSource;
-    }
-
-    @Bean
-    public Provisioning provisioningImpl(@Qualifier("testDataSource") final DataSource dataSource) {
-        return new ProvisioningImpl(dataSource);
-    }
-
-    @Bean
-    public Endpoint soapProvisioning(final Provisioning provisioning, final Bus bus) {
-        EndpointImpl soapProvisioning = new EndpointImpl(provisioning);
-        soapProvisioning.setBus(bus);
-        soapProvisioning.publish("/soap");
-        return soapProvisioning;
     }
 
     @Bean

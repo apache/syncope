@@ -68,15 +68,10 @@ import org.junit.jupiter.api.Test;
 
 public class ConnectorITCase extends AbstractITCase {
 
-    private static final String SOAP_ADDRESS = System.getProperty(
-            "syncope.buildtools.soap.address", "http://localhost:8888/syncope-fit-build-tools/cxf/soap");
-
     private static final String INVALID_ADDRESS = System.getProperty(
             "syncope.invalid.address", "http://localhost:9080/does_not_work");
 
     private static String CONNECTOR_SERVER_LOCATION;
-
-    private static String CONNID_SOAP_VERSION;
 
     private static String CONNID_DB_VERSION;
 
@@ -88,7 +83,6 @@ public class ConnectorITCase extends AbstractITCase {
             Properties props = new Properties();
             props.load(propStream);
 
-            CONNID_SOAP_VERSION = props.getProperty("connid.soap.version");
             CONNID_DB_VERSION = props.getProperty("connid.db.version");
 
             TEST_JDBC_URL = props.getProperty("testdb.url");
@@ -110,7 +104,6 @@ public class ConnectorITCase extends AbstractITCase {
         }
 
         assertNotNull(CONNECTOR_SERVER_LOCATION);
-        assertNotNull(CONNID_SOAP_VERSION);
         assertNotNull(CONNID_DB_VERSION);
         assertNotNull(TEST_JDBC_URL);
     }
@@ -133,32 +126,59 @@ public class ConnectorITCase extends AbstractITCase {
         connectorTO.setAdminRealm(SyncopeConstants.ROOT_REALM);
         connectorTO.setLocation(CONNECTOR_SERVICE.read(
                 "88a7a819-dab5-46b4-9b90-0b9769eabdb8", Locale.ENGLISH.getLanguage()).getLocation());
-        connectorTO.setVersion(CONNID_SOAP_VERSION);
-        connectorTO.setConnectorName("net.tirasa.connid.bundles.soap.WebServiceConnector");
-        connectorTO.setBundleName("net.tirasa.connid.bundles.soap");
+        connectorTO.setVersion(CONNID_DB_VERSION);
+        connectorTO.setConnectorName("net.tirasa.connid.bundles.db.table.DatabaseTableConnector");
+        connectorTO.setBundleName("net.tirasa.connid.bundles.db");
         connectorTO.setDisplayName("Display name");
         connectorTO.setConnRequestTimeout(15);
 
         // set the connector configuration using PropertyTO
         Set<ConnConfProperty> conf = new HashSet<>();
 
-        ConnConfPropSchema endpointSchema = new ConnConfPropSchema();
-        endpointSchema.setName("endpoint");
-        endpointSchema.setType(String.class.getName());
-        endpointSchema.setRequired(true);
-        ConnConfProperty endpoint = new ConnConfProperty();
-        endpoint.setSchema(endpointSchema);
-        endpoint.getValues().add(SOAP_ADDRESS);
-        endpoint.getValues().add("Provisioning");
-        conf.add(endpoint);
+        ConnConfPropSchema jdbcDriverSchema = new ConnConfPropSchema();
+        jdbcDriverSchema.setName("jdbcDriver");
+        jdbcDriverSchema.setType(String.class.getName());
+        jdbcDriverSchema.setRequired(true);
+        ConnConfProperty jdbcDriver = new ConnConfProperty();
+        jdbcDriver.setSchema(jdbcDriverSchema);
+        jdbcDriver.getValues().add("org.h2.Driver");
+        conf.add(jdbcDriver);
 
-        ConnConfPropSchema servicenameSchema = new ConnConfPropSchema();
-        servicenameSchema.setName("servicename");
-        servicenameSchema.setType(String.class.getName());
-        servicenameSchema.setRequired(true);
-        ConnConfProperty servicename = new ConnConfProperty();
-        servicename.setSchema(servicenameSchema);
-        conf.add(servicename);
+        ConnConfPropSchema jdbcUrlTemplateSchema = new ConnConfPropSchema();
+        jdbcUrlTemplateSchema.setName("jdbcUrlTemplate");
+        jdbcUrlTemplateSchema.setType(String.class.getName());
+        jdbcUrlTemplateSchema.setRequired(true);
+        ConnConfProperty jdbcUrlTemplate = new ConnConfProperty();
+        jdbcUrlTemplate.setSchema(jdbcUrlTemplateSchema);
+        jdbcUrlTemplate.getValues().add(TEST_JDBC_URL);
+        conf.add(jdbcUrlTemplate);
+
+        ConnConfPropSchema userSchema = new ConnConfPropSchema();
+        userSchema.setName("user");
+        userSchema.setType(String.class.getName());
+        userSchema.setRequired(false);
+        ConnConfProperty user = new ConnConfProperty();
+        user.setSchema(userSchema);
+        user.getValues().add("sa");
+        conf.add(user);
+
+        ConnConfPropSchema tableSchema = new ConnConfPropSchema();
+        tableSchema.setName("table");
+        tableSchema.setType(String.class.getName());
+        tableSchema.setRequired(true);
+        ConnConfProperty table = new ConnConfProperty();
+        table.setSchema(tableSchema);
+        table.getValues().add("test");
+        conf.add(table);
+
+        ConnConfPropSchema keyColumnSchema = new ConnConfPropSchema();
+        keyColumnSchema.setName("keyColumn");
+        keyColumnSchema.setType(String.class.getName());
+        keyColumnSchema.setRequired(true);
+        ConnConfProperty keyColumn = new ConnConfProperty();
+        keyColumn.setSchema(keyColumnSchema);
+        keyColumn.getValues().add("id");
+        conf.add(keyColumn);
 
         // set connector configuration
         connectorTO.getConf().addAll(conf);
@@ -237,36 +257,73 @@ public class ConnectorITCase extends AbstractITCase {
         connectorTO.setKey("fcf9f2b0-f7d6-42c9-84a6-61b28255a42b");
 
         // set connector version
-        connectorTO.setVersion(CONNID_SOAP_VERSION);
+        connectorTO.setVersion(CONNID_DB_VERSION);
 
         // set connector name
-        connectorTO.setConnectorName("net.tirasa.connid.bundles.soap.WebServiceConnector");
+        connectorTO.setConnectorName("net.tirasa.connid.bundles.db.table.DatabaseTableConnector");
 
         // set bundle name
-        connectorTO.setBundleName("net.tirasa.connid.bundles.soap");
+        connectorTO.setBundleName("net.tirasa.connid.bundles.db");
 
         connectorTO.setConnRequestTimeout(20);
 
         // set the connector configuration using PropertyTO
         Set<ConnConfProperty> conf = new HashSet<>();
 
-        ConnConfPropSchema endpointSchema = new ConnConfPropSchema();
-        endpointSchema.setName("endpoint");
-        endpointSchema.setType(String.class.getName());
-        endpointSchema.setRequired(true);
-        ConnConfProperty endpoint = new ConnConfProperty();
-        endpoint.setSchema(endpointSchema);
-        endpoint.getValues().add(SOAP_ADDRESS);
-        conf.add(endpoint);
+        ConnConfPropSchema jdbcDriverSchema = new ConnConfPropSchema();
+        jdbcDriverSchema.setName("jdbcDriver");
+        jdbcDriverSchema.setType(String.class.getName());
+        jdbcDriverSchema.setRequired(true);
+        ConnConfProperty jdbcDriver = new ConnConfProperty();
+        jdbcDriver.setSchema(jdbcDriverSchema);
+        jdbcDriver.getValues().add("org.h2.Driver");
+        conf.add(jdbcDriver);
 
-        ConnConfPropSchema servicenameSchema = new ConnConfPropSchema();
-        servicenameSchema.setName("servicename");
-        servicenameSchema.setType(String.class.getName());
-        servicenameSchema.setRequired(true);
-        ConnConfProperty servicename = new ConnConfProperty();
-        servicename.setSchema(servicenameSchema);
-        servicename.getValues().add("Provisioning");
-        conf.add(servicename);
+        ConnConfPropSchema jdbcUrlTemplateSchema = new ConnConfPropSchema();
+        jdbcUrlTemplateSchema.setName("jdbcUrlTemplate");
+        jdbcUrlTemplateSchema.setType(String.class.getName());
+        jdbcUrlTemplateSchema.setRequired(true);
+        ConnConfProperty jdbcUrlTemplate = new ConnConfProperty();
+        jdbcUrlTemplate.setSchema(jdbcUrlTemplateSchema);
+        jdbcUrlTemplate.getValues().add(TEST_JDBC_URL);
+        conf.add(jdbcUrlTemplate);
+
+        ConnConfPropSchema userSchema = new ConnConfPropSchema();
+        userSchema.setName("user");
+        userSchema.setType(String.class.getName());
+        userSchema.setRequired(false);
+        ConnConfProperty user = new ConnConfProperty();
+        user.setSchema(userSchema);
+        user.getValues().add("sa");
+        conf.add(user);
+
+        ConnConfPropSchema passwordSchema = new ConnConfPropSchema();
+        passwordSchema.setName("password");
+        passwordSchema.setType(GuardedString.class.getName());
+        passwordSchema.setRequired(false);
+        passwordSchema.setConfidential(true);
+        ConnConfProperty password = new ConnConfProperty();
+        password.setSchema(passwordSchema);
+        password.getValues().add("sample");
+        conf.add(password);
+
+        ConnConfPropSchema tableSchema = new ConnConfPropSchema();
+        tableSchema.setName("table");
+        tableSchema.setType(String.class.getName());
+        tableSchema.setRequired(true);
+        ConnConfProperty table = new ConnConfProperty();
+        table.setSchema(tableSchema);
+        table.getValues().add("testuser");
+        conf.add(table);
+
+        ConnConfPropSchema keyColumnSchema = new ConnConfPropSchema();
+        keyColumnSchema.setName("keyColumn");
+        keyColumnSchema.setType(String.class.getName());
+        keyColumnSchema.setRequired(true);
+        ConnConfProperty keyColumn = new ConnConfProperty();
+        keyColumn.setSchema(keyColumnSchema);
+        keyColumn.getValues().add("capsId");
+        conf.add(keyColumn);
 
         // set connector configuration
         connectorTO.getConf().addAll(conf);
@@ -348,7 +405,7 @@ public class ConnectorITCase extends AbstractITCase {
         boolean check = false;
 
         for (ConnConfProperty prop : connInstanceTO.getConf()) {
-            if ("receiveTimeout".equals(prop.getSchema().getName())) {
+            if ("password".equals(prop.getSchema().getName())) {
                 check = true;
             }
         }
@@ -558,6 +615,9 @@ public class ConnectorITCase extends AbstractITCase {
         // Make it new.
         connInstanceTO.setKey(null);
         connInstanceTO.setDisplayName("newDisplayName" + getUUIDString());
+
+        // confidential values are not exported: restore the password before re-creating the connector
+        connInstanceTO.getConf("password").ifPresent(property -> property.getValues().add("sample"));
         // ----------------------------------
 
         // ----------------------------------
@@ -628,40 +688,80 @@ public class ConnectorITCase extends AbstractITCase {
                 "88a7a819-dab5-46b4-9b90-0b9769eabdb8", Locale.ENGLISH.getLanguage()).getLocation());
 
         // set connector version
-        connectorTO.setVersion(CONNID_SOAP_VERSION);
+        connectorTO.setVersion(CONNID_DB_VERSION);
 
         // set connector name
-        connectorTO.setConnectorName("net.tirasa.connid.bundles.soap.WebServiceConnector");
+        connectorTO.setConnectorName("net.tirasa.connid.bundles.db.table.DatabaseTableConnector");
 
         // set bundle name
-        connectorTO.setBundleName("net.tirasa.connid.bundles.soap");
+        connectorTO.setBundleName("net.tirasa.connid.bundles.db");
 
         // set display name
-        connectorTO.setDisplayName("WSSoap");
+        connectorTO.setDisplayName("DatabaseConnector");
 
         // set the connector configuration using PropertyTO
         List<ConnConfProperty> conf = new ArrayList<>();
 
+        ConnConfPropSchema jdbcUrlTemplateSchema = new ConnConfPropSchema();
+        jdbcUrlTemplateSchema.setName("jdbcUrlTemplate");
+        jdbcUrlTemplateSchema.setType(String.class.getName());
+        jdbcUrlTemplateSchema.setRequired(true);
+        ConnConfProperty jdbcUrlTemplate = new ConnConfProperty();
+        jdbcUrlTemplate.setSchema(jdbcUrlTemplateSchema);
+        jdbcUrlTemplate.getValues().add(INVALID_ADDRESS);
+        jdbcUrlTemplate.setOverridable(true);
+        conf.add(jdbcUrlTemplate);
+
+        ConnConfPropSchema jdbcDriverSchema = new ConnConfPropSchema();
+        jdbcDriverSchema.setName("jdbcDriver");
+        jdbcDriverSchema.setType(String.class.getName());
+        jdbcDriverSchema.setRequired(true);
+        ConnConfProperty jdbcDriver = new ConnConfProperty();
+        jdbcDriver.setSchema(jdbcDriverSchema);
+        jdbcDriver.getValues().add("org.h2.Driver");
+        jdbcDriver.setOverridable(false);
+        conf.add(jdbcDriver);
+
         ConnConfPropSchema userSchema = new ConnConfPropSchema();
-        userSchema.setName("endpoint");
+        userSchema.setName("user");
         userSchema.setType(String.class.getName());
-        userSchema.setRequired(true);
-        ConnConfProperty endpoint = new ConnConfProperty();
-        endpoint.setSchema(userSchema);
-        endpoint.getValues().add(INVALID_ADDRESS);
-        endpoint.setOverridable(true);
+        userSchema.setRequired(false);
+        ConnConfProperty user = new ConnConfProperty();
+        user.setSchema(userSchema);
+        user.getValues().add("sa");
+        user.setOverridable(false);
+        conf.add(user);
+
+        ConnConfPropSchema passwordSchema = new ConnConfPropSchema();
+        passwordSchema.setName("password");
+        passwordSchema.setType(GuardedString.class.getName());
+        passwordSchema.setRequired(false);
+        passwordSchema.setConfidential(true);
+        ConnConfProperty password = new ConnConfProperty();
+        password.setSchema(passwordSchema);
+        password.getValues().add("sa");
+        password.setOverridable(false);
+        conf.add(password);
+
+        ConnConfPropSchema tableSchema = new ConnConfPropSchema();
+        tableSchema.setName("table");
+        tableSchema.setType(String.class.getName());
+        tableSchema.setRequired(true);
+        ConnConfProperty table = new ConnConfProperty();
+        table.setSchema(tableSchema);
+        table.getValues().add("test");
+        table.setOverridable(false);
+        conf.add(table);
 
         ConnConfPropSchema keyColumnSchema = new ConnConfPropSchema();
-        keyColumnSchema.setName("servicename");
+        keyColumnSchema.setName("keyColumn");
         keyColumnSchema.setType(String.class.getName());
         keyColumnSchema.setRequired(true);
-        ConnConfProperty servicename = new ConnConfProperty();
-        servicename.setSchema(keyColumnSchema);
-        servicename.getValues().add("net.tirasa.connid.bundles.soap.provisioning.interfaces.Provisioning");
-        servicename.setOverridable(false);
-
-        conf.add(endpoint);
-        conf.add(servicename);
+        ConnConfProperty keyColumn = new ConnConfProperty();
+        keyColumn.setSchema(keyColumnSchema);
+        keyColumn.getValues().add("id");
+        keyColumn.setOverridable(false);
+        conf.add(keyColumn);
 
         // set connector configuration
         connectorTO.getConf().addAll(conf);
@@ -693,9 +793,9 @@ public class ConnectorITCase extends AbstractITCase {
             resourceTO.setConnector(connectorTO.getKey());
 
             conf = new ArrayList<>();
-            endpoint.getValues().clear();
-            endpoint.getValues().add(BUILD_TOOLS_ADDRESS + "/soap/provisioning");
-            conf.add(endpoint);
+            jdbcUrlTemplate.getValues().clear();
+            jdbcUrlTemplate.getValues().add(TEST_JDBC_URL);
+            conf.add(jdbcUrlTemplate);
 
             resourceTO.setConfOverride(Optional.of(conf));
 
@@ -708,8 +808,8 @@ public class ConnectorITCase extends AbstractITCase {
             provisionTO.setMapping(mapping);
 
             Item mapItem = new Item();
-            mapItem.setExtAttrName("uid");
-            mapItem.setIntAttrName("userId");
+            mapItem.setExtAttrName("id");
+            mapItem.setIntAttrName("key");
             mapItem.setConnObjectKey(true);
             mapping.setConnObjectKeyItem(mapItem);
             // ----------------------------------------

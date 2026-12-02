@@ -154,7 +154,7 @@ under the License.
 
         <p>The new ConnId project, featuring contributors from several companies, provides all that is required 
           nowadays for a modern Open Source project, including an Apache Maven driven build, artifacts and mailing 
-          lists. Additional connectors – such as for SOAP, CSV, PowerShell and Active Directory – are also provided.</p>
+          lists. Additional connectors – such as for CSV, PowerShell and Active Directory – are also provided.</p>
       </subsection>
     </section>
   </body>

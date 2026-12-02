@@ -63,8 +63,8 @@ class ResourceTest extends AbstractTest {
 
         ConnInstance connector = resource.getConnector();
         assertNotNull(connector);
-        assertEquals("net.tirasa.connid.bundles.soap.WebServiceConnector", connector.getConnectorName());
-        assertEquals("net.tirasa.connid.bundles.soap", connector.getBundleName());
+        assertEquals("net.tirasa.connid.bundles.db.table.DatabaseTableConnector", connector.getConnectorName());
+        assertEquals("net.tirasa.connid.bundles.db", connector.getBundleName());
 
         Mapping mapping = resource.getProvisionByAnyType(AnyTypeKind.USER.name()).orElseThrow().getMapping();
         assertFalse(mapping.getItems().isEmpty());

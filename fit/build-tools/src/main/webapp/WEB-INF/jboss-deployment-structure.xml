@@ -22,7 +22,6 @@ under the License.
     <exclude-subsystems>
       <subsystem name="webservices"/>
       <subsystem name="jaxrs"/>
-      <subsystem name="jaxws"/>
       <subsystem name="jsf"/>
       <subsystem name="bean-validation"/>
     </exclude-subsystems>
@@ -32,7 +31,6 @@ under the License.
     <exclusions>
       <module name="org.hibernate.validator"/>
       <module name="org.hibernate.validator.cdi"/>
-      <module name="javax.ws.soap.api"/>
       <module name="jakarta.ws.rs.api"/>
       <module name="org.apache.cxf"/>
       <module name="org.apache.cxf.impl"/>

@@ -84,11 +84,6 @@ under the License.
     </dependency>
     <dependency>
       <groupId>org.apache.cxf</groupId>
-      <artifactId>cxf-rt-frontend-jaxws</artifactId>
-      <version>${cxf.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.cxf</groupId>
       <artifactId>cxf-rt-frontend-jaxrs</artifactId>
     </dependency>
     <dependency>
@@ -120,18 +115,6 @@ under the License.
         <exclusion>
           <groupId>org.junit.platform</groupId>
           <artifactId>junit-platform-launcher</artifactId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-
-    <dependency>
-      <groupId>net.tirasa.connid.bundles.soap</groupId>
-      <artifactId>soap-utilities</artifactId>
-      <version>${connid.soap.version}</version>
-      <exclusions>
-        <exclusion>
-          <groupId>org.apache.cxf</groupId>
-          <artifactId>cxf-rt-frontend-jaxws</artifactId>
         </exclusion>
       </exclusions>
     </dependency>
@@ -222,45 +205,6 @@ under the License.
             <phase>process-resources</phase>
             <goals>
               <goal>copy</goal>
-            </goals>
-          </execution>
-        </executions>
-      </plugin>
-
-      <!-- repackage the ConnId SOAP bundle to avoid conflicts with local CXF's SOAP service implementation -->
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-antrun-plugin</artifactId>
-        <inherited>true</inherited>
-        <executions>
-          <execution>
-            <id>repack-soap-bundle</id>
-            <phase>prepare-package</phase>
-            <configuration>
-              <target>
-                <unzip dest="${bundles.directory}/soap">
-                  <fileset dir="${bundles.directory}/" includes="net.tirasa.connid.bundles.soap-*-bundle.jar"/>
-                  <patternset>
-                    <include name="META-INF/*"/>
-                    <include name="net/**"/>
-                    <include name="lib/soap-utilities-${connid.soap.version}.jar"/>
-                  </patternset>
-                </unzip>
-
-                <delete>
-                  <fileset dir="${bundles.directory}/" includes="net.tirasa.connid.bundles.soap-*-bundle.jar"/>
-                </delete>
-
-                <jar destfile="${bundles.directory}/net.tirasa.connid.bundles.soap-${connid.soap.version}-bundle.jar"
-                     basedir="${bundles.directory}/soap"
-                     filesetmanifest="merge"
-                     modificationtime="${project.build.outputTimestamp}"/>                  
-
-                <delete dir="${bundles.directory}/soap"/>
-              </target>
-            </configuration>
-            <goals>
-              <goal>run</goal>
             </goals>
           </execution>
         </executions>

@@ -44,15 +44,19 @@ class ConnInstanceDataBinderTest extends AbstractDataBinderTest {
 
     private static final String CONNECTOR_KEY = "88a7a819-dab5-46b4-9b90-0b9769eabdb8";
 
+    /**
+     * Points at a bundle available from the local ConnId location, so that it can be resolved without a running
+     * connector server.
+     */
+    private static final String LOCAL_CONNECTOR_KEY = "6c2acf1b-b052-46f0-8c56-7a8ad6905edf";
+
     @Autowired
     private ConnInstanceDataBinder binder;
 
     @Autowired
     private ConnInstanceDAO connInstanceDAO;
 
-    protected ConnConfProperty confProperty(
-            final String name, final Object value, final boolean confidential) {
-
+    protected static ConnConfProperty confProperty(final String name, final Object value, final boolean confidential) {
         ConnConfPropSchema schema = new ConnConfPropSchema();
         schema.setName(name);
         schema.setDisplayName(name);
@@ -72,12 +76,12 @@ class ConnInstanceDataBinderTest extends AbstractDataBinderTest {
     @Test
     void working() {
         ConnInstanceTO connInstance = binder.getConnInstanceTO(
-                connInstanceDAO.findById(CONNECTOR_KEY).orElseThrow());
+                connInstanceDAO.findById(LOCAL_CONNECTOR_KEY).orElseThrow());
         assertNotNull(connInstance);
         assertFalse(connInstance.isErrored());
         assertNotNull(connInstance.getLocation());
         assertFalse(connInstance.getConf().isEmpty());
-        assertEquals("ConnInstance100", connInstance.getDisplayName());
+        assertEquals("CSVDir", connInstance.getDisplayName());
         assertEquals(SyncopeConstants.ROOT_REALM, connInstance.getAdminRealm());
     }
 
@@ -102,17 +106,18 @@ class ConnInstanceDataBinderTest extends AbstractDataBinderTest {
 
         ConnInstanceTO connInstanceTO = new ConnInstanceTO();
         connInstanceTO.setLocation("connid://localhost");
-        connInstanceTO.setBundleName("net.tirasa.connid.bundles.soap");
-        connInstanceTO.setConnectorName("net.tirasa.connid.bundles.soap.WebServiceConnector");
-        connInstanceTO.setVersion("1.5.0");
+        connInstanceTO.setBundleName("net.tirasa.connid.bundles.db");
+        connInstanceTO.setConnectorName("net.tirasa.connid.bundles.db.table.DatabaseTableConnector");
+        connInstanceTO.setVersion("2.5.0");
         connInstanceTO.setDisplayName("Test connector");
         connInstanceTO.setAdminRealm("/even");
         connInstanceTO.setConnRequestTimeout(30);
         connInstanceTO.setPoolConf(poolConf);
         connInstanceTO.getCapabilities().addAll(
                 Set.of(ConnectorCapability.CREATE, ConnectorCapability.UPDATE, ConnectorCapability.SEARCH));
-        connInstanceTO.getConf().add(confProperty("endpoint", "http://localhost:8080/soap", false));
-        connInstanceTO.getConf().add(confProperty("servicename", "Provisioning", false));
+        connInstanceTO.getConf().add(confProperty(
+                "jdbcUrlTemplate", "jdbc:h2:tcp://localhost:9092/mem:testdb;DB_CLOSE_DELAY=-1", false));
+        connInstanceTO.getConf().add(confProperty("keyColumn", "id", false));
 
         ConnInstance connInstance = binder.create(connInstanceTO);
         connInstance = connInstanceDAO.save(connInstance);
@@ -121,16 +126,16 @@ class ConnInstanceDataBinderTest extends AbstractDataBinderTest {
         ConnInstanceTO actual = binder.getConnInstanceTO(
                 connInstanceDAO.findById(connInstance.getKey()).orElseThrow());
         assertEquals("connid://localhost", actual.getLocation());
-        assertEquals("net.tirasa.connid.bundles.soap", actual.getBundleName());
-        assertEquals("net.tirasa.connid.bundles.soap.WebServiceConnector", actual.getConnectorName());
-        assertEquals("1.5.0", actual.getVersion());
+        assertEquals("net.tirasa.connid.bundles.db", actual.getBundleName());
+        assertEquals("net.tirasa.connid.bundles.db.table.DatabaseTableConnector", actual.getConnectorName());
+        assertEquals("2.5.0", actual.getVersion());
         assertEquals("Test connector", actual.getDisplayName());
         assertEquals("/even", actual.getAdminRealm());
         assertEquals(30, actual.getConnRequestTimeout());
         assertEquals(Set.of(ConnectorCapability.CREATE, ConnectorCapability.UPDATE,
                 ConnectorCapability.SEARCH), actual.getCapabilities());
         assertEquals(2, actual.getConf().size());
-        assertEquals("http://localhost:8080/soap",
+        assertEquals("jdbc:h2:tcp://localhost:9092/mem:testdb;DB_CLOSE_DELAY=-1",
                 actual.getConf().getFirst().getValues().getFirst());
         assertNotNull(actual.getPoolConf());
         assertEquals(10, actual.getPoolConf().getMaxObjects());
@@ -197,11 +202,12 @@ class ConnInstanceDataBinderTest extends AbstractDataBinderTest {
 
         ConnInstanceTO invalidRealm = new ConnInstanceTO();
         invalidRealm.setLocation("connid://localhost");
-        invalidRealm.setBundleName("net.tirasa.connid.bundles.soap");
-        invalidRealm.setConnectorName("net.tirasa.connid.bundles.soap.WebServiceConnector");
-        invalidRealm.setVersion("1.5.0");
+        invalidRealm.setBundleName("net.tirasa.connid.bundles.db");
+        invalidRealm.setConnectorName("net.tirasa.connid.bundles.db.table.DatabaseTableConnector");
+        invalidRealm.setVersion("2.5.0");
         invalidRealm.setAdminRealm("/even/notexisting");
-        invalidRealm.getConf().add(confProperty("endpoint", "http://localhost:8080/soap", false));
+        invalidRealm.getConf().add(confProperty(
+                "jdbcUrlTemplate", "jdbc:h2:tcp://localhost:9092/mem:testdb;DB_CLOSE_DELAY=-1", false));
         assertThrows(SyncopeClientException.class, () -> binder.create(invalidRealm));
 
         ConnInstanceTO valid = binder.getConnInstanceTO(

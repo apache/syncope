@@ -78,8 +78,8 @@ class ConnInstanceTest extends AbstractTest {
     void findById() {
         ConnInstance connInstance = connInstanceDAO.findById("88a7a819-dab5-46b4-9b90-0b9769eabdb8").orElseThrow();
         assertNotNull(connInstance);
-        assertEquals("net.tirasa.connid.bundles.soap.WebServiceConnector", connInstance.getConnectorName());
-        assertEquals("net.tirasa.connid.bundles.soap", connInstance.getBundleName());
+        assertEquals("net.tirasa.connid.bundles.db.table.DatabaseTableConnector", connInstance.getConnectorName());
+        assertEquals("net.tirasa.connid.bundles.db", connInstance.getBundleName());
 
         try {
             connInstanceDAO.authFind("88a7a819-dab5-46b4-9b90-0b9769eabdb8");

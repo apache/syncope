@@ -81,16 +81,6 @@ under the License.
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
     </dependency>
-
-    <!--
-      The SOAP connector's JAX-WS client references this class from JaxWsClientFactoryBean's static initialization;
-      unlike the other CXF runtime modules, it is not pulled in by the REST-only application dependencies.
-    -->
-    <dependency>
-      <groupId>org.apache.cxf</groupId>
-      <artifactId>cxf-rt-bindings-soap</artifactId>
-      <version>${cxf.version}</version>
-    </dependency>
   </dependencies>
 
   <build>
@@ -98,22 +88,6 @@ under the License.
       <resource>
         <directory>src/main/resources</directory>
         <filtering>true</filtering>
-        <excludes>
-          <exclude>META-INF/native-image/agent-extracted-predefined-classes/**</exclude>
-        </excludes>
-      </resource>
-      <!--
-        These agent-extracted classes are checked in deliberately: the SOAP connector defines jaxws_asm
-        classes at run time, which Native Image cannot do, and a normal build does not regenerate them
-        (see the class-define-support option of regenerate-native-metadata.sh). They are binary class files,
-        so no resource filtering.
-      -->
-      <resource>
-        <directory>src/main/resources</directory>
-        <filtering>false</filtering>
-        <includes>
-          <include>META-INF/native-image/agent-extracted-predefined-classes/**</include>
-        </includes>
       </resource>
     </resources>
 
@@ -276,19 +250,6 @@ under the License.
                        dest="${project.build.directory}/connid-classpath/scripted">
                   <patternset>
                     <include name="lib/commons-scripted-*.jar"/>
-                  </patternset>
-                </unzip>
-
-                <!--
-                  The SOAP connector references ProvisioningException from this embedded library; without it on the
-                  image build classpath, the BundleClassLoader cannot resolve the exception when checking a resource.
-                -->
-                <unzip src="${connid.bundles.dir}/net.tirasa.connid.bundles.soap-${connid.soap.version}-bundle.jar"
-                       dest="${project.build.directory}/connid-classpath/soap">
-                  <patternset>
-                    <include name="lib/cxf-rt-frontend-jaxws-*.jar"/>
-                    <include name="lib/cxf-rt-frontend-simple-*.jar"/>
-                    <include name="lib/soap-utilities-*.jar"/>
                   </patternset>
                 </unzip>
 
