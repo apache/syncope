@@ -97,11 +97,7 @@ public final class Constants {
 
     public static final String PAGEPARAM_CURRENT_PAGE = "_current_page";
 
-    public static final String PREF_ANY_DETAILS_VIEW = "any.%s.details.view";
-
-    public static final String PREF_ANY_PLAIN_ATTRS_VIEW = "any.%s.plain.attrs.view";
-
-    public static final String PREF_ANY_DER_ATTRS_VIEW = "any.%s.der.attrs.view";
+    public static final String PREF_ANY_COLUMNS_VIEW = "any.%s.columns.view";
 
     public static final String CREATED_ICON = "far fa-check-circle";
 

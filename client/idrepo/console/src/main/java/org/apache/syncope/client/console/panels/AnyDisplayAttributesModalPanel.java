@@ -26,6 +26,7 @@ import org.apache.syncope.common.lib.search.SearchableFields;
 import org.apache.syncope.common.lib.to.AnyObjectTO;
 import org.apache.syncope.common.lib.to.AnyTO;
 import org.apache.syncope.common.lib.to.GroupTO;
+import org.apache.syncope.common.lib.to.SchemaTO;
 import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.wicket.PageReference;
@@ -39,14 +40,13 @@ public abstract class AnyDisplayAttributesModalPanel<T extends Serializable> ext
 
     private static final long serialVersionUID = -4274117450918385110L;
 
-    protected final String type;
-
     protected AnyDisplayAttributesModalPanel(
             final BaseModal<T> modal,
             final PageReference pageRef,
-            final List<String> pSchemaNames,
-            final List<String> dSchemaNames,
-            final String type) {
+            final List<? extends SchemaTO> pSchemaNames,
+            final List<? extends SchemaTO> dSchemaNames,
+            final String type,
+            final List<String> selection) {
 
         super(
                 modal,
@@ -54,22 +54,12 @@ public abstract class AnyDisplayAttributesModalPanel<T extends Serializable> ext
                 SearchableFields.get(getTOClass(type)).keySet().stream().sorted().toList(),
                 pSchemaNames,
                 dSchemaNames,
-                getPrefDetailView(type),
-                getPrefPlainAttributeView(type),
-                getPrefDerivedAttributeView(type));
-        this.type = type;
+                getPrefColumnView(type),
+                selection);
     }
 
-    public static String getPrefDetailView(final String type) {
-        return Constants.PREF_ANY_DETAILS_VIEW.formatted(type);
-    }
-
-    public static String getPrefPlainAttributeView(final String type) {
-        return Constants.PREF_ANY_PLAIN_ATTRS_VIEW.formatted(type);
-    }
-
-    public static String getPrefDerivedAttributeView(final String type) {
-        return Constants.PREF_ANY_DER_ATTRS_VIEW.formatted(type);
+    public static String getPrefColumnView(final String type) {
+        return Constants.PREF_ANY_COLUMNS_VIEW.formatted(type);
     }
 
     public static Class<? extends AnyTO> getTOClass(final String type) {

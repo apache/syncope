@@ -48,8 +48,6 @@ import org.apache.syncope.common.lib.AnyOperations;
 import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.common.lib.request.UserUR;
 import org.apache.syncope.common.lib.to.AnyTypeClassTO;
-import org.apache.syncope.common.lib.to.DerSchemaTO;
-import org.apache.syncope.common.lib.to.PlainSchemaTO;
 import org.apache.syncope.common.lib.to.ProvisioningResult;
 import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
@@ -91,7 +89,7 @@ public class UserDirectoryPanel extends AnyDirectoryPanel<UserTO, UserRestClient
     }
 
     @Override
-    protected String[] getDefaultAttributeSelection() {
+    protected List<String> getDefaultColumnSelection() {
         return UserDisplayAttributesModalPanel.DEFAULT_SELECTION;
     }
 
@@ -118,8 +116,9 @@ public class UserDirectoryPanel extends AnyDirectoryPanel<UserTO, UserRestClient
                 target.add(displayAttributeModal.setContent(new UserDisplayAttributesModalPanel<>(
                         displayAttributeModal,
                         page.getPageReference(),
-                        plainSchemas.stream().map(PlainSchemaTO::getKey).sorted().toList(),
-                        derSchemas.stream().map(DerSchemaTO::getKey).sorted().toList())));
+                        plainSchemas,
+                        derSchemas,
+                        getColumnSelection())));
 
                 displayAttributeModal.header(new ResourceModel("any.attr.display"));
                 displayAttributeModal.addSubmitButton();
