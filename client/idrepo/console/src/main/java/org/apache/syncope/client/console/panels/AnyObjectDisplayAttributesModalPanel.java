@@ -35,8 +35,8 @@ public class AnyObjectDisplayAttributesModalPanel<T extends Serializable> extend
     private static final long serialVersionUID = 5194630813773543054L;
 
     public static final List<String> DEFAULT_SELECTION = List.of(
-            "name",
-            "realm");
+            "detail:name",
+            "detail:realm");
 
     public AnyObjectDisplayAttributesModalPanel(
             final BaseModal<T> modal,

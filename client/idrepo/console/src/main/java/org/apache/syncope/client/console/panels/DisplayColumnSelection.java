@@ -55,8 +55,11 @@ public final class DisplayColumnSelection {
             final List<String> available) {
 
         String ordered = PreferenceManager.get(preferenceKey);
-        if (ordered != null) {
-            return resolve(ordered, defaults, available);
+        if (StringUtils.isNotBlank(ordered)) {
+            List<String> selection = resolve(ordered, defaults, available);
+            if (!selection.isEmpty()) {
+                return selection;
+            }
         }
 
         String configured = SyncopeWebApplication.get().getDefaultDirectoryColumns(type);
@@ -72,7 +75,7 @@ public final class DisplayColumnSelection {
     static List<String> resolve(
             final String ordered, final List<String> defaults, final List<String> available) {
 
-        if (ordered == null) {
+        if (StringUtils.isBlank(ordered)) {
             return resolveDefaults(defaults, available, null);
         }
         return new ArrayList<>(split(ordered).stream().filter(available::contains).distinct().toList());

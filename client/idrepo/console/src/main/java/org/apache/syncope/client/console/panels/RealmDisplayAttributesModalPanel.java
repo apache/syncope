@@ -26,7 +26,6 @@ import java.util.List;
 import java.util.Set;
 import org.apache.syncope.client.console.commons.IdRepoConstants;
 import org.apache.syncope.client.console.wicket.markup.html.bootstrap.dialog.BaseModal;
-import org.apache.syncope.client.ui.commons.Constants;
 import org.apache.syncope.common.lib.to.RealmTO;
 import org.apache.syncope.common.lib.to.SchemaTO;
 import org.apache.wicket.PageReference;
@@ -47,9 +46,9 @@ public class RealmDisplayAttributesModalPanel<T extends Serializable> extends Ab
             "templates");
 
     protected static final List<String> DEFAULT_COLUMNS = List.of(
-            Constants.NAME_FIELD_NAME,
-            "fullPath",
-            "anyTypeClasses");
+            "detail:name",
+            "detail:fullPath",
+            "detail:anyTypeClasses");
 
     protected static final List<String> AVAILABLE_COLUMNS = Arrays.stream(RealmTO.class.getDeclaredFields()).
             filter(field -> !Modifier.isStatic(field.getModifiers())).

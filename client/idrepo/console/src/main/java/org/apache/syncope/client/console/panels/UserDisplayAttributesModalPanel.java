@@ -36,10 +36,10 @@ public class UserDisplayAttributesModalPanel<T extends Serializable> extends Any
     private static final long serialVersionUID = 5194630813773543054L;
 
     public static final List<String> DEFAULT_SELECTION = List.of(
-            "username",
-            "status",
-            "mustChangePassword",
-            "realm");
+            "detail:username",
+            "detail:status",
+            "detail:mustChangePassword",
+            "detail:realm");
 
     public UserDisplayAttributesModalPanel(
             final BaseModal<T> modal,

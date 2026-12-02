@@ -36,8 +36,8 @@ public class GroupDisplayAttributesModalPanel<T extends Serializable> extends An
     private static final long serialVersionUID = 5194630813773543054L;
 
     public static final List<String> DEFAULT_SELECTION = List.of(
-            "name",
-            "realm");
+            "detail:name",
+            "detail:realm");
 
     public GroupDisplayAttributesModalPanel(
             final BaseModal<T> modal,
