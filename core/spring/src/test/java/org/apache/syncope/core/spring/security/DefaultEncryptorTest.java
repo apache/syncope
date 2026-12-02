@@ -20,6 +20,7 @@ package org.apache.syncope.core.spring.security;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -27,15 +28,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.security.InvalidKeyException;
+import java.util.Base64;
 import java.util.List;
+import javax.crypto.BadPaddingException;
 import org.apache.syncope.common.lib.types.CipherAlgorithm;
-import org.apache.syncope.core.persistence.api.ApplicationContextProvider;
 import org.apache.syncope.core.persistence.api.Encryptor;
 import org.apache.syncope.core.spring.SpringTestConfiguration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.support.DefaultListableBeanFactory;
-import org.springframework.context.support.StaticApplicationContext;
 
 class DefaultEncryptorTest {
 
@@ -45,21 +45,6 @@ class DefaultEncryptorTest {
 
     @BeforeAll
     public static void setUp() throws IOException {
-        SecurityProperties props = new SecurityProperties();
-        props.setAesSecretKey(SpringTestConfiguration.AES_SECRET_KEY);
-
-        DefaultListableBeanFactory beanFactory = ApplicationContextProvider.getBeanFactory();
-        if (beanFactory == null) {
-            StaticApplicationContext context = new StaticApplicationContext();
-            context.refresh();
-            ApplicationContextProvider.setApplicationContext(context);
-            beanFactory = (DefaultListableBeanFactory) context.getBeanFactory();
-            ApplicationContextProvider.setBeanFactory(beanFactory);
-        }
-        if (!beanFactory.containsSingleton("securityProperties")) {
-            beanFactory.registerSingleton("securityProperties", props);
-        }
-
         SecurityProperties securityProperties = new SecurityProperties();
         securityProperties.setAesSecretKey(SpringTestConfiguration.AES_SECRET_KEY);
 
@@ -76,20 +61,49 @@ class DefaultEncryptorTest {
             assertTrue(ENCRYPTOR.verify(PASSWORD_VALUE, cipherAlgorithm, encPassword));
             assertFalse(ENCRYPTOR.verify(PASSWORD_VALUE + "diff", cipherAlgorithm, encPassword));
 
-            // check that same password encoded with BCRYPT or Salted versions results in different digest
-            if (cipherAlgorithm == CipherAlgorithm.BCRYPT || cipherAlgorithm.isSalted()) {
+            // check that same password encoded with AES, BCRYPT or Salted versions results in different values
+            if (cipherAlgorithm == CipherAlgorithm.AES
+                    || cipherAlgorithm == CipherAlgorithm.BCRYPT
+                    || cipherAlgorithm.isSalted()) {
+
                 String encSamePassword = ENCRYPTOR.encode(PASSWORD_VALUE, cipherAlgorithm);
                 assertNotNull(encSamePassword);
-                assertFalse(encSamePassword.equals(encPassword));
+                assertNotEquals(encPassword, encSamePassword);
                 assertTrue(ENCRYPTOR.verify(PASSWORD_VALUE, cipherAlgorithm, encSamePassword));
             }
         }
     }
 
     @Test
+    void gcmEnvelope() throws Exception {
+        String encoded = ENCRYPTOR.encode(PASSWORD_VALUE, CipherAlgorithm.AES);
+
+        assertTrue(encoded.startsWith(DefaultEncryptor.GCM_PREFIX));
+        assertEquals(PASSWORD_VALUE, ENCRYPTOR.decode(encoded, CipherAlgorithm.AES));
+    }
+
+    @Test
+    void gcmTamperingIsDetected() throws Exception {
+        String encoded = ENCRYPTOR.encode(PASSWORD_VALUE, CipherAlgorithm.AES);
+        byte[] payload = Base64.getDecoder().decode(encoded.substring(DefaultEncryptor.GCM_PREFIX.length()));
+        payload[payload.length - 1] ^= 0x01;
+        String tampered = DefaultEncryptor.GCM_PREFIX + Base64.getEncoder().encodeToString(payload);
+
+        assertThrows(BadPaddingException.class, () -> ENCRYPTOR.decode(tampered, CipherAlgorithm.AES));
+        assertFalse(ENCRYPTOR.verify(PASSWORD_VALUE, CipherAlgorithm.AES, tampered));
+    }
+
+    @Test
+    void gcmTooShortPayload() {
+        assertThrows(BadPaddingException.class,
+                () -> ENCRYPTOR.decode(DefaultEncryptor.GCM_PREFIX + "AAAA", CipherAlgorithm.AES));
+    }
+
+    @Test
     void decodeDefaultAESKey() throws Exception {
         String decPassword = ENCRYPTOR.decode("9Pav+xl+UyHt02H9ZBytiA==", CipherAlgorithm.AES);
         assertEquals(PASSWORD_VALUE, decPassword);
+        assertTrue(ENCRYPTOR.verify(PASSWORD_VALUE, CipherAlgorithm.AES, "9Pav+xl+UyHt02H9ZBytiA=="));
     }
 
     @Test
@@ -157,6 +171,7 @@ class DefaultEncryptorTest {
     void verifyMalformedEncodedValue() {
         assertFalse(ENCRYPTOR.verify(PASSWORD_VALUE, CipherAlgorithm.BCRYPT, "not-a-bcrypt-hash"));
         assertFalse(ENCRYPTOR.verify(PASSWORD_VALUE, CipherAlgorithm.AES, null));
+        assertFalse(ENCRYPTOR.verify(PASSWORD_VALUE, CipherAlgorithm.AES, DefaultEncryptor.GCM_PREFIX + "AAAA"));
     }
 
     @Test

@@ -19,10 +19,12 @@
 package org.apache.syncope.core.spring.security;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -73,6 +75,15 @@ class SecureRandomUtilsTest {
             long longValue = SecureRandomUtils.generateRandomLong(0, 10);
             assertTrue(longValue >= 0 && longValue < 10);
         }
+    }
+
+    @Test
+    void generateRandomBytes() {
+        byte[] first = SecureRandomUtils.generateRandomBytes(16);
+        byte[] second = SecureRandomUtils.generateRandomBytes(16);
+
+        assertEquals(16, first.length);
+        assertFalse(Arrays.equals(first, second));
     }
 
     @Test
