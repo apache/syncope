@@ -21,6 +21,8 @@ package org.apache.syncope.core.logic;
 import java.lang.reflect.Method;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.common.lib.request.AnyCR;
@@ -31,8 +33,10 @@ import org.apache.syncope.common.lib.request.GroupCR;
 import org.apache.syncope.common.lib.request.GroupUR;
 import org.apache.syncope.common.lib.request.UserCR;
 import org.apache.syncope.common.lib.request.UserUR;
+import org.apache.syncope.common.lib.to.LinkedAccountTO;
 import org.apache.syncope.common.lib.to.ProvisioningResult;
 import org.apache.syncope.common.lib.to.RemediationTO;
+import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.IdMEntitlement;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.RemediationDAO;
@@ -102,18 +106,48 @@ public class RemediationLogic extends AbstractLogic<RemediationTO> {
         remediationDAO.deleteById(key);
     }
 
+    protected void restoreLinkedAccountPasswords(
+            final List<LinkedAccountTO> linkedAccounts,
+            final List<LinkedAccountTO> storedLinkedAccounts) {
+
+        linkedAccounts.stream().
+                filter(account -> StringUtils.isBlank(account.getPassword())).
+                forEach(account -> storedLinkedAccounts.stream().
+                        filter(stored -> Objects.equals(account.getResource(), stored.getResource())
+                                && Objects.equals(account.getConnObjectKeyValue(), stored.getConnObjectKeyValue())).
+                        findFirst().
+                        map(LinkedAccountTO::getPassword).
+                        ifPresent(account::setPassword));
+    }
+
+    protected void restorePassword(final Remediation remediation, final AnyCR anyCR) {
+        if (AnyTypeKind.USER == remediation.getAnyType().getKind() && anyCR instanceof final UserCR userCR) {
+            Optional.ofNullable(remediation.getPayloadAsCR(UserCR.class)).ifPresent(stored -> {
+                if (StringUtils.isBlank(userCR.getPassword())) {
+                    userCR.setPassword(stored.getPassword());
+                }
+                restoreLinkedAccountPasswords(userCR.getLinkedAccounts(), stored.getLinkedAccounts());
+            });
+        }
+    }
+
     @PreAuthorize("hasRole('" + IdMEntitlement.REMEDIATION_REMEDY + "')")
     public ProvisioningResult<?> remedy(final String key, final AnyCR anyCR, final boolean nullPriorityAsync) {
+        Remediation remediation = remediationDAO.findById(key).
+                orElseThrow(() -> new NotFoundException("Remediation " + key));
+        restorePassword(remediation, anyCR);
+
         ProvisioningResult<?> result;
-        switch (read(key).getAnyType()) {
-            case "USER":
+        switch (remediation.getAnyType().getKind()) {
+            case USER:
                 result = userLogic.create((UserCR) anyCR, nullPriorityAsync);
                 break;
 
-            case "GROUP":
+            case GROUP:
                 result = groupLogic.create((GroupCR) anyCR, nullPriorityAsync);
                 break;
 
+            case ANY_OBJECT:
             default:
                 result = anyObjectLogic.create((AnyObjectCR) anyCR, nullPriorityAsync);
         }
@@ -123,18 +157,40 @@ public class RemediationLogic extends AbstractLogic<RemediationTO> {
         return result;
     }
 
+    protected void restorePassword(final Remediation remediation, final AnyUR anyUR) {
+        if (AnyTypeKind.USER == remediation.getAnyType().getKind() && anyUR instanceof final UserUR userUR) {
+            Optional.ofNullable(remediation.getPayloadAsUR(UserUR.class)).ifPresent(stored -> {
+                if (userUR.getPassword() == null || StringUtils.isBlank(userUR.getPassword().getValue())) {
+                    userUR.setPassword(stored.getPassword());
+                }
+                restoreLinkedAccountPasswords(
+                        userUR.getLinkedAccounts().stream().
+                                filter(patch -> patch.getLinkedAccountTO() != null).
+                                map(patch -> patch.getLinkedAccountTO()).toList(),
+                        stored.getLinkedAccounts().stream().
+                                filter(patch -> patch.getLinkedAccountTO() != null).
+                                map(patch -> patch.getLinkedAccountTO()).toList());
+            });
+        }
+    }
+
     @PreAuthorize("hasRole('" + IdMEntitlement.REMEDIATION_REMEDY + "')")
     public ProvisioningResult<?> remedy(final String key, final AnyUR anyUR, final boolean nullPriorityAsync) {
+        Remediation remediation = remediationDAO.findById(key).
+                orElseThrow(() -> new NotFoundException("Remediation " + key));
+        restorePassword(remediation, anyUR);
+
         ProvisioningResult<?> result;
-        switch (read(key).getAnyType()) {
-            case "USER":
+        switch (remediation.getAnyType().getKind()) {
+            case USER:
                 result = userLogic.update((UserUR) anyUR, nullPriorityAsync);
                 break;
 
-            case "GROUP":
+            case GROUP:
                 result = groupLogic.update((GroupUR) anyUR, nullPriorityAsync);
                 break;
 
+            case ANY_OBJECT:
             default:
                 result = anyObjectLogic.update((AnyObjectUR) anyUR, nullPriorityAsync);
         }
