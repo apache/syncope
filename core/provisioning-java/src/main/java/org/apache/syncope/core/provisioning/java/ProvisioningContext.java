@@ -1090,6 +1090,7 @@ public class ProvisioningContext {
             final ExternalResourceDAO resourceDAO,
             final TaskExecDAO taskExecDAO,
             final AnyTypeDAO anyTypeDAO,
+            final UserDAO userDAO,
             final ImplementationDAO implementationDAO,
             final SyncopeTaskScheduler scheduler,
             final TemplateUtils templateUtils) {
@@ -1099,6 +1100,7 @@ public class ProvisioningContext {
                 resourceDAO,
                 taskExecDAO,
                 anyTypeDAO,
+                userDAO,
                 implementationDAO,
                 entityFactory,
                 scheduler,
