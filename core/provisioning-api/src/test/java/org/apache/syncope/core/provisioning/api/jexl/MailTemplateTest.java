@@ -46,7 +46,7 @@ public class MailTemplateTest extends AbstractTest {
     private static final String REQUEST_PASSWORD_RESET_TEMPLATE = "Hi, a password reset was requested for "
             + "${user.getUsername()}.  In order to complete this request, you need to visit this link: "
             + "http://localhost:9080/syncope-enduser/app/#!/confirmpasswordreset?token="
-            + "${input.get(0).replaceAll(' ', '%20')}"
+            + "${input[0].replaceAll(' ', '%20')}"
             + "If you did not request this reset, just ignore the present e-mail.  Best regards.";
 
     private static final String OPTIN_TEMPLATE =
@@ -80,9 +80,7 @@ public class MailTemplateTest extends AbstractTest {
         ctx.put("user", user);
 
         String token = "token " + UUID.randomUUID();
-        List<String> input = new ArrayList<>();
-        input.add(token);
-        ctx.put("input", input);
+        ctx.put("input", new Object[] { token });
 
         String textBody = jexlTools().evaluateTemplate(REQUEST_PASSWORD_RESET_TEMPLATE, new MapContext(ctx));
 
