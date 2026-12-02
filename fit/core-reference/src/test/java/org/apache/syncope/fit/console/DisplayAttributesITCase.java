@@ -47,7 +47,7 @@ public class DisplayAttributesITCase extends AbstractConsoleITCase {
         FormTester formTester = TESTER.newFormTester(
                 "body:content:body:container:content:tabbedPanel:panel:searchResult:outerObjectsRepeater:3:outer:form");
 
-        formTester.setValue("content:container:details:paletteField:recorder", "status");
+        formTester.setValue("content:container:columns:paletteField:recorder", "status");
 
         TESTER.clickLink(
                 "body:content:body:container:content:tabbedPanel:panel:searchResult:outerObjectsRepeater:"

@@ -18,6 +18,7 @@
  */
 package org.apache.syncope.client.console;
 
+import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
 import org.apache.syncope.client.console.pages.BasePage;
@@ -32,6 +33,8 @@ public class ConsoleProperties extends CommonUIProperties {
 
     private final Map<String, Class<? extends BasePage>> page = new HashMap<>();
 
+    private final ColumnProperties column = new ColumnProperties();
+
     private String defaultAnyPanelClass = AnyPanel.class.getName();
 
     private int realmsFullTreeThreshold = 20;
@@ -40,6 +43,21 @@ public class ConsoleProperties extends CommonUIProperties {
 
     public Map<String, Class<? extends BasePage>> getPage() {
         return page;
+    }
+
+    public ColumnProperties getColumn() {
+        return column;
+    }
+
+    public static class ColumnProperties implements Serializable {
+
+        private static final long serialVersionUID = 7723041679390852821L;
+
+        private final Map<String, String> defaults = new HashMap<>();
+
+        public Map<String, String> getDefaults() {
+            return defaults;
+        }
     }
 
     public String getDefaultAnyPanelClass() {

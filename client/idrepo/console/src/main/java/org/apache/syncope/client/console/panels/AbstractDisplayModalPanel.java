@@ -19,20 +19,25 @@
 package org.apache.syncope.client.console.panels;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.apache.syncope.client.console.PreferenceManager;
 import org.apache.syncope.client.console.SyncopeConsoleSession;
 import org.apache.syncope.client.console.pages.BasePage;
 import org.apache.syncope.client.console.wicket.markup.html.bootstrap.dialog.BaseModal;
 import org.apache.syncope.client.ui.commons.Constants;
 import org.apache.syncope.client.ui.commons.markup.html.form.AjaxPalettePanel;
+import org.apache.syncope.client.ui.commons.markup.html.form.SelectChoiceRenderer;
+import org.apache.syncope.common.lib.to.SchemaTO;
 import org.apache.wicket.PageReference;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.model.PropertyModel;
-import org.apache.wicket.model.util.ListModel;
+import org.apache.wicket.model.ResourceModel;
 
 public abstract class AbstractDisplayModalPanel<T extends Serializable> extends AbstractModalPanel<T> {
 
@@ -40,85 +45,87 @@ public abstract class AbstractDisplayModalPanel<T extends Serializable> extends 
 
     private static final int MAX_SELECTIONS = 9;
 
-    private final String detailsPreferenceKey;
+    private final String preferenceKey;
 
-    private final String plainAttrsPreferenceKey;
-
-    private final String derAttrsPreferenceKey;
-
-    protected final List<String> selectedDetails;
-
-    protected final List<String> selectedPlainSchemas;
-
-    protected final List<String> selectedDerSchemas;
+    protected final List<String> selectedColumns;
 
     protected AbstractDisplayModalPanel(
             final BaseModal<T> modal,
             final PageReference pageRef,
             final List<String> availableDetails,
-            final List<String> availablePlainSchemas,
-            final List<String> availableDerSchemas,
-            final String detailsPreferenceKey,
-            final String plainAttrsPreferenceKey,
-            final String derAttrsPreferenceKey) {
+            final List<? extends SchemaTO> availablePlainSchemas,
+            final List<? extends SchemaTO> availableDerSchemas,
+            final String preferenceKey,
+            final List<String> selection) {
 
         super(modal, pageRef);
 
-        this.detailsPreferenceKey = detailsPreferenceKey;
-        this.plainAttrsPreferenceKey = plainAttrsPreferenceKey;
-        this.derAttrsPreferenceKey = derAttrsPreferenceKey;
-
-        selectedDetails = PreferenceManager.getList(this.detailsPreferenceKey);
-        selectedDetails.retainAll(availableDetails);
-
-        selectedPlainSchemas = PreferenceManager.getList(this.plainAttrsPreferenceKey);
-        selectedPlainSchemas.retainAll(availablePlainSchemas);
-
-        selectedDerSchemas = PreferenceManager.getList(this.derAttrsPreferenceKey);
-        selectedDerSchemas.retainAll(availableDerSchemas);
+        this.preferenceKey = preferenceKey;
+        selectedColumns = new ArrayList<>(selection);
 
         WebMarkupContainer container = new WebMarkupContainer("container");
         container.setOutputMarkupId(true);
         add(container);
 
-        AjaxPalettePanel<String> details = new AjaxPalettePanel.Builder<String>().
-                setAllowOrder(true).
-                setAllowMoveAll(true).
-                build("details", new PropertyModel<>(this, "selectedDetails"), new ListModel<>(availableDetails));
-        details.hideLabel();
-        details.setOutputMarkupId(true);
-        container.add(details);
+        List<String> available = DisplayColumnSelection.available(
+                availableDetails,
+                availablePlainSchemas.stream().map(SchemaTO::getKey).sorted().toList(),
+                availableDerSchemas.stream().map(SchemaTO::getKey).sorted().toList());
 
-        AjaxPalettePanel<String> plainSchemas = new AjaxPalettePanel.Builder<String>().
-                setAllowOrder(true).
-                setAllowMoveAll(true).
-                build("plainSchemas", new PropertyModel<>(this, "selectedPlainSchemas"),
-                        new ListModel<>(availablePlainSchemas));
-        plainSchemas.hideLabel();
-        plainSchemas.setOutputMarkupId(true);
-        container.add(plainSchemas);
+        Map<String, String> labels = new HashMap<>();
+        availableDetails.forEach(key -> labels.put(DisplayColumnSelection.DETAIL.concat(key),
+                new ResourceModel(key, key).getObject()));
+        Stream.of(availablePlainSchemas, availableDerSchemas).forEach(schemas -> schemas.forEach(schema -> {
+            String prefix = schemas == availablePlainSchemas
+                    ? DisplayColumnSelection.PLAIN : DisplayColumnSelection.DERIVED;
+            labels.put(prefix.concat(schema.getKey()), new ResourceModel(
+                    schema.getKey(), schema.getLabel(SyncopeConsoleSession.get().getLocale())).getObject());
+        }));
 
-        AjaxPalettePanel<String> derSchemas = new AjaxPalettePanel.Builder<String>().
+        SelectChoiceRenderer<String> renderer = new SelectChoiceRenderer<>() {
+
+            private static final long serialVersionUID = 7069523465120720118L;
+
+            @Override
+            public Object getDisplayValue(final String column) {
+                String label = labels.get(column);
+                return labels.values().stream().filter(label::equals).count() > 1
+                        ? "%s (%s)".formatted(label, column) : label;
+            }
+        };
+
+        AjaxPalettePanel<String> columns = new AjaxPalettePanel.Builder<String>().
                 setAllowOrder(true).
                 setAllowMoveAll(true).
-                build("derSchemas", new PropertyModel<>(this, "selectedDerSchemas"),
-                        new ListModel<>(availableDerSchemas));
-        derSchemas.hideLabel();
-        derSchemas.setOutputMarkupId(true);
-        container.add(derSchemas);
+                withFilter().
+                setRenderer(renderer).
+                build("columns", new PropertyModel<>(this, "selectedColumns"), new AjaxPalettePanel.Builder.Query<>() {
+
+                    private static final long serialVersionUID = 7069523465120720119L;
+
+                    @Override
+                    public List<String> execute(final String filter) {
+                        Pattern pattern = Pattern.compile(
+                                Pattern.quote(filter == null ? "" : filter).replace("*", "\\E.*\\Q"),
+                                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+                        return available.stream().
+                                filter(column -> pattern.matcher(labels.get(column)).find()
+                                || pattern.matcher(column.substring(column.indexOf(':') + 1)).find()).
+                                toList();
+                    }
+                });
+        columns.hideLabel();
+        columns.setOutputMarkupId(true);
+        container.add(columns);
     }
 
     @Override
     public void onSubmit(final AjaxRequestTarget target) {
-        if (selectedDetails.size() + selectedPlainSchemas.size() + selectedDerSchemas.size() > MAX_SELECTIONS) {
+        if (selectedColumns.size() > MAX_SELECTIONS) {
             SyncopeConsoleSession.get().error(getString("tooManySelections"));
             onError(target);
         } else {
-            Map<String, List<String>> prefs = new HashMap<>();
-            prefs.put(detailsPreferenceKey, selectedDetails);
-            prefs.put(plainAttrsPreferenceKey, selectedPlainSchemas);
-            prefs.put(derAttrsPreferenceKey, selectedDerSchemas);
-            PreferenceManager.set(prefs);
+            PreferenceManager.set(preferenceKey, selectedColumns);
 
             SyncopeConsoleSession.get().success(getString(Constants.OPERATION_SUCCEEDED));
             modal.close(target);

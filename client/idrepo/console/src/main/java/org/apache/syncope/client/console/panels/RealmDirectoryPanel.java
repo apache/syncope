@@ -32,7 +32,6 @@ import java.util.Optional;
 import org.apache.commons.lang3.SerializationUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
-import org.apache.syncope.client.console.PreferenceManager;
 import org.apache.syncope.client.console.SyncopeConsoleSession;
 import org.apache.syncope.client.console.SyncopeWebApplication;
 import org.apache.syncope.client.console.audit.AuditHistoryModal;
@@ -165,41 +164,45 @@ public class RealmDirectoryPanel
                 new ResourceModel(Constants.KEY_FIELD_NAME, Constants.KEY_FIELD_NAME), Constants.KEY_FIELD_NAME));
 
         List<IColumn<RealmTO, String>> prefcolumns = new ArrayList<>();
-        PreferenceManager.getList(IdRepoConstants.PREF_REALM_DETAILS_VIEW).stream().
-                filter(name -> !Constants.KEY_FIELD_NAME.equalsIgnoreCase(name)).
-                forEach(name -> addPropertyColumn(
-                name,
-                ReflectionUtils.findField(RealmTO.class, name),
-                prefcolumns));
-
-        PreferenceManager.getList(IdRepoConstants.PREF_REALM_PLAIN_ATTRS_VIEW).stream().
-                map(a -> plainSchemas.stream().filter(p -> p.getKey().equals(a)).findFirst()).
-                flatMap(Optional::stream).
-                forEach(s -> prefcolumns.add(new AttrColumn<>(
-                s.getKey(), s.getLabel(SyncopeConsoleSession.get().getLocale()), SchemaType.PLAIN)));
-
-        PreferenceManager.getList(IdRepoConstants.PREF_REALM_DER_ATTRS_VIEW).stream().
-                map(a -> derSchemas.stream().filter(p -> p.getKey().equals(a)).findFirst()).
-                flatMap(Optional::stream).
-                forEach(s -> prefcolumns.add(new AttrColumn<>(
-                s.getKey(), s.getLabel(SyncopeConsoleSession.get().getLocale()), SchemaType.DERIVED)));
-
-        // Add defaults in case of no selection
-        if (prefcolumns.isEmpty()) {
-            for (String name : RealmDisplayAttributesModalPanel.DEFAULT_COLUMNS) {
-                addPropertyColumn(
-                        name,
-                        ReflectionUtils.findField(RealmTO.class, name),
-                        prefcolumns);
+        for (String column : getColumnSelection()) {
+            if (column.startsWith(DisplayColumnSelection.DETAIL)) {
+                String key = column.substring(DisplayColumnSelection.DETAIL.length());
+                addPropertyColumn(key, ReflectionUtils.findField(RealmTO.class, key), prefcolumns);
+            } else if (column.startsWith(DisplayColumnSelection.PLAIN)) {
+                String key = column.substring(DisplayColumnSelection.PLAIN.length());
+                plainSchemas.stream().filter(schema -> schema.getKey().equals(key)).findFirst().
+                        ifPresent(schema -> prefcolumns.add(new AttrColumn<>(
+                        key, schema.getLabel(SyncopeConsoleSession.get().getLocale()), SchemaType.PLAIN)));
+            } else if (column.startsWith(DisplayColumnSelection.DERIVED)) {
+                String key = column.substring(DisplayColumnSelection.DERIVED.length());
+                derSchemas.stream().filter(schema -> schema.getKey().equals(key)).findFirst().
+                        ifPresent(schema -> prefcolumns.add(new AttrColumn<>(
+                        key, schema.getLabel(SyncopeConsoleSession.get().getLocale()), SchemaType.DERIVED)));
             }
-
-            PreferenceManager.set(
-                    IdRepoConstants.PREF_REALM_DETAILS_VIEW,
-                    RealmDisplayAttributesModalPanel.DEFAULT_COLUMNS);
         }
 
         columns.addAll(prefcolumns);
         return columns;
+    }
+
+    protected List<String> getColumnSelection() {
+        return DisplayColumnSelection.read(
+                RealmDisplayAttributesModalPanel.getPrefColumnView(),
+                "REALM",
+                getDefaultColumnSelection(),
+                DisplayColumnSelection.available(
+                        RealmDisplayAttributesModalPanel.AVAILABLE_COLUMNS,
+                        plainSchemas.stream().map(PlainSchemaTO::getKey).toList(),
+                        derSchemas.stream().map(DerSchemaTO::getKey).toList()));
+    }
+
+    /**
+     * Ordered column names, resolved against the available native fields and schemas.
+     *
+     * @return default columns when no display preferences have been saved
+     */
+    protected List<String> getDefaultColumnSelection() {
+        return RealmDisplayAttributesModalPanel.DEFAULT_COLUMNS;
     }
 
     protected void addPropertyColumn(
@@ -235,8 +238,9 @@ public class RealmDirectoryPanel
                         displayAttributeModal,
                         page.getPageReference(),
                         RealmDisplayAttributesModalPanel.AVAILABLE_COLUMNS,
-                        plainSchemas.stream().map(PlainSchemaTO::getKey).sorted().toList(),
-                        derSchemas.stream().map(DerSchemaTO::getKey).sorted().toList())));
+                        plainSchemas,
+                        derSchemas,
+                        getColumnSelection())));
                 displayAttributeModal.header(new ResourceModel("any.attr.display"));
                 displayAttributeModal.show(true);
             }

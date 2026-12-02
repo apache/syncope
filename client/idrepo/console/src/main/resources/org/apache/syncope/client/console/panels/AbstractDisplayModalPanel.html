@@ -18,39 +18,8 @@ under the License.
 -->
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:wicket="http://wicket.apache.org">
   <wicket:extend>
-    <div class="form-group">
-      <span wicket:id="container">
-        <div class="card">
-          <div class="card-header with-border">
-            <h3 class="card-title"><wicket:message key="details"/></h3>
-          </div>
-          <div class="card-body">
-            <div id="group-forum">
-              <span wicket:id="details">[details]</span>
-            </div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-header with-border">
-            <h3 class="card-title"><wicket:message key="plainSchemas"/></h3>
-          </div>
-          <div class="card-body">
-            <div id="group-forum-plain">
-              <span wicket:id="plainSchemas">[plainSchemas]</span>
-            </div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-header with-border">
-            <h3 class="card-title"><wicket:message key="derSchemas"/></h3>
-          </div>
-          <div class="card-body">
-            <div id="group-forum-der">
-              <span wicket:id="derSchemas">[derSchemas]</span>
-            </div>
-          </div>
-        </div>
-      </span>
+    <div wicket:id="container" class="column-display">
+      <div wicket:id="columns">[columns]</div>
     </div>
   </wicket:extend>
 </html>

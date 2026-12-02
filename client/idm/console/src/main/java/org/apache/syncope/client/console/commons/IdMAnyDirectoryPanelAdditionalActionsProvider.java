@@ -22,11 +22,10 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import org.apache.syncope.client.console.PreferenceManager;
 import org.apache.syncope.client.console.SyncopeConsoleSession;
 import org.apache.syncope.client.console.pages.BasePage;
 import org.apache.syncope.client.console.panels.AnyDirectoryPanel;
-import org.apache.syncope.client.console.panels.AnyDisplayAttributesModalPanel;
+import org.apache.syncope.client.console.panels.DisplayColumnSelection;
 import org.apache.syncope.client.console.rest.BaseRestClient;
 import org.apache.syncope.client.console.rest.ImplementationRestClient;
 import org.apache.syncope.client.console.rest.ReconciliationRestClient;
@@ -150,7 +149,7 @@ public class IdMAnyDirectoryPanelAdditionalActionsProvider implements AnyDirecto
 
             @Override
             public void onClick(final AjaxRequestTarget target) {
-                CSVPushSpec spec = csvPushSpec(type, pSchemaNames, dSchemaNames);
+                CSVPushSpec spec = csvPushSpec(type, pSchemaNames, dSchemaNames, panel.getColumnSelection());
                 AnyQuery query = csvAnyQuery(realm, fiql.getObject(), rows, panel.getDataProvider());
 
                 target.add(modal.setContent(new CSVPushWizardBuilder(
@@ -192,15 +191,19 @@ public class IdMAnyDirectoryPanelAdditionalActionsProvider implements AnyDirecto
     protected CSVPushSpec csvPushSpec(
             final String type,
             final List<String> pSchemaNames,
-            final List<String> dSchemaNames) {
+            final List<String> dSchemaNames,
+            final List<String> selection) {
 
         return new CSVPushSpec.Builder(type).
-                fields(PreferenceManager.getList(AnyDisplayAttributesModalPanel.getPrefDetailView(type)).
-                        stream().filter(name -> !Constants.KEY_FIELD_NAME.equalsIgnoreCase(name)).toList()).
-                plainAttrs(PreferenceManager.getList(AnyDisplayAttributesModalPanel.getPrefPlainAttributeView(type)).
-                        stream().filter(pSchemaNames::contains).toList()).
-                derAttrs(PreferenceManager.getList(AnyDisplayAttributesModalPanel.getPrefPlainAttributeView(type)).
-                        stream().filter(dSchemaNames::contains).toList()).
+                fields(selection.stream().filter(column -> column.startsWith(DisplayColumnSelection.DETAIL)).
+                        map(column -> column.substring(DisplayColumnSelection.DETAIL.length())).
+                        filter(name -> !Constants.KEY_FIELD_NAME.equalsIgnoreCase(name)).toList()).
+                plainAttrs(selection.stream().filter(column -> column.startsWith(DisplayColumnSelection.PLAIN)).
+                        map(column -> column.substring(DisplayColumnSelection.PLAIN.length())).
+                        filter(pSchemaNames::contains).toList()).
+                derAttrs(selection.stream().filter(column -> column.startsWith(DisplayColumnSelection.DERIVED)).
+                        map(column -> column.substring(DisplayColumnSelection.DERIVED.length())).
+                        filter(dSchemaNames::contains).toList()).
                 build();
     }
 

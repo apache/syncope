@@ -43,8 +43,6 @@ import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.common.lib.request.AnyObjectUR;
 import org.apache.syncope.common.lib.to.AnyObjectTO;
 import org.apache.syncope.common.lib.to.AnyTypeClassTO;
-import org.apache.syncope.common.lib.to.DerSchemaTO;
-import org.apache.syncope.common.lib.to.PlainSchemaTO;
 import org.apache.syncope.common.lib.to.ProvisioningResult;
 import org.apache.syncope.common.lib.types.AnyEntitlement;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
@@ -72,7 +70,7 @@ public class AnyObjectDirectoryPanel extends AnyDirectoryPanel<AnyObjectTO, AnyO
     }
 
     @Override
-    protected String[] getDefaultAttributeSelection() {
+    protected List<String> getDefaultColumnSelection() {
         return AnyObjectDisplayAttributesModalPanel.DEFAULT_SELECTION;
     }
 
@@ -89,9 +87,10 @@ public class AnyObjectDirectoryPanel extends AnyDirectoryPanel<AnyObjectTO, AnyO
                 target.add(displayAttributeModal.setContent(new AnyObjectDisplayAttributesModalPanel<>(
                         displayAttributeModal,
                         page.getPageReference(),
-                        plainSchemas.stream().map(PlainSchemaTO::getKey).sorted().toList(),
-                        derSchemas.stream().map(DerSchemaTO::getKey).sorted().toList(),
-                        type)));
+                        plainSchemas,
+                        derSchemas,
+                        type,
+                        getColumnSelection())));
                 displayAttributeModal.addSubmitButton();
                 displayAttributeModal.header(new ResourceModel("any.attr.display"));
                 displayAttributeModal.show(true);
