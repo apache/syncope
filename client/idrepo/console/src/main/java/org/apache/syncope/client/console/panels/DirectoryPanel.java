@@ -202,7 +202,8 @@ public abstract class DirectoryPanel<
         altDefaultModal.size(Modal.Size.Large);
         setWindowClosedReloadCallback(altDefaultModal);
 
-        displayAttributeModal.size(Modal.Size.Default);
+        displayAttributeModal.size(Modal.Size.Extra_large);
+        displayAttributeModal.changeCloseButtonLabel(displayAttributeModal.getString("cancel"));
         displayAttributeModal.addSubmitButton();
         displayAttributeModal.setWindowClosedCallback(target -> {
             EventDataWrapper data = new EventDataWrapper();

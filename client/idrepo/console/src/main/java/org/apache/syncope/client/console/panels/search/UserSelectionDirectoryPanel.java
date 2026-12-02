@@ -42,7 +42,7 @@ public final class UserSelectionDirectoryPanel extends AnySelectionDirectoryPane
     }
 
     @Override
-    protected String[] getDefaultAttributeSelection() {
+    protected List<String> getDefaultColumnSelection() {
         return UserDisplayAttributesModalPanel.DEFAULT_SELECTION;
     }
 

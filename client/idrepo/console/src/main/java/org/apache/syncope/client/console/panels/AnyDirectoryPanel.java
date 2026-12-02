@@ -27,9 +27,7 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.stream.Collectors;
-import org.apache.syncope.client.console.PreferenceManager;
 import org.apache.syncope.client.console.SyncopeConsoleSession;
 import org.apache.syncope.client.console.SyncopeWebApplication;
 import org.apache.syncope.client.console.commons.AnyDataProvider;
@@ -49,6 +47,7 @@ import org.apache.syncope.client.ui.commons.status.ConnObjectWrapper;
 import org.apache.syncope.client.ui.commons.wizards.any.AnyWrapper;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.SyncopeConstants;
+import org.apache.syncope.common.lib.search.SearchableFields;
 import org.apache.syncope.common.lib.to.AnyTO;
 import org.apache.syncope.common.lib.to.AnyTypeClassTO;
 import org.apache.syncope.common.lib.to.ConnObject;
@@ -175,44 +174,48 @@ public abstract class AnyDirectoryPanel<A extends AnyTO, E extends AbstractAnyRe
                 new ResourceModel(Constants.KEY_FIELD_NAME, Constants.KEY_FIELD_NAME), Constants.KEY_FIELD_NAME));
 
         List<IColumn<A, String>> prefcolumns = new ArrayList<>();
-        PreferenceManager.getList(AnyDisplayAttributesModalPanel.getPrefDetailView(type)).stream().
-                filter(name -> !Constants.KEY_FIELD_NAME.equalsIgnoreCase(name)).
-                forEach(name -> addPropertyColumn(
-                name,
-                ReflectionUtils.findField(AnyDisplayAttributesModalPanel.getTOClass(type), name),
-                prefcolumns));
-
-        PreferenceManager.getList(AnyDisplayAttributesModalPanel.getPrefPlainAttributeView(type)).stream().
-                map(a -> plainSchemas.stream().filter(p -> p.getKey().equals(a)).findFirst()).
-                flatMap(Optional::stream).
-                forEach(s -> prefcolumns.add(new AttrColumn<>(
-                s.getKey(), s.getLabel(SyncopeConsoleSession.get().getLocale()), SchemaType.PLAIN)));
-
-        PreferenceManager.getList(AnyDisplayAttributesModalPanel.getPrefDerivedAttributeView(type)).stream().
-                map(a -> derSchemas.stream().filter(p -> p.getKey().equals(a)).findFirst()).
-                flatMap(Optional::stream).
-                forEach(s -> prefcolumns.add(new AttrColumn<>(
-                s.getKey(), s.getLabel(SyncopeConsoleSession.get().getLocale()), SchemaType.DERIVED)));
-
-        // Add defaults in case of no selection
-        if (prefcolumns.isEmpty()) {
-            for (String name : getDefaultAttributeSelection()) {
+        for (String column : getColumnSelection()) {
+            if (column.startsWith(DisplayColumnSelection.DETAIL)) {
+                String key = column.substring(DisplayColumnSelection.DETAIL.length());
                 addPropertyColumn(
-                        name,
-                        ReflectionUtils.findField(AnyDisplayAttributesModalPanel.getTOClass(type), name),
+                        key,
+                        ReflectionUtils.findField(AnyDisplayAttributesModalPanel.getTOClass(type), key),
                         prefcolumns);
+            } else if (column.startsWith(DisplayColumnSelection.PLAIN)) {
+                String key = column.substring(DisplayColumnSelection.PLAIN.length());
+                plainSchemas.stream().filter(schema -> schema.getKey().equals(key)).findFirst().
+                        ifPresent(schema -> prefcolumns.add(new AttrColumn<>(
+                        key, schema.getLabel(SyncopeConsoleSession.get().getLocale()), SchemaType.PLAIN)));
+            } else if (column.startsWith(DisplayColumnSelection.DERIVED)) {
+                String key = column.substring(DisplayColumnSelection.DERIVED.length());
+                derSchemas.stream().filter(schema -> schema.getKey().equals(key)).findFirst().
+                        ifPresent(schema -> prefcolumns.add(new AttrColumn<>(
+                        key, schema.getLabel(SyncopeConsoleSession.get().getLocale()), SchemaType.DERIVED)));
             }
-
-            PreferenceManager.set(
-                    AnyDisplayAttributesModalPanel.getPrefDetailView(type),
-                    List.of(getDefaultAttributeSelection()));
         }
 
         columns.addAll(prefcolumns);
         return columns;
     }
 
-    protected abstract String[] getDefaultAttributeSelection();
+    public List<String> getColumnSelection() {
+        return DisplayColumnSelection.read(
+                AnyDisplayAttributesModalPanel.getPrefColumnView(type),
+                type,
+                getDefaultColumnSelection(),
+                DisplayColumnSelection.available(
+                        SearchableFields.get(AnyDisplayAttributesModalPanel.getTOClass(type)).keySet().stream().
+                                sorted().toList(),
+                        plainSchemas.stream().map(PlainSchemaTO::getKey).toList(),
+                        derSchemas.stream().map(DerSchemaTO::getKey).toList()));
+    }
+
+    /**
+     * Ordered column names, resolved against the available native fields and schemas.
+     *
+     * @return default columns when no display preferences have been saved
+     */
+    protected abstract List<String> getDefaultColumnSelection();
 
     protected void addPropertyColumn(
             final String name,

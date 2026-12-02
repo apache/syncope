@@ -333,6 +333,10 @@ public class SyncopeWebApplication extends WicketBootSecuredWebApplication imple
         return props.getDefaultAnyPanelClass();
     }
 
+    public String getDefaultDirectoryColumns(final String type) {
+        return props.getColumn().getDefaults().get(type);
+    }
+
     @Override
     public String getAdminUser() {
         return props.getAdminUser();

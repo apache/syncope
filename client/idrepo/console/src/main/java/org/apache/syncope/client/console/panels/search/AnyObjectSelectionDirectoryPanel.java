@@ -43,7 +43,7 @@ public final class AnyObjectSelectionDirectoryPanel
     }
 
     @Override
-    protected String[] getDefaultAttributeSelection() {
+    protected List<String> getDefaultColumnSelection() {
         return AnyObjectDisplayAttributesModalPanel.DEFAULT_SELECTION;
     }
 

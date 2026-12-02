@@ -42,7 +42,7 @@ public final class GroupSelectionDirectoryPanel extends AnySelectionDirectoryPan
     }
 
     @Override
-    protected String[] getDefaultAttributeSelection() {
+    protected List<String> getDefaultColumnSelection() {
         return GroupDisplayAttributesModalPanel.DEFAULT_SELECTION;
     }
 
