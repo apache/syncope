@@ -18,11 +18,33 @@
  */
 package org.apache.syncope.core.provisioning.java.data;
 
+import org.apache.syncope.common.lib.request.AnyCR;
+import org.apache.syncope.common.lib.request.AnyUR;
+import org.apache.syncope.common.lib.request.UserCR;
+import org.apache.syncope.common.lib.request.UserUR;
 import org.apache.syncope.common.lib.to.RemediationTO;
 import org.apache.syncope.core.persistence.api.entity.Remediation;
 import org.apache.syncope.core.provisioning.api.data.RemediationDataBinder;
 
 public class RemediationDataBinderImpl implements RemediationDataBinder {
+
+    protected AnyCR maskPasswords(final AnyCR anyCR) {
+        if (anyCR instanceof final UserCR userCR) {
+            userCR.setPassword(null);
+            userCR.getLinkedAccounts().forEach(account -> account.setPassword(null));
+        }
+        return anyCR;
+    }
+
+    protected AnyUR maskPasswords(final AnyUR anyUR) {
+        if (anyUR instanceof final UserUR userUR) {
+            userUR.setPassword(null);
+            userUR.getLinkedAccounts().stream().
+                    filter(patch -> patch.getLinkedAccountTO() != null).
+                    forEach(patch -> patch.getLinkedAccountTO().setPassword(null));
+        }
+        return anyUR;
+    }
 
     @Override
     public RemediationTO getRemediationTO(final Remediation remediation) {
@@ -35,13 +57,13 @@ public class RemediationDataBinderImpl implements RemediationDataBinder {
 
         switch (remediation.getOperation()) {
             case CREATE:
-                remediationTO.setAnyCRPayload(
-                        remediation.getPayloadAsCR(remediation.getAnyType().getKind().getCRClass()));
+                AnyCR anyCR = remediation.getPayloadAsCR(remediation.getAnyType().getKind().getCRClass());
+                remediationTO.setAnyCRPayload(maskPasswords(anyCR));
                 break;
 
             case UPDATE:
-                remediationTO.setAnyURPayload(
-                        remediation.getPayloadAsUR(remediation.getAnyType().getKind().getURClass()));
+                AnyUR anyUR = remediation.getPayloadAsUR(remediation.getAnyType().getKind().getURClass());
+                remediationTO.setAnyURPayload(maskPasswords(anyUR));
                 break;
 
             case DELETE:
