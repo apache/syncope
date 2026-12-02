@@ -41,6 +41,7 @@ import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.IdMEntitlement;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.RemediationDAO;
+import org.apache.syncope.core.persistence.api.entity.AnyType;
 import org.apache.syncope.core.persistence.api.entity.Remediation;
 import org.apache.syncope.core.provisioning.api.data.RemediationDataBinder;
 import org.junit.jupiter.api.AfterEach;
@@ -100,6 +101,11 @@ class RemediationLogicTest {
                 Map.of(IdMEntitlement.REMEDIATION_REMEDY, Set.of(SyncopeConstants.ROOT_REALM)));
 
         Remediation remediation = mock(Remediation.class);
+        when(remediation.getAnyType()).thenAnswer(ic -> {
+            AnyType user = mock(AnyType.class);
+            when(user.getKind()).thenReturn(AnyTypeKind.USER);
+            return user;
+        });
         RemediationTO remediationTO = new RemediationTO();
         remediationTO.setKey("key");
         remediationTO.setAnyType(AnyTypeKind.USER.name());
