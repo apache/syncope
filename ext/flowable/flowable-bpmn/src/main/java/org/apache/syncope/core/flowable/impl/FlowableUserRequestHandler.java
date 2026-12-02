@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import org.apache.commons.lang3.SerializationUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.syncope.common.lib.form.FormProperty;
@@ -257,7 +258,7 @@ public class FlowableUserRequestHandler implements UserRequestHandler {
         engine.getRuntimeService().
                 createProcessInstanceQuery().processDefinitionId(processDefinitionId).list().
                 forEach(procInst -> engine.getRuntimeService().deleteProcessInstance(
-                procInst.getId(), "Cascade Delete process definition " + processDefinitionId));
+                        procInst.getId(), "Cascade Delete process definition " + processDefinitionId));
     }
 
     @Override
@@ -269,7 +270,7 @@ public class FlowableUserRequestHandler implements UserRequestHandler {
             engine.getRuntimeService().createNativeProcessInstanceQuery().
                     sql(createProcessInstanceQuery(user.getKey()).toString()).
                     list().forEach(procInst -> engine.getRuntimeService().deleteProcessInstance(
-                    procInst.getId(), "Cascade Delete user " + user.getUsername()));
+                            procInst.getId(), "Cascade Delete user " + user.getUsername()));
         }
     }
 
@@ -363,6 +364,24 @@ public class FlowableUserRequestHandler implements UserRequestHandler {
         return StringUtils.substringAfter(procBusinessKey, ":");
     }
 
+    protected void maskPasswords(final UserRequestForm formTO) {
+        if (formTO.getUserTO() != null) {
+            UserTO userTO = SerializationUtils.clone(formTO.getUserTO());
+            userTO.setPassword(null);
+            userTO.getLinkedAccounts().forEach(account -> account.setPassword(null));
+            formTO.setUserTO(userTO);
+        }
+
+        if (formTO.getUserUR() != null) {
+            UserUR userUR = SerializationUtils.clone(formTO.getUserUR());
+            userUR.setPassword(null);
+            userUR.getLinkedAccounts().stream().
+                    filter(patch -> patch.getLinkedAccountTO() != null).
+                    forEach(patch -> patch.getLinkedAccountTO().setPassword(null));
+            formTO.setUserUR(userUR);
+        }
+    }
+
     protected UserRequestForm getHistoricFormTO(
             final String procInstId,
             final String taskId,
@@ -393,6 +412,8 @@ public class FlowableUserRequestHandler implements UserRequestHandler {
             propertyTO.setValue(prop.getPropertyValue());
             return propertyTO;
         }).toList());
+
+        maskPasswords(formTO);
 
         return formTO;
     }
@@ -456,6 +477,8 @@ public class FlowableUserRequestHandler implements UserRequestHandler {
             }
             return propertyTO;
         }).toList());
+
+        maskPasswords(formTO);
 
         return formTO;
     }
@@ -533,8 +556,8 @@ public class FlowableUserRequestHandler implements UserRequestHandler {
                 pageable.getPageSize() * pageable.getPageNumber(),
                 pageable.getPageSize()).stream().
                 map(task -> task instanceof final HistoricTaskInstance historicTaskInstance
-                ? FlowableUserRequestHandler.this.getForm(historicTaskInstance)
-                : FlowableUserRequestHandler.this.getForm(task)).
+                        ? FlowableUserRequestHandler.this.getForm(historicTaskInstance)
+                        : FlowableUserRequestHandler.this.getForm(task)).
                 toList();
 
         return new SyncopePage<>(result, pageable, query.count());
@@ -649,6 +672,23 @@ public class FlowableUserRequestHandler implements UserRequestHandler {
                 orElseThrow(() -> new NotFoundException("User for process instance id " + procInstId));
 
         Set<String> preTasks = FlowableRuntimeUtils.getPerformedTasks(engine, procInstId);
+
+        // restore or update password
+        if (form.getUserUR() != null
+                && form.getUserUR().getPassword() != null
+                && StringUtils.isNotBlank(form.getUserUR().getPassword().getValue())) {
+
+            Optional.ofNullable(engine.getRuntimeService().
+                    getVariable(procInstId, FlowableRuntimeUtils.USER_UR, UserUR.class)).ifPresent(stored -> {
+
+                stored.setPassword(form.getUserUR().getPassword());
+                engine.getRuntimeService().setVariable(procInstId, FlowableRuntimeUtils.USER_UR, stored);
+                engine.getRuntimeService().setVariable(
+                        procInstId,
+                        FlowableRuntimeUtils.ENCRYPTED_PWD,
+                        FlowableRuntimeUtils.encrypt(form.getUserUR().getPassword().getValue()));
+            });
+        }
 
         engine.getRuntimeService().setVariable(procInstId, FlowableRuntimeUtils.TASK, "submit");
         engine.getRuntimeService().setVariable(procInstId, FlowableRuntimeUtils.FORM_SUBMITTER, authUser);
