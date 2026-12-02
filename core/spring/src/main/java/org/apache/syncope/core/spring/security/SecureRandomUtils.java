@@ -86,6 +86,12 @@ public final class SecureRandomUtils {
         return origin + RANDOM.nextLong(origin, bound);
     }
 
+    public static byte[] generateRandomBytes(final int length) {
+        byte[] bytes = new byte[length];
+        RANDOM.nextBytes(bytes);
+        return bytes;
+    }
+
     public static UUID generateRandomUUID() {
         return UUID_GENERATOR.generate();
     }

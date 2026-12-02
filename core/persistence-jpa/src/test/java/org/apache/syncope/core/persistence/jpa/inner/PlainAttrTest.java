@@ -175,9 +175,9 @@ class PlainAttrTest extends AbstractTest {
         attr.setSchema(obscureWithDecodeConversionPattern.getKey());
         attr.add(validator, "testvalue");
 
-        assertEquals(encryptorManager.getInstance(obscureWithDecodeConversionPattern.getSecretKey()).
-                encode("testvalue", obscureWithDecodeConversionPattern.getCipherAlgorithm()),
-                attr.getValues().getFirst().getStringValue());
+        assertEquals("testvalue", encryptorManager.getInstance(obscureWithDecodeConversionPattern.getSecretKey()).
+                decode(attr.getValues().getFirst().getStringValue(),
+                        obscureWithDecodeConversionPattern.getCipherAlgorithm()));
 
         obscureWithDecodeConversionPattern.setConversionPattern(SyncopeConstants.ENCRYPTED_DECODE_CONVERSION_PATTERN);
         plainSchemaDAO.save(obscureWithDecodeConversionPattern);

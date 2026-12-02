@@ -65,8 +65,9 @@ specification. See <<jws-signature>> for more details.
 |Value from the Maven property `secretKey`
 |Key used for AES-based encryption / decryption: besides password values, this is also used whenever reversible
 encryption is needed. +
-The actual value length is used to drive the AES algorithm variant selection:
-16 characters implies `AES-128`, 24 selects `AES-192` and 32 configures `AES-256`.
+It must be 16, 24 or 32 characters long. New values are encrypted with `AES/GCM` using a key derived from the
+configured one and a random salt / IV per value, and stored with the `\{SYNCOPE-AES-GCM}` prefix; values written with
+the legacy `AES/ECB` format remain readable.
 |`security.connIdEncKey`
 |Value from the Maven property `connIdEncKey`
 |Key used by https://connid.tirasa.net[ConnId^] to encrypt / decrypt passwords and other sensitive values persisted in
