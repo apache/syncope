@@ -23,6 +23,7 @@ import java.util.Base64;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.identityconnectors.common.security.GuardedString;
+import org.identityconnectors.framework.common.objects.OperationalAttributes;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.JsonParser;
 import tools.jackson.databind.JsonNode;
@@ -62,5 +63,17 @@ public abstract class AbstractValueDeserializer<T extends Object> extends ValueD
         }
 
         return values;
+    }
+
+    protected List<Object> ensurePasswordValues(final String name, final List<Object> values) {
+        if (!OperationalAttributes.PASSWORD_NAME.equals(name)) {
+            return values;
+        }
+
+        return values.stream().
+                map(value -> value instanceof final String string
+                        ? new GuardedString(string.toCharArray())
+                        : value).
+                toList();
     }
 }

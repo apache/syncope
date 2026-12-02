@@ -49,7 +49,9 @@ import org.apache.syncope.core.persistence.api.entity.task.PullTask;
 import org.apache.syncope.core.persistence.api.entity.task.SchedTask;
 import org.apache.syncope.core.persistence.api.entity.task.TaskUtils;
 import org.apache.syncope.core.persistence.api.entity.task.TaskUtilsFactory;
+import org.apache.syncope.core.provisioning.api.AuditManager;
 import org.apache.syncope.core.provisioning.api.data.TaskDataBinder;
+import org.identityconnectors.framework.common.objects.ObjectClass;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -107,11 +109,16 @@ class TaskDataBinderTest extends AbstractDataBinderTest {
         PropagationTaskTO taskTO = binder.getTaskTO(task, taskUtilsFactory.getInstance(task), true);
         assertEquals(PROPAGATION_TASK_KEY, taskTO.getKey());
         assertEquals(ResourceOperation.UPDATE, taskTO.getOperation());
-        assertEquals("__ACCOUNT__", taskTO.getObjectClassName());
+        assertEquals(ObjectClass.ACCOUNT_NAME, taskTO.getObjectClassName());
         assertEquals("ws-target-resource-2", taskTO.getResource());
         assertEquals(AnyTypeKind.USER, taskTO.getAnyTypeKind());
         assertEquals("1417acbe-cbf6-4277-9372-e75e04f97000", taskTO.getEntityKey());
         assertEquals(1, taskTO.getExecutions().size());
+
+        assertNotNull(taskTO.getPropagationData());
+        assertFalse(taskTO.getPropagationData().contains("encryptedBytes"));
+        assertFalse(taskTO.getPropagationData().contains("m9nh2US0Sa6m+cXccCq0Xw=="));
+        assertTrue(taskTO.getPropagationData().contains(AuditManager.MASKED_VALUE));
 
         ExecTO execTO = binder.getExecTO(task.getExecs().getFirst());
         assertEquals(task.getKey(), execTO.getRefKey());
