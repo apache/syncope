@@ -18,6 +18,7 @@
  */
 package org.apache.syncope.fit.core;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -44,6 +45,7 @@ import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.syncope.client.lib.SyncopeClient;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.SyncopeConstants;
+import org.apache.syncope.common.lib.request.UserCR;
 import org.apache.syncope.common.lib.to.ConnIdBundle;
 import org.apache.syncope.common.lib.to.ConnIdObjectClass;
 import org.apache.syncope.common.lib.to.ConnInstanceTO;
@@ -51,12 +53,15 @@ import org.apache.syncope.common.lib.to.Item;
 import org.apache.syncope.common.lib.to.Mapping;
 import org.apache.syncope.common.lib.to.Provision;
 import org.apache.syncope.common.lib.to.ResourceTO;
+import org.apache.syncope.common.lib.to.RoleTO;
+import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.ConnConfPropSchema;
 import org.apache.syncope.common.lib.types.ConnConfProperty;
 import org.apache.syncope.common.lib.types.ConnPoolConf;
 import org.apache.syncope.common.lib.types.ConnectorCapability;
+import org.apache.syncope.common.lib.types.IdMEntitlement;
 import org.apache.syncope.common.rest.api.service.ConnectorService;
 import org.apache.syncope.common.rest.api.service.ResourceService;
 import org.apache.syncope.fit.AbstractITCase;
@@ -524,6 +529,61 @@ public class ConnectorITCase extends AbstractITCase {
             ConnConfProperty reloadScriptOnExecution = scriptedsql.getConf("reloadScriptOnExecution").get();
             reloadScriptOnExecution.getValues().set(0, "true");
             CONNECTOR_SERVICE.update(scriptedsql);
+        }
+    }
+
+    @Test
+    public void updateRealmDelegatedAdministration() {
+        RoleTO readRole = new RoleTO();
+        readRole.setKey("connectorRead_" + getUUIDString());
+        readRole.getEntitlements().add(IdMEntitlement.CONNECTOR_READ);
+        readRole.getRealms().add(SyncopeConstants.ROOT_REALM);
+        readRole = createRole(readRole);
+
+        RoleTO updateRole = new RoleTO();
+        updateRole.setKey("connectorUpdate_" + getUUIDString());
+        updateRole.getEntitlements().add(IdMEntitlement.CONNECTOR_UPDATE);
+        updateRole.getRealms().add("/even/two");
+        updateRole = createRole(updateRole);
+
+        UserCR userCR = UserITCase.getUniqueSample("connectorAdmin@syncope.apache.org");
+        userCR.setRealm("/even/two");
+        userCR.getRoles().add(readRole.getKey());
+        userCR.getRoles().add(updateRole.getKey());
+        UserTO user = createUser(userCR).getEntity();
+
+        String victimKey = "5ffbb4ac-a8c3-4b44-b699-11b398a1ba08";
+        String managedKey = "44c02549-19c3-483c-8025-4919c3283c37";
+
+        ConnInstanceTO victim = CONNECTOR_SERVICE.read(victimKey, Locale.ENGLISH.getLanguage());
+        ConnInstanceTO managed = CONNECTOR_SERVICE.read(managedKey, Locale.ENGLISH.getLanguage());
+
+        try {
+            ConnectorService userService = CLIENT_FACTORY.create(user.getUsername(), DEFAULT_PASSWORD).
+                    getService(ConnectorService.class);
+
+            ConnInstanceTO update = userService.read(victimKey, Locale.ENGLISH.getLanguage());
+            update.setAdminRealm("/even/two");
+            update.setDisplayName("changed by delegated admin");
+
+            SyncopeClientException e = assertThrows(SyncopeClientException.class,
+                    () -> userService.update(update));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+
+            ConnInstanceTO unchanged = CONNECTOR_SERVICE.read(victimKey, Locale.ENGLISH.getLanguage());
+            assertEquals(SyncopeConstants.ROOT_REALM, unchanged.getAdminRealm());
+            assertEquals(victim.getDisplayName(), unchanged.getDisplayName());
+
+            ConnInstanceTO allowed = userService.read(managedKey, Locale.ENGLISH.getLanguage());
+            allowed.setDisplayName("updated by delegated admin");
+            assertDoesNotThrow(() -> userService.update(allowed));
+            assertEquals("updated by delegated admin",
+                    CONNECTOR_SERVICE.read(managedKey, Locale.ENGLISH.getLanguage()).getDisplayName());
+        } finally {
+            CONNECTOR_SERVICE.update(managed);
+            USER_SERVICE.delete(user.getKey());
+            ROLE_SERVICE.delete(readRole.getKey());
+            ROLE_SERVICE.delete(updateRole.getKey());
         }
     }
 

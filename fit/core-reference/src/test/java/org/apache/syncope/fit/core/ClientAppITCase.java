@@ -18,6 +18,7 @@
  */
 package org.apache.syncope.fit.core;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -35,13 +36,18 @@ import org.apache.syncope.common.lib.OIDCStandardScope;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.policy.AccessPolicyTO;
 import org.apache.syncope.common.lib.policy.AuthPolicyTO;
+import org.apache.syncope.common.lib.request.UserCR;
 import org.apache.syncope.common.lib.to.CASSPClientAppTO;
 import org.apache.syncope.common.lib.to.OIDCOpEntityTO;
 import org.apache.syncope.common.lib.to.OIDCRPClientAppTO;
+import org.apache.syncope.common.lib.to.RoleTO;
 import org.apache.syncope.common.lib.to.SAML2SPClientAppTO;
+import org.apache.syncope.common.lib.to.UserTO;
+import org.apache.syncope.common.lib.types.AMEntitlement;
 import org.apache.syncope.common.lib.types.ClientAppType;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.PolicyType;
+import org.apache.syncope.common.rest.api.service.ClientAppService;
 import org.apache.syncope.fit.AbstractITCase;
 import org.junit.jupiter.api.Test;
 
@@ -248,6 +254,67 @@ public class ClientAppITCase extends AbstractITCase {
         updated = CLIENT_APP_SERVICE.read(ClientAppType.OIDCRP, updated.getKey());
         assertTrue(updated.getTokenExchangeAllowedActorTokenTypes().isEmpty());
         assertTrue(updated.getTokenExchangeRequiredActorTokenAttributes().isEmpty());
+    }
+
+    @Test
+    public void updateRealmDelegatedAdministration() {
+        RoleTO role = new RoleTO();
+        role.setKey("clientAppAdmin_" + getUUIDString());
+        role.getEntitlements().add(AMEntitlement.CLIENTAPP_UPDATE);
+        role.getRealms().add("/even");
+        role = createRole(role);
+
+        UserCR userCR = UserITCase.getUniqueSample("clientAppAdmin@syncope.apache.org");
+        userCR.setRealm("/even");
+        userCR.getRoles().add(role.getKey());
+        UserTO user = createUser(userCR).getEntity();
+
+        OIDCRPClientAppTO victim = buildOIDCRP();
+        victim.setRealm("/odd");
+        victim = createClientApp(ClientAppType.OIDCRP, victim);
+
+        OIDCRPClientAppTO managed = buildOIDCRP();
+        managed.setRealm("/even");
+        managed = createClientApp(ClientAppType.OIDCRP, managed);
+
+        try {
+            ClientAppService userService = CLIENT_FACTORY.create(user.getUsername(), DEFAULT_PASSWORD).
+                    getService(ClientAppService.class);
+
+            OIDCRPClientAppTO update = CLIENT_APP_SERVICE.read(ClientAppType.OIDCRP, victim.getKey());
+            update.setRealm("/even");
+            update.setClientSecret("attacker-secret");
+            update.getRedirectUris().clear();
+            update.getRedirectUris().add("https://acme.invalid/callback");
+            update.setDescription("changed by Alice");
+
+            SyncopeClientException e = assertThrows(SyncopeClientException.class,
+                    () -> userService.update(ClientAppType.OIDCRP, update));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+
+            OIDCRPClientAppTO unchanged = CLIENT_APP_SERVICE.read(ClientAppType.OIDCRP, victim.getKey());
+            assertEquals("/odd", unchanged.getRealm());
+            assertEquals(victim.getClientSecret(), unchanged.getClientSecret());
+            assertEquals(victim.getRedirectUris(), unchanged.getRedirectUris());
+            assertEquals(victim.getDescription(), unchanged.getDescription());
+
+            OIDCRPClientAppTO invalidRealmUpdate = CLIENT_APP_SERVICE.read(ClientAppType.OIDCRP, victim.getKey());
+            invalidRealmUpdate.setRealm("/doesnotexist");
+            e = assertThrows(SyncopeClientException.class,
+                    () -> userService.update(ClientAppType.OIDCRP, invalidRealmUpdate));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+
+            OIDCRPClientAppTO allowed = CLIENT_APP_SERVICE.read(ClientAppType.OIDCRP, managed.getKey());
+            allowed.setDescription("updated by Alice");
+            assertDoesNotThrow(() -> userService.update(ClientAppType.OIDCRP, allowed));
+            assertEquals("updated by Alice",
+                    CLIENT_APP_SERVICE.read(ClientAppType.OIDCRP, managed.getKey()).getDescription());
+        } finally {
+            CLIENT_APP_SERVICE.delete(ClientAppType.OIDCRP, victim.getKey());
+            CLIENT_APP_SERVICE.delete(ClientAppType.OIDCRP, managed.getKey());
+            USER_SERVICE.delete(user.getKey());
+            ROLE_SERVICE.delete(role.getKey());
+        }
     }
 
     @Test
