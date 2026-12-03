@@ -184,8 +184,7 @@ public class GroupRepoExtImpl extends AbstractAnyRepoExt<Group, Neo4jGroup> impl
 
         groups.stream().filter(Objects::nonNull).distinct().
                 map(this::findById).flatMap(Optional::stream).
-                forEach(group -> securityChecks(
-                        groupAuthRealms, group.getKey(), group.getRealm().getFullPath()));
+                forEach(group -> securityChecks(groupAuthRealms, group.getKey(), group.getRealm().getFullPath()));
     }
 
     @Override
@@ -287,21 +286,21 @@ public class GroupRepoExtImpl extends AbstractAnyRepoExt<Group, Neo4jGroup> impl
     @Override
     public boolean isManager(final String key) {
         long users = neo4jTemplate.count(
-                "MATCH (n:" + Neo4jGroup.NODE + " {id: $key})-"
+                "MATCH (n:" + Neo4jGroup.NODE + " {id: $key})<-"
                 + "[:" + AbstractAny.GROUP_MANAGER_REL + "]-"
                 + "(p:" + Neo4jUser.NODE + ") "
                 + "RETURN COUNT(p.id)",
                 Map.of("key", key));
 
         long groups = neo4jTemplate.count(
-                "MATCH (n:" + Neo4jGroup.NODE + " {id: $key})-"
+                "MATCH (n:" + Neo4jGroup.NODE + " {id: $key})<-"
                 + "[:" + AbstractAny.GROUP_MANAGER_REL + "]-"
                 + "(p:" + Neo4jGroup.NODE + ") "
                 + "RETURN COUNT(p.id)",
                 Map.of("key", key));
 
         long anyObjects = neo4jTemplate.count(
-                "MATCH (n:" + Neo4jGroup.NODE + " {id: $key})-"
+                "MATCH (n:" + Neo4jGroup.NODE + " {id: $key})<-"
                 + "[:" + AbstractAny.GROUP_MANAGER_REL + "]-"
                 + "(p:" + Neo4jAnyObject.NODE + ") "
                 + "RETURN COUNT(p.id)",
