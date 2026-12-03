@@ -25,7 +25,7 @@ data:
  DB_PASSWORD: {{.Values.syncopeEnvironment.userCreds}}
  DB_POOL_MAX: "{{.Values.syncopeEnvironment.dbPoolMax}}"
  DB_POOL_MIN: "{{.Values.syncopeEnvironment.dbPoolMin}}"
- JCACHE: caffeine
+ OPENJPA_REMOTE_COMMIT: sjvm
 ---
 apiVersion: extensions/v1beta1
 kind: Deployment

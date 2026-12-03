@@ -174,7 +174,7 @@ services:
        DB_PASSWORD: syncope
        DB_POOL_MAX: 20
        DB_POOL_MIN: 5
-       JCACHE: caffeine
+       OPENJPA_REMOTE_COMMIT: sjvm
        KEYMASTER_ADDRESS: http://localhost:8080/syncope/rest/keymaster
        KEYMASTER_USERNAME: ${ANONYMOUS_USER}
        KEYMASTER_PASSWORD: ${ANONYMOUS_KEY}
@@ -259,7 +259,7 @@ services:
        DB_PASSWORD: syncope
        DB_POOL_MAX: 20
        DB_POOL_MIN: 5
-       JCACHE: caffeine
+       OPENJPA_REMOTE_COMMIT: sjvm
        KEYMASTER_ADDRESS: keymaster:2181
        KEYMASTER_USERNAME: ${KEYMASTER_USERNAME:-}
        KEYMASTER_PASSWORD: ${KEYMASTER_PASSWORD:-}
