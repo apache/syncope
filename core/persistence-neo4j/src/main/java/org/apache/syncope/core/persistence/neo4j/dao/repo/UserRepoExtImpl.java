@@ -168,7 +168,7 @@ public class UserRepoExtImpl extends AbstractAnyRepoExt<User, Neo4jUser> impleme
     @Override
     public boolean isManager(final String key) {
         return neo4jTemplate.count(
-                "MATCH (n:" + Neo4jUser.NODE + " {id: $key})-"
+                "MATCH (n:" + Neo4jUser.NODE + " {id: $key})<-"
                 + "[:" + AbstractAny.USER_MANAGER_REL + "]-"
                 + "(p) "
                 + "WHERE p:" + Neo4jUser.NODE + " OR p:" + Neo4jGroup.NODE + " OR p:" + Neo4jAnyObject.NODE + " "

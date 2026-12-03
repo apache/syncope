@@ -47,6 +47,7 @@ import org.apache.syncope.common.lib.types.FlowableEntitlement;
 import org.apache.syncope.common.lib.types.ResourceOperation;
 import org.apache.syncope.core.flowable.api.BpmnProcessManager;
 import org.apache.syncope.core.flowable.api.UserRequestHandler;
+import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.user.User;
@@ -88,9 +89,10 @@ class UserRequestLogicTest {
         taskExecutor = mock(PropagationTaskExecutor.class);
         binder = mock(UserDataBinder.class);
         userDAO = mock(UserDAO.class);
+        GroupDAO groupDAO = mock(GroupDAO.class);
 
         logic = new UserRequestLogic(
-                bpmnProcessManager, userRequestHandler, propagationManager, taskExecutor, binder, userDAO);
+                bpmnProcessManager, userRequestHandler, propagationManager, taskExecutor, binder, userDAO, groupDAO);
     }
 
     @Test

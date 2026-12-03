@@ -21,6 +21,7 @@ package org.apache.syncope.core.persistence.neo4j.dao.repo;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -175,6 +176,19 @@ public class GroupRepoExtImpl extends AbstractAnyRepoExt<Group, Neo4jGroup> impl
         }
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public void securityChecksForMemberships(final Set<String> authRealms, final Collection<String> groups) {
+        Set<String> groupAuthRealms = new HashSet<>(authRealms);
+        groupAuthRealms.addAll(AuthContextUtils.getAuthorizations().
+                getOrDefault(IdRepoEntitlement.GROUP_UPDATE, Set.of()));
+
+        groups.stream().filter(Objects::nonNull).distinct().
+                map(this::findById).flatMap(Optional::stream).
+                forEach(group -> securityChecks(
+                        groupAuthRealms, group.getKey(), group.getRealm().getFullPath()));
+    }
+
     @Override
     public long countUMembers(final String groupKey) {
         return neo4jTemplate.count(
@@ -276,7 +290,7 @@ public class GroupRepoExtImpl extends AbstractAnyRepoExt<Group, Neo4jGroup> impl
     @Override
     public boolean isManager(final String key) {
         return neo4jTemplate.count(
-                "MATCH (n:" + Neo4jGroup.NODE + " {id: $key})-"
+                "MATCH (n:" + Neo4jGroup.NODE + " {id: $key})<-"
                 + "[:" + AbstractAny.GROUP_MANAGER_REL + "]-"
                 + "(p) "
                 + "WHERE p:" + Neo4jUser.NODE + " OR p:" + Neo4jGroup.NODE + " OR p:" + Neo4jAnyObject.NODE + " "

@@ -23,6 +23,7 @@ import org.apache.syncope.common.lib.request.AnyObjectUR;
 import org.apache.syncope.common.lib.types.ResourceOperation;
 import org.apache.syncope.core.persistence.api.dao.AnyObjectDAO;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
+import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.persistence.api.entity.anyobject.AnyObject;
 import org.apache.syncope.core.provisioning.api.PropagationByResource;
@@ -40,12 +41,13 @@ public class DefaultAnyObjectWorkflowAdapter extends AbstractAnyObjectWorkflowAd
 
     public DefaultAnyObjectWorkflowAdapter(
             final AnyObjectDataBinder dataBinder,
-            final AnyObjectDAO anyObjectDAO,
+            final UserDAO userDAO,
             final GroupDAO groupDAO,
+            final AnyObjectDAO anyObjectDAO,
             final EntityFactory entityFactory,
             final ApplicationEventPublisher publisher) {
 
-        super(dataBinder, anyObjectDAO, groupDAO, entityFactory, publisher);
+        super(dataBinder, userDAO, groupDAO, anyObjectDAO, entityFactory, publisher);
     }
 
     @Override

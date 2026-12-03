@@ -23,6 +23,7 @@ import jakarta.persistence.TypedQuery;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -142,6 +143,18 @@ public class GroupRepoExtImpl extends AbstractAnyRepoExt<Group> implements Group
                 getOrDefault(IdRepoEntitlement.GROUP_READ, Set.of());
 
         securityChecks(authRealms, group.getKey(), group.getRealm().getFullPath());
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public void securityChecksForMemberships(final Set<String> authRealms, final Collection<String> groups) {
+        Set<String> groupAuthRealms = new HashSet<>(authRealms);
+        groupAuthRealms.addAll(AuthContextUtils.getAuthorizations().
+                getOrDefault(IdRepoEntitlement.GROUP_UPDATE, Set.of()));
+
+        groups.stream().filter(Objects::nonNull).distinct().
+                map(this::findById).flatMap(Optional::stream).
+                forEach(group -> securityChecks(groupAuthRealms, group.getKey(), group.getRealm().getFullPath()));
     }
 
     @Transactional(readOnly = true)
