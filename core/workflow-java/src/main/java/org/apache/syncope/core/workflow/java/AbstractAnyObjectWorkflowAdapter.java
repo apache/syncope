@@ -28,10 +28,12 @@ import org.apache.syncope.common.lib.request.MembershipUR;
 import org.apache.syncope.common.lib.types.AnyEntitlement;
 import org.apache.syncope.core.persistence.api.dao.AnyObjectDAO;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
+import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.persistence.api.entity.anyobject.AMembership;
 import org.apache.syncope.core.persistence.api.entity.anyobject.AnyObject;
 import org.apache.syncope.core.persistence.api.entity.group.Group;
+import org.apache.syncope.core.persistence.api.utils.RealmUtils;
 import org.apache.syncope.core.provisioning.api.WorkflowResult;
 import org.apache.syncope.core.provisioning.api.data.AnyObjectDataBinder;
 import org.apache.syncope.core.provisioning.api.event.EntityLifecycleEvent;
@@ -52,12 +54,13 @@ public abstract class AbstractAnyObjectWorkflowAdapter
 
     public AbstractAnyObjectWorkflowAdapter(
             final AnyObjectDataBinder dataBinder,
-            final AnyObjectDAO anyObjectDAO,
+            final UserDAO userDAO,
             final GroupDAO groupDAO,
+            final AnyObjectDAO anyObjectDAO,
             final EntityFactory entityFactory,
             final ApplicationEventPublisher publisher) {
 
-        super(groupDAO, entityFactory, publisher);
+        super(userDAO, groupDAO, entityFactory, publisher);
         this.dataBinder = dataBinder;
         this.anyObjectDAO = anyObjectDAO;
     }
@@ -71,6 +74,13 @@ public abstract class AbstractAnyObjectWorkflowAdapter
 
     @Override
     public WorkflowResult<String> create(final AnyObjectCR anyObjectCR, final String creator, final String context) {
+        Set<String> authRealms = RealmUtils.getEffective(
+                AuthContextUtils.getAuthorizations().
+                        getOrDefault(AnyEntitlement.CREATE.getFor(anyObjectCR.getType()), Set.of()),
+                anyObjectCR.getRealm());
+        securityChecksForGroups(authRealms, WorkflowSecurityChecks.groupKeysCR(anyObjectCR.getMemberships()));
+        securityChecksForManagers(authRealms, anyObjectCR.getuManager(), anyObjectCR.getgManager());
+
         WorkflowResult<String> result = doCreate(anyObjectCR, creator, context);
 
         AnyObject anyObject = anyObjectDAO.findById(result.getResult()).
@@ -90,20 +100,34 @@ public abstract class AbstractAnyObjectWorkflowAdapter
     public WorkflowResult<AnyObjectUR> update(
             final AnyObjectUR anyObjectUR, final String updater, final String context) {
 
-        WorkflowResult<AnyObjectUR> result = doUpdate(
-                anyObjectDAO.authFind(anyObjectUR.getKey()), anyObjectUR, updater, context);
+        AnyObject anyObject = anyObjectDAO.authFind(anyObjectUR.getKey());
 
-        AnyObject anyObject = anyObjectDAO.findById(anyObjectUR.getKey()).
+        Set<String> authRealms = RealmUtils.getEffective(
+                AuthContextUtils.getAuthorizations().
+                        getOrDefault(AnyEntitlement.UPDATE.getFor(anyObject.getType().getKey()), Set.of()),
+                anyObject.getRealm().getFullPath());
+
+        WorkflowSecurityChecks.check(
+                userDAO,
+                groupDAO,
+                authRealms,
+                anyObjectUR.getMemberships(),
+                anyObjectUR.getuManager() == null ? null : anyObjectUR.getuManager().getValue(),
+                anyObjectUR.getgManager() == null ? null : anyObjectUR.getgManager().getValue());
+
+        WorkflowResult<AnyObjectUR> result = doUpdate(anyObject, anyObjectUR, updater, context);
+
+        anyObject = anyObjectDAO.findById(anyObjectUR.getKey()).
                 orElseThrow(() -> new IllegalStateException("Could not find the AnyObject just updated"));
 
         // ensure that requester's administration rights are still valid
-        Set<String> authRealms = new HashSet<>();
-        authRealms.addAll(AuthContextUtils.getAuthorizations().
+        Set<String> postAuthRealms = new HashSet<>();
+        postAuthRealms.addAll(AuthContextUtils.getAuthorizations().
                 getOrDefault(AnyEntitlement.READ.getFor(anyObject.getType().getKey()), Set.of()));
-        authRealms.addAll(AuthContextUtils.getAuthorizations().
+        postAuthRealms.addAll(AuthContextUtils.getAuthorizations().
                 getOrDefault(AnyEntitlement.UPDATE.getFor(anyObject.getType().getKey()), Set.of()));
         anyObjectDAO.securityChecks(
-                authRealms,
+                postAuthRealms,
                 anyObject.getKey(),
                 anyObject.getRealm().getFullPath(),
                 anyObjectDAO.findAllGroupKeys(anyObject));
@@ -112,7 +136,7 @@ public abstract class AbstractAnyObjectWorkflowAdapter
         result.getResult().getMemberships().stream().map(MembershipUR::getGroup).distinct().
                 map(groupDAO::findById).flatMap(Optional::stream).
                 forEach(group -> publisher.publishEvent(new EntityLifecycleEvent<>(
-                this, SyncDeltaType.UPDATE, group, AuthContextUtils.getDomain())));
+                        this, SyncDeltaType.UPDATE, group, AuthContextUtils.getDomain())));
 
         return result;
     }

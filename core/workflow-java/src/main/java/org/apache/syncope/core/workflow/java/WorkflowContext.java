@@ -75,26 +75,29 @@ public class WorkflowContext {
     @Bean
     public GroupWorkflowAdapter gwfAdapter(
             final GroupDataBinder groupDataBinder,
+            final UserDAO userDAO,
             final GroupDAO groupDAO,
             final EntityFactory entityFactory,
             final ApplicationEventPublisher publisher) {
 
-        return new DefaultGroupWorkflowAdapter(groupDataBinder, groupDAO, entityFactory, publisher);
+        return new DefaultGroupWorkflowAdapter(groupDataBinder, userDAO, groupDAO, entityFactory, publisher);
     }
 
     @ConditionalOnMissingBean
     @Bean
     public AnyObjectWorkflowAdapter awfAdapter(
             final AnyObjectDataBinder anyObjectDataBinder,
-            final AnyObjectDAO anyObjectDAO,
+            final UserDAO userDAO,
             final GroupDAO groupDAO,
+            final AnyObjectDAO anyObjectDAO,
             final EntityFactory entityFactory,
             final ApplicationEventPublisher publisher) {
 
         return new DefaultAnyObjectWorkflowAdapter(
                 anyObjectDataBinder,
-                anyObjectDAO,
+                userDAO,
                 groupDAO,
+                anyObjectDAO,
                 entityFactory,
                 publisher);
     }

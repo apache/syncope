@@ -43,6 +43,7 @@ import org.apache.syncope.core.persistence.api.entity.policy.AccountPolicy;
 import org.apache.syncope.core.persistence.api.entity.policy.PasswordPolicy;
 import org.apache.syncope.core.persistence.api.entity.user.UMembership;
 import org.apache.syncope.core.persistence.api.entity.user.User;
+import org.apache.syncope.core.persistence.api.utils.RealmUtils;
 import org.apache.syncope.core.provisioning.api.PropagationByResource;
 import org.apache.syncope.core.provisioning.api.UserWorkflowResult;
 import org.apache.syncope.core.provisioning.api.data.UserDataBinder;
@@ -67,8 +68,6 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
 
     protected final UserDataBinder dataBinder;
 
-    protected final UserDAO userDAO;
-
     protected final RealmDAO realmDAO;
 
     protected final SecurityProperties securityProperties;
@@ -88,10 +87,9 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
             final ApplicationEventPublisher publisher,
             final EncryptorManager encryptorManager) {
 
-        super(groupDAO, entityFactory, publisher);
+        super(userDAO, groupDAO, entityFactory, publisher);
 
         this.dataBinder = dataBinder;
-        this.userDAO = userDAO;
         this.realmDAO = realmDAO;
         this.securityProperties = securityProperties;
         this.ruleProvider = ruleEnforcer;
@@ -138,7 +136,7 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
                                 ? 0
                                 : pwdHistory.size() - policy.getHistoryLength(), pwdHistory.size()).stream().
                                 map(old -> encryptorManager.getInstance().
-                                verify(clearPassword, user.getCipherAlgorithm(), old)).
+                                        verify(clearPassword, user.getCipherAlgorithm(), old)).
                                 reduce(matching, (accumulator, item) -> accumulator | item);
                     }
                     if (matching) {
@@ -243,6 +241,15 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
             final String creator,
             final String context) {
 
+        // self-registration is subject to the configured approval workflow
+        if (!securityProperties.getAnonymousUser().equals(AuthContextUtils.getUsername())) {
+            Set<String> authRealms = RealmUtils.getEffective(
+                    AuthContextUtils.getAuthorizations().getOrDefault(IdRepoEntitlement.USER_CREATE, Set.of()),
+                    userCR.getRealm());
+            securityChecksForGroups(authRealms, WorkflowSecurityChecks.groupKeysCR(userCR.getMemberships()));
+            securityChecksForManagers(authRealms, userCR.getuManager(), userCR.getgManager());
+        }
+
         UserWorkflowResult<Pair<String, Boolean>> result =
                 doCreate(userCR, disablePwdPolicyCheck, enabled, creator, context);
 
@@ -278,6 +285,20 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
         User user = Optional.ofNullable(userDAO.authFind(userUR.getKey())).
                 orElseThrow(() -> new IllegalStateException("Could not find the User to update"));
 
+        if (!AuthContextUtils.getUsername().equals(user.getUsername())) {
+            Set<String> authRealms = RealmUtils.getEffective(
+                    AuthContextUtils.getAuthorizations().getOrDefault(IdRepoEntitlement.USER_UPDATE, Set.of()),
+                    user.getRealm().getFullPath());
+
+            WorkflowSecurityChecks.check(
+                    userDAO,
+                    groupDAO,
+                    authRealms,
+                    userUR.getMemberships(),
+                    userUR.getuManager() == null ? null : userUR.getuManager().getValue(),
+                    userUR.getgManager() == null ? null : userUR.getgManager().getValue());
+        }
+
         UserWorkflowResult<Pair<UserUR, Boolean>> result;
         // skip actual workflow operations in case only password change on resources was requested
         if (userUR.isEmptyButPassword() && !userUR.getPassword().isOnSyncope()) {
@@ -290,8 +311,8 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
             user.getLinkedAccounts().stream().
                     filter(account -> userUR.getPassword().getResources().contains(account.getResource().getKey())).
                     forEach(account -> propByLinkedAccount.add(
-                    ResourceOperation.UPDATE,
-                    Pair.of(account.getResource().getKey(), account.getConnObjectKeyValue())));
+                            ResourceOperation.UPDATE,
+                            Pair.of(account.getResource().getKey(), account.getConnObjectKeyValue())));
 
             result = new UserWorkflowResult<>(
                     Pair.of(userUR, !user.isSuspended()),
@@ -353,7 +374,7 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
         result.getResult().getLeft().getMemberships().stream().map(MembershipUR::getGroup).distinct().
                 map(groupDAO::findById).flatMap(Optional::stream).
                 forEach(group -> publisher.publishEvent(new EntityLifecycleEvent<>(
-                this, SyncDeltaType.UPDATE, group, AuthContextUtils.getDomain())));
+                        this, SyncDeltaType.UPDATE, group, AuthContextUtils.getDomain())));
 
         return result;
     }

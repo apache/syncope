@@ -18,6 +18,7 @@
  */
 package org.apache.syncope.core.persistence.jpa.dao.repo;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,6 +36,8 @@ public interface GroupRepoExt extends AnyRepoExt<Group> {
     Map<String, Long> countByRealm();
 
     void securityChecks(Set<String> authRealms, String key, String realm);
+
+    void securityChecksForMemberships(Set<String> authRealms, Collection<String> groups);
 
     long countUMembers(String groupKey);
 
