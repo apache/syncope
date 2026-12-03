@@ -123,6 +123,23 @@ public class ClientAppLogic extends AbstractTransactionalLogic<ClientAppTO> {
         }
     }
 
+    protected void securityChecks(
+            final ClientApp clientApp,
+            final String entitlement,
+            final ClientAppType type,
+            final String key) {
+
+        // ClientApps without a realm are global, hence no realm-based authorization check applies
+        if (clientApp.getRealm() != null) {
+            String realm = clientApp.getRealm().getFullPath();
+            securityChecks(
+                    RealmUtils.getEffective(AuthContextUtils.getAuthorizations().get(entitlement), realm),
+                    realm,
+                    type,
+                    key);
+        }
+    }
+
     @PreAuthorize("hasRole('" + AMEntitlement.CLIENTAPP_READ + "')")
     @Transactional(readOnly = true)
     public <T extends ClientAppTO> T read(final ClientAppType type, final String key) {
@@ -205,6 +222,8 @@ public class ClientAppLogic extends AbstractTransactionalLogic<ClientAppTO> {
                 OIDCRPClientApp oidcrp = oidcRPClientAppDAO.findById(clientAppTO.getKey()).
                         orElseThrow(() -> new NotFoundException("OIDCRPClientApp " + clientAppTO.getKey()));
 
+                securityChecks(oidcrp, AMEntitlement.CLIENTAPP_UPDATE, type, clientAppTO.getKey());
+
                 binder.update(oidcrp, clientAppTO);
                 clientApp = binder.getClientAppTO(oidcRPClientAppDAO.save(oidcrp));
                 break;
@@ -212,6 +231,8 @@ public class ClientAppLogic extends AbstractTransactionalLogic<ClientAppTO> {
             case CASSP:
                 CASSPClientApp cassp = casSPClientAppDAO.findById(clientAppTO.getKey()).
                         orElseThrow(() -> new NotFoundException("CASSPClientApp " + clientAppTO.getKey()));
+
+                securityChecks(cassp, AMEntitlement.CLIENTAPP_UPDATE, type, clientAppTO.getKey());
 
                 binder.update(cassp, clientAppTO);
                 clientApp = binder.getClientAppTO(casSPClientAppDAO.save(cassp));
@@ -221,6 +242,8 @@ public class ClientAppLogic extends AbstractTransactionalLogic<ClientAppTO> {
             default:
                 SAML2SPClientApp saml2sp = saml2SPClientAppDAO.findById(clientAppTO.getKey()).
                         orElseThrow(() -> new NotFoundException("SAML2SPClientApp " + clientAppTO.getKey()));
+
+                securityChecks(saml2sp, AMEntitlement.CLIENTAPP_UPDATE, type, clientAppTO.getKey());
 
                 binder.update(saml2sp, clientAppTO);
                 clientApp = binder.getClientAppTO(saml2SPClientAppDAO.save(saml2sp));

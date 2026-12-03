@@ -121,6 +121,14 @@ public class ConnectorLogic extends AbstractTransactionalLogic<ConnInstanceTO> {
             throw sce;
         }
 
+        ConnInstance connInstance = Optional.ofNullable(connInstanceDAO.authFind(connInstanceTO.getKey())).
+                orElseThrow(() -> new NotFoundException("Connector '" + connInstanceTO.getKey() + '\''));
+
+        Set<String> storedRealms = RealmUtils.getEffective(
+                AuthContextUtils.getAuthorizations().get(IdMEntitlement.CONNECTOR_UPDATE),
+                connInstance.getAdminRealm().getFullPath());
+        securityChecks(storedRealms, connInstance.getAdminRealm().getFullPath(), connInstanceTO.getKey());
+
         Set<String> effectiveRealms = RealmUtils.getEffective(
                 AuthContextUtils.getAuthorizations().get(IdMEntitlement.CONNECTOR_UPDATE),
                 connInstanceTO.getAdminRealm());
