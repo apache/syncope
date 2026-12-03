@@ -55,6 +55,18 @@ public interface GroupDAO extends AnyDAO<Group> {
      */
     void securityChecks(Set<String> authRealms, String key, String realm);
 
+    /**
+     * Checks if the calling user is authorized to assign the given groups as memberships.
+     *
+     * A group can be assigned when the calling user owns the GROUP_UPDATE entitlement on the group's realm or is
+     * a manager of the group, or when the group's realm is contained in the provided auth realms (typically the
+     * realms granted for the USER_CREATE / USER_UPDATE operation being performed).
+     *
+     * @param authRealms realms for which the calling user owns the entitlement governing the operation
+     * @param groups keys of the groups to be assigned
+     */
+    void securityChecksForMemberships(Set<String> authRealms, Collection<String> groups);
+
     long countUMembers(String groupKey);
 
     List<String> findUMembers(String groupKey);

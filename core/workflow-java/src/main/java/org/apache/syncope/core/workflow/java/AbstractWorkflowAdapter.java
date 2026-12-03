@@ -19,12 +19,17 @@
 package org.apache.syncope.core.workflow.java;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.Set;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
+import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.Any;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.springframework.context.ApplicationEventPublisher;
 
 public abstract class AbstractWorkflowAdapter {
+
+    protected final UserDAO userDAO;
 
     protected final GroupDAO groupDAO;
 
@@ -33,13 +38,25 @@ public abstract class AbstractWorkflowAdapter {
     protected final ApplicationEventPublisher publisher;
 
     protected AbstractWorkflowAdapter(
+            final UserDAO userDAO,
             final GroupDAO groupDAO,
             final EntityFactory entityFactory,
             final ApplicationEventPublisher publisher) {
 
+        this.userDAO = userDAO;
         this.groupDAO = groupDAO;
         this.entityFactory = entityFactory;
         this.publisher = publisher;
+    }
+
+    protected void securityChecksForGroups(final Set<String> authRealms, final Collection<String> groups) {
+        groupDAO.securityChecksForMemberships(authRealms, groups);
+    }
+
+    protected void securityChecksForManagers(
+            final Set<String> authRealms, final String uManagerKey, final String gManagerKey) {
+
+        WorkflowSecurityChecks.checkManager(userDAO, groupDAO, authRealms, uManagerKey, gManagerKey);
     }
 
     protected void metadata(final Any any, final String who, final String context) {

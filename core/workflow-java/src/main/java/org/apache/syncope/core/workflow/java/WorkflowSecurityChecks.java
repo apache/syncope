@@ -1,0 +1,91 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+package org.apache.syncope.core.workflow.java;
+
+import java.util.Collection;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.apache.syncope.common.lib.request.MembershipUR;
+import org.apache.syncope.common.lib.to.MembershipTO;
+import org.apache.syncope.common.lib.types.PatchOperation;
+import org.apache.syncope.core.persistence.api.dao.GroupDAO;
+import org.apache.syncope.core.persistence.api.dao.UserDAO;
+import org.apache.syncope.core.spring.security.AuthContextUtils;
+
+/**
+ * Authorization checks shared by workflow adapters, so that both REST and direct provisioning flows are covered.
+ */
+public final class WorkflowSecurityChecks {
+
+    protected static Set<String> groupKeysUR(final Collection<MembershipUR> memberships) {
+        return memberships.stream().
+                filter(Objects::nonNull).
+                filter(m -> m.getOperation() == PatchOperation.ADD_REPLACE).
+                map(MembershipUR::getGroup).
+                filter(Objects::nonNull).
+                collect(Collectors.toSet());
+    }
+
+    protected static Set<String> groupKeysCR(final Collection<MembershipTO> memberships) {
+        return memberships.stream().
+                filter(Objects::nonNull).
+                map(MembershipTO::getGroupKey).
+                filter(Objects::nonNull).
+                collect(Collectors.toSet());
+    }
+
+    public static void checkManager(
+            final UserDAO userDAO,
+            final GroupDAO groupDAO,
+            final Set<String> authRealms,
+            final String uManagerKey,
+            final String gManagerKey) {
+
+        if (uManagerKey != null) {
+            userDAO.findById(uManagerKey).
+                    filter(manager -> !manager.getUsername().equals(AuthContextUtils.getUsername())).
+                    ifPresent(manager -> userDAO.securityChecks(
+                            authRealms,
+                            manager.getKey(),
+                            manager.getRealm().getFullPath(),
+                            userDAO.findAllGroupKeys(manager)));
+        }
+
+        if (gManagerKey != null) {
+            groupDAO.securityChecksForMemberships(authRealms, Set.of(gManagerKey));
+        }
+    }
+
+    public static void check(
+            final UserDAO userDAO,
+            final GroupDAO groupDAO,
+            final Set<String> authRealms,
+            final Collection<MembershipUR> memberships,
+            final String uManagerKey,
+            final String gManagerKey) {
+
+        groupDAO.securityChecksForMemberships(authRealms, groupKeysUR(memberships));
+        checkManager(userDAO, groupDAO, authRealms, uManagerKey, gManagerKey);
+    }
+
+    private WorkflowSecurityChecks() {
+        // private constructor for static utility class
+    }
+}

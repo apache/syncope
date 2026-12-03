@@ -20,6 +20,7 @@ package org.apache.syncope.core.logic;
 
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.Set;
 import org.apache.commons.io.output.NullOutputStream;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.syncope.common.lib.SyncopeClientException;
@@ -33,11 +34,14 @@ import org.apache.syncope.common.lib.to.WorkflowTaskExecInput;
 import org.apache.syncope.common.lib.types.BpmnProcessFormat;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.FlowableEntitlement;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.core.flowable.api.BpmnProcessManager;
 import org.apache.syncope.core.flowable.api.UserRequestHandler;
+import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.user.User;
+import org.apache.syncope.core.persistence.api.utils.RealmUtils;
 import org.apache.syncope.core.provisioning.api.UserWorkflowResult;
 import org.apache.syncope.core.provisioning.api.data.UserDataBinder;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationManager;
@@ -45,6 +49,7 @@ import org.apache.syncope.core.provisioning.api.propagation.PropagationReporter;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationTaskExecutor;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationTaskInfo;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
+import org.apache.syncope.core.workflow.java.WorkflowSecurityChecks;
 import org.flowable.engine.runtime.ProcessInstance;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -65,13 +70,16 @@ public class UserRequestLogic extends AbstractTransactionalLogic<EntityTO> {
 
     protected final UserDAO userDAO;
 
+    protected final GroupDAO groupDAO;
+
     public UserRequestLogic(
             final BpmnProcessManager bpmnProcessManager,
             final UserRequestHandler userRequestHandler,
             final PropagationManager propagationManager,
             final PropagationTaskExecutor taskExecutor,
             final UserDataBinder binder,
-            final UserDAO userDAO) {
+            final UserDAO userDAO,
+            final GroupDAO groupDAO) {
 
         this.bpmnProcessManager = bpmnProcessManager;
         this.userRequestHandler = userRequestHandler;
@@ -79,6 +87,7 @@ public class UserRequestLogic extends AbstractTransactionalLogic<EntityTO> {
         this.taskExecutor = taskExecutor;
         this.binder = binder;
         this.userDAO = userDAO;
+        this.groupDAO = groupDAO;
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -200,6 +209,30 @@ public class UserRequestLogic extends AbstractTransactionalLogic<EntityTO> {
         return userRequestHandler.getForms(userKey, pageable);
     }
 
+    protected void securityChecks(final UserUR userUR) {
+        if (userUR == null || userUR.isEmpty()) {
+            return;
+        }
+
+        User user = userDAO.findById(userUR.getKey()).orElse(null);
+        // self updates are subject to the configured approval workflow
+        if (user == null || AuthContextUtils.getUsername().equals(user.getUsername())) {
+            return;
+        }
+
+        Set<String> authRealms = RealmUtils.getEffective(
+                AuthContextUtils.getAuthorizations().getOrDefault(IdRepoEntitlement.USER_UPDATE, Set.of()),
+                user.getRealm().getFullPath());
+
+        WorkflowSecurityChecks.check(
+                userDAO,
+                groupDAO,
+                authRealms,
+                userUR.getMemberships(),
+                userUR.getuManager() == null ? null : userUR.getuManager().getValue(),
+                userUR.getgManager() == null ? null : userUR.getgManager().getValue());
+    }
+
     @PreAuthorize("isAuthenticated()")
     public ProvisioningResult<UserTO> submitForm(final UserRequestForm form, final boolean nullPriorityAsync) {
         if (form.getUsername() == null) {
@@ -215,6 +248,9 @@ public class UserRequestLogic extends AbstractTransactionalLogic<EntityTO> {
         ProvisioningResult<UserTO> result = new ProvisioningResult<>();
 
         UserWorkflowResult<UserUR> wfResult = userRequestHandler.submitForm(form);
+
+        // checked after form submission, so that the workflow can rely on loading the user itself
+        securityChecks(form.getUserUR());
 
         // propByRes can be made empty by the workflow definition if no propagation should occur 
         // (for example, with rejected users)
