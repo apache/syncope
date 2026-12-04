@@ -18,9 +18,7 @@
  */
 package org.apache.syncope.core.workflow.java;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
@@ -34,6 +32,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.apache.syncope.common.lib.request.MembershipUR;
+import org.apache.syncope.common.lib.to.MembershipTO;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.PatchOperation;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
@@ -59,7 +59,9 @@ class WorkflowSecurityChecksTest {
         userDAO = mock(UserDAO.class);
 
         List<SyncopeGrantedAuthority> authorities = List.of(
-                new SyncopeGrantedAuthority("USER_UPDATE", "/even"));
+                new SyncopeGrantedAuthority(IdRepoEntitlement.USER_CREATE, "/even"),
+                new SyncopeGrantedAuthority(IdRepoEntitlement.USER_UPDATE, "/even"),
+                new SyncopeGrantedAuthority(IdRepoEntitlement.GROUP_UPDATE, "/even"));
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken("delegated", "password", authorities));
     }
@@ -75,7 +77,26 @@ class WorkflowSecurityChecksTest {
                 new MembershipUR.Builder("evenGroup").build(),
                 new MembershipUR.Builder("deletedGroup").operation(PatchOperation.DELETE).build());
 
-        WorkflowSecurityChecks.check(userDAO, groupDAO, Set.of("/even"), memberships, null, null);
+        WorkflowSecurityChecks.update(
+                userDAO, groupDAO, IdRepoEntitlement.USER_UPDATE, memberships, null, null);
+
+        verify(groupDAO).securityChecksForMemberships(Set.of("/even"), Set.of("evenGroup"));
+    }
+
+    @Test
+    void checkForCreateReadsRealmsFromEntitlement() {
+        List<MembershipTO> memberships = List.of(new MembershipTO.Builder("evenGroup").build());
+
+        WorkflowSecurityChecks.create(
+                userDAO, groupDAO, IdRepoEntitlement.USER_CREATE, memberships, null, null);
+
+        verify(groupDAO).securityChecksForMemberships(Set.of("/even"), Set.of("evenGroup"));
+    }
+
+    @Test
+    void checkForManagersReadsRealmsFromEntitlement() {
+        WorkflowSecurityChecks.managers(
+                userDAO, groupDAO, IdRepoEntitlement.GROUP_UPDATE, null, "evenGroup");
 
         verify(groupDAO).securityChecksForMemberships(Set.of("/even"), Set.of("evenGroup"));
     }
@@ -87,14 +108,15 @@ class WorkflowSecurityChecksTest {
 
         assertThrows(
                 DelegatedAdministrationException.class,
-                () -> WorkflowSecurityChecks.check(
-                        userDAO, groupDAO, Set.of("/even"),
+                () -> WorkflowSecurityChecks.update(
+                        userDAO, groupDAO, IdRepoEntitlement.USER_UPDATE,
                         List.of(new MembershipUR.Builder("oddGroup").build()), null, null));
     }
 
     @Test
     void groupManagerIsChecked() {
-        WorkflowSecurityChecks.check(userDAO, groupDAO, Set.of("/even"), List.of(), null, "oddGroup");
+        WorkflowSecurityChecks.create(
+                userDAO, groupDAO, IdRepoEntitlement.USER_UPDATE, List.of(), null, "oddGroup");
 
         verify(groupDAO).securityChecksForMemberships(Set.of("/even"), Set.of("oddGroup"));
     }
@@ -114,7 +136,8 @@ class WorkflowSecurityChecksTest {
 
         assertThrows(
                 DelegatedAdministrationException.class,
-                () -> WorkflowSecurityChecks.check(userDAO, groupDAO, Set.of("/even"), List.of(), "managerKey", null));
+                () -> WorkflowSecurityChecks.create(
+                        userDAO, groupDAO, IdRepoEntitlement.USER_UPDATE, List.of(), "managerKey", null));
     }
 
     @Test
@@ -123,17 +146,20 @@ class WorkflowSecurityChecksTest {
         when(manager.getUsername()).thenReturn("delegated");
         doReturn(Optional.of(manager)).when(userDAO).findById("selfKey");
 
-        WorkflowSecurityChecks.check(userDAO, groupDAO, Set.of("/even"), List.of(), "selfKey", null);
+        WorkflowSecurityChecks.create(
+                userDAO, groupDAO, IdRepoEntitlement.USER_UPDATE, List.of(), "selfKey", null);
 
         verify(userDAO, never()).securityChecks(any(), anyString(), anyString(), any());
     }
 
     @Test
-    void groupKeysURIgnoreNonAddOperations() {
-        assertTrue(WorkflowSecurityChecks.groupKeysUR(List.of(
-                new MembershipUR.Builder("group").operation(PatchOperation.DELETE).build())).isEmpty());
-        assertEquals(
-                Set.of("group"),
-                WorkflowSecurityChecks.groupKeysUR(List.of(new MembershipUR.Builder("group").build())));
+    void deletedGroupsAreIgnored() {
+        List<MembershipUR> memberships = List.of(
+                new MembershipUR.Builder("group").operation(PatchOperation.DELETE).build());
+
+        WorkflowSecurityChecks.update(
+                userDAO, groupDAO, IdRepoEntitlement.USER_UPDATE, memberships, null, null);
+
+        verify(groupDAO).securityChecksForMemberships(Set.of("/even"), Set.of());
     }
 }

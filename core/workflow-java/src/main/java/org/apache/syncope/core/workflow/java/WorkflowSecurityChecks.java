@@ -34,24 +34,11 @@ import org.apache.syncope.core.spring.security.AuthContextUtils;
  */
 public final class WorkflowSecurityChecks {
 
-    protected static Set<String> groupKeysUR(final Collection<MembershipUR> memberships) {
-        return memberships.stream().
-                filter(Objects::nonNull).
-                filter(m -> m.getOperation() == PatchOperation.ADD_REPLACE).
-                map(MembershipUR::getGroup).
-                filter(Objects::nonNull).
-                collect(Collectors.toSet());
+    private static Set<String> authRealms(final String entitlement) {
+        return AuthContextUtils.getAuthorizations().getOrDefault(entitlement, Set.of());
     }
 
-    protected static Set<String> groupKeysCR(final Collection<MembershipTO> memberships) {
-        return memberships.stream().
-                filter(Objects::nonNull).
-                map(MembershipTO::getGroupKey).
-                filter(Objects::nonNull).
-                collect(Collectors.toSet());
-    }
-
-    public static void checkManager(
+    private static void manager(
             final UserDAO userDAO,
             final GroupDAO groupDAO,
             final Set<String> authRealms,
@@ -73,16 +60,92 @@ public final class WorkflowSecurityChecks {
         }
     }
 
-    public static void check(
+    private static void doCheck(
             final UserDAO userDAO,
             final GroupDAO groupDAO,
             final Set<String> authRealms,
+            final Collection<String> groupKeys,
+            final String uManagerKey,
+            final String gManagerKey) {
+
+        groupDAO.securityChecksForMemberships(authRealms, groupKeys);
+        manager(userDAO, groupDAO, authRealms, uManagerKey, gManagerKey);
+    }
+
+    /**
+     * Checks memberships and managers requested by a create operation, reading the caller's authorized realms from
+     * the given entitlement.
+     *
+     * @param userDAO user DAO
+     * @param groupDAO group DAO
+     * @param entitlement entitlement to read the caller's authorized realms from
+     * @param memberships memberships requested for the entity being created
+     * @param uManagerKey key of the user to be assigned as manager, if any
+     * @param gManagerKey key of the group to be assigned as manager, if any
+     */
+    public static void create(
+            final UserDAO userDAO,
+            final GroupDAO groupDAO,
+            final String entitlement,
+            final Collection<MembershipTO> memberships,
+            final String uManagerKey,
+            final String gManagerKey) {
+
+        Set<String> groups = memberships.stream().
+                filter(Objects::nonNull).
+                map(MembershipTO::getGroupKey).
+                filter(Objects::nonNull).
+                collect(Collectors.toSet());
+
+        doCheck(userDAO, groupDAO, authRealms(entitlement), groups, uManagerKey, gManagerKey);
+    }
+
+    /**
+     * Checks memberships and managers requested by an update operation, reading the caller's authorized realms from
+     * the given entitlement.
+     *
+     * @param userDAO user DAO
+     * @param groupDAO group DAO
+     * @param entitlement entitlement to read the caller's authorized realms from
+     * @param memberships memberships requested for the entity being updated
+     * @param uManagerKey key of the user to be assigned as manager, if any
+     * @param gManagerKey key of the group to be assigned as manager, if any
+     */
+    public static void update(
+            final UserDAO userDAO,
+            final GroupDAO groupDAO,
+            final String entitlement,
             final Collection<MembershipUR> memberships,
             final String uManagerKey,
             final String gManagerKey) {
 
-        groupDAO.securityChecksForMemberships(authRealms, groupKeysUR(memberships));
-        checkManager(userDAO, groupDAO, authRealms, uManagerKey, gManagerKey);
+        Set<String> groups = memberships.stream().
+                filter(Objects::nonNull).
+                filter(m -> m.getOperation() == PatchOperation.ADD_REPLACE).
+                map(MembershipUR::getGroup).
+                filter(Objects::nonNull).
+                collect(Collectors.toSet());
+
+        doCheck(userDAO, groupDAO, authRealms(entitlement), groups, uManagerKey, gManagerKey);
+    }
+
+    /**
+     * Checks managers, reading the caller's authorized realms from the given entitlement.
+     *
+     * @param userDAO user DAO
+     * @param groupDAO group DAO
+     * @param entitlement entitlement to read the caller's authorized realms from
+     * @param uManagerKey key of the user to be assigned as manager, if any
+     * @param gManagerKey key of the group to be assigned as manager, if any
+     */
+    public static void managers(
+            final UserDAO userDAO,
+            final GroupDAO groupDAO,
+            final String entitlement,
+            final String uManagerKey,
+            final String gManagerKey) {
+
+        manager(userDAO, groupDAO, authRealms(entitlement), uManagerKey, gManagerKey);
     }
 
     private WorkflowSecurityChecks() {
