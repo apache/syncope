@@ -29,7 +29,7 @@ under the License.
     <section name="Jenkins">
       <p>
         <source>
-          <a href="https://ci-builds.apache.org/job/Syncope/">https://ci-builds.apache.org./job/Syncope/</a>
+          <a href="https://ci-builds.apache.org/job/Syncope/">https://ci-builds.apache.org/job/Syncope/</a>
         </source>
       </p>
     </section>
@@ -48,12 +48,12 @@ under the License.
       </p>
       <p>
         <source>
-          <a href="https://ci2.apache.org/#/builders/125">4_1_X</a>
+          <a href="https://ci2.apache.org/#/builders/127">4_2_X</a>
         </source>
       </p>
       <p>
         <source>
-          <a href="https://ci2.apache.org/#/builders/123">4_0_X</a>
+          <a href="https://ci2.apache.org/#/builders/125">4_1_X</a>
         </source>
       </p>
     </section>

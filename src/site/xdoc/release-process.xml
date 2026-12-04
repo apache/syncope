@@ -293,40 +293,40 @@ cp -r $SYNCOPE_SITE_DIR/target/generated-docs/css docs/$MAJOR_VERSION/
 cp -r $SYNCOPE_SITE_DIR/target/generated-docs/fonts docs/$MAJOR_VERSION/
 cp -r $SYNCOPE_SITE_DIR/target/generated-docs/images docs/$MAJOR_VERSION/
 
-cd ../apidocs
+cd apidocs
 mkdir $MAJOR_VERSION
 mv * $MAJOR_VERSION/
 
-cd ../..
+cd ..
 svn add $VERSION
 
-# if releasing from 4_1_X              
-svn copy apidocs/4.0 $VERSION/apidocs/
-svn copy rest/4.0 $VERSION/rest/
-svn copy docs/4.0 $VERSION/docs/
-# else if releasing from 4_0_X
+# if releasing from 4_2_X 
 svn copy apidocs/4.1 $VERSION/apidocs/
 svn copy rest/4.1 $VERSION/rest/
-svn copy docs/4.1 $VERSION/docs/              
+svn copy docs/4.1 $VERSION/docs/
+# else if releasing from 4_1_X
+svn copy apidocs/4.2 $VERSION/apidocs/
+svn copy rest/4.2 $VERSION/rest/
+svn copy docs/4.2 $VERSION/docs/
 
 cd $VERSION/docs
-ln -s 4.1/reference-guide.html .
-ln -s 4.1/getting-started.html .
-ln -s 4.1/css/ .
-ln -s 4.1/fonts/ .
-ln -s 4.1/images/ .
-svn add 4.1/reference-guide.html
-svn add 4.1/getting-started.html
-svn add 4.1/css/
-svn add 4.1/fonts/
-svn add 4.1/images/
+ln -s 4.2/reference-guide.html .
+ln -s 4.2/getting-started.html .
+ln -s 4.2/css/ .
+ln -s 4.2/fonts/ .
+ln -s 4.2/images/ .
+svn add 4.2/reference-guide.html
+svn add 4.2/getting-started.html
+svn add 4.2/css/
+svn add 4.2/fonts/
+svn add 4.2/images/
 cd ../..
 
 svn commit -m "Staging site for release"]]></source>
           </li>
           <li>
             From <code>$SYNCOPE_RELEASE_DIR</code> execute (this step will create a maven staging repository):
-            <source>mvn -P apache-release release:perform -Darguments="-P all,docker,skipTests -DbuildNumber=syncope-$VERSION" [-Duser.name=&lt;your_apache_uid&gt;]</source>
+            <source>mvn -P apache-release,skipTests release:perform -Darguments="-P all,docker,skipTests -DbuildNumber=syncope-$VERSION" [-Duser.name=&lt;your_apache_uid&gt;]</source>
 
             <p>
               <em>If your local OS userid doesn't match your Apache userid, then you'll have to also override the value 
