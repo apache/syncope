@@ -43,7 +43,6 @@ import org.apache.syncope.core.persistence.api.entity.policy.AccountPolicy;
 import org.apache.syncope.core.persistence.api.entity.policy.PasswordPolicy;
 import org.apache.syncope.core.persistence.api.entity.user.UMembership;
 import org.apache.syncope.core.persistence.api.entity.user.User;
-import org.apache.syncope.core.persistence.api.utils.RealmUtils;
 import org.apache.syncope.core.provisioning.api.PropagationByResource;
 import org.apache.syncope.core.provisioning.api.UserWorkflowResult;
 import org.apache.syncope.core.provisioning.api.data.UserDataBinder;
@@ -243,11 +242,10 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
 
         // self-registration is subject to the configured approval workflow
         if (!securityProperties.getAnonymousUser().equals(AuthContextUtils.getUsername())) {
-            Set<String> authRealms = RealmUtils.getEffective(
-                    AuthContextUtils.getAuthorizations().getOrDefault(IdRepoEntitlement.USER_CREATE, Set.of()),
-                    userCR.getRealm());
-            securityChecksForGroups(authRealms, WorkflowSecurityChecks.groupKeysCR(userCR.getMemberships()));
-            securityChecksForManagers(authRealms, userCR.getuManager(), userCR.getgManager());
+            securityChecksForCreate(
+                    IdRepoEntitlement.USER_CREATE,
+                    userCR.getMemberships(),
+                    userCR);
         }
 
         UserWorkflowResult<Pair<String, Boolean>> result =
@@ -286,17 +284,10 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
                 orElseThrow(() -> new IllegalStateException("Could not find the User to update"));
 
         if (!AuthContextUtils.getUsername().equals(user.getUsername())) {
-            Set<String> authRealms = RealmUtils.getEffective(
-                    AuthContextUtils.getAuthorizations().getOrDefault(IdRepoEntitlement.USER_UPDATE, Set.of()),
-                    user.getRealm().getFullPath());
-
-            WorkflowSecurityChecks.check(
-                    userDAO,
-                    groupDAO,
-                    authRealms,
+            securityChecksForUpdate(
+                    IdRepoEntitlement.USER_UPDATE,
                     userUR.getMemberships(),
-                    userUR.getuManager() == null ? null : userUR.getuManager().getValue(),
-                    userUR.getgManager() == null ? null : userUR.getgManager().getValue());
+                    userUR);
         }
 
         UserWorkflowResult<Pair<UserUR, Boolean>> result;

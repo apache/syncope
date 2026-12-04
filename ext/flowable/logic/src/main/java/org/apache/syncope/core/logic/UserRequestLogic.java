@@ -20,7 +20,6 @@ package org.apache.syncope.core.logic;
 
 import java.lang.reflect.Method;
 import java.util.List;
-import java.util.Set;
 import org.apache.commons.io.output.NullOutputStream;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.syncope.common.lib.SyncopeClientException;
@@ -41,7 +40,6 @@ import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.user.User;
-import org.apache.syncope.core.persistence.api.utils.RealmUtils;
 import org.apache.syncope.core.provisioning.api.UserWorkflowResult;
 import org.apache.syncope.core.provisioning.api.data.UserDataBinder;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationManager;
@@ -220,14 +218,11 @@ public class UserRequestLogic extends AbstractTransactionalLogic<EntityTO> {
             return;
         }
 
-        Set<String> authRealms = RealmUtils.getEffective(
-                AuthContextUtils.getAuthorizations().getOrDefault(IdRepoEntitlement.USER_UPDATE, Set.of()),
-                user.getRealm().getFullPath());
-
-        WorkflowSecurityChecks.check(
+        // memberships and managers can belong to realms other than the user's one
+        WorkflowSecurityChecks.update(
                 userDAO,
                 groupDAO,
-                authRealms,
+                IdRepoEntitlement.USER_UPDATE,
                 userUR.getMemberships(),
                 userUR.getuManager() == null ? null : userUR.getuManager().getValue(),
                 userUR.getgManager() == null ? null : userUR.getgManager().getValue());
