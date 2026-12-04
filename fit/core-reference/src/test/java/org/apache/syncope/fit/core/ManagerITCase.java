@@ -186,4 +186,25 @@ public class ManagerITCase extends AbstractITCase {
                 manager.getUsername(),
                 Optional.empty());
     }
+
+    @Test
+    public void crossRealmManagerAssignment() {
+        // manager in /even, user in /odd: existing realms
+        UserCR managerCR = UserITCase.getUniqueSample("crossRealmManager@syncope.apache.org");
+        managerCR.setRealm("/even");
+        UserTO manager = createUser(managerCR).getEntity();
+
+        UserCR userCR = UserITCase.getUniqueSample("crossRealmManaged@syncope.apache.org");
+        userCR.setRealm("/odd");
+        userCR.setuManager(manager.getKey());
+
+        UserTO user = null;
+        try {
+            user = createUser(userCR).getEntity();
+            assertEquals(manager.getKey(), USER_SERVICE.read(user.getKey()).getuManager());
+        } finally {
+            Optional.ofNullable(user).ifPresent(u -> USER_SERVICE.delete(u.getKey()));
+            USER_SERVICE.delete(manager.getKey());
+        }
+    }
 }
