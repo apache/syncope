@@ -328,7 +328,6 @@ public class ClientAppDataBinderImpl implements ClientAppDataBinder {
         clientApp.setClientSecret(clientAppTO.getClientSecret());
         clientApp.setClientSecretExpiration(clientAppTO.getClientSecretExpiration());
         clientApp.setIdTokenIssuer(clientAppTO.getIdTokenIssuer());
-        clientApp.setSignIdToken(clientAppTO.isSignIdToken());
         clientApp.setIdTokenSigningAlg(clientAppTO.getIdTokenSigningAlg());
         clientApp.setEncryptIdToken(clientAppTO.isEncryptIdToken());
         clientApp.setIdTokenEncryptionAlg(clientAppTO.getIdTokenEncryptionAlg());
@@ -397,7 +396,6 @@ public class ClientAppDataBinderImpl implements ClientAppDataBinder {
         clientAppTO.setClientSecret(clientApp.getClientSecret());
         clientAppTO.setClientSecretExpiration(clientApp.getClientSecretExpiration());
         clientAppTO.setIdTokenIssuer(clientApp.getIdTokenIssuer());
-        clientAppTO.setSignIdToken(clientApp.isSignIdToken());
         clientAppTO.setIdTokenSigningAlg(clientApp.getIdTokenSigningAlg());
         clientAppTO.setEncryptIdToken(clientApp.isEncryptIdToken());
         clientAppTO.setIdTokenEncryptionAlg(clientApp.getIdTokenEncryptionAlg());

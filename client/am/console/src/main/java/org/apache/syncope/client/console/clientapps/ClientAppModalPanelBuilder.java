@@ -350,9 +350,6 @@ public class ClientAppModalPanelBuilder<T extends ClientAppTO> extends AbstractM
                     fields.add(new AjaxTextFieldPanel(
                             "field", "idTokenIssuer", new PropertyModel<>(clientAppTO, "idTokenIssuer"), false));
 
-                    fields.add(new AjaxTripleStateButtonPanel(
-                            "field", "signIdToken", new PropertyModel<>(clientAppTO, "signIdToken")).
-                            addRequiredLabel());
                     AjaxDropDownChoicePanel<OIDCTokenSigningAlg> idTokenSigningAlg = new AjaxDropDownChoicePanel<>(
                             "field", "idTokenSigningAlg", new PropertyModel<>(clientAppTO, "idTokenSigningAlg"), false);
                     idTokenSigningAlg.setChoices(List.of(OIDCTokenSigningAlg.values()));

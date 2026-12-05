@@ -57,8 +57,6 @@ public class Neo4jOIDCRPClientApp extends AbstractClientApp implements OIDCRPCli
 
     private String idTokenIssuer;
 
-    private boolean signIdToken = true;
-
     private OIDCTokenSigningAlg idTokenSigningAlg = OIDCTokenSigningAlg.none;
 
     private boolean encryptIdToken;
@@ -184,16 +182,6 @@ public class Neo4jOIDCRPClientApp extends AbstractClientApp implements OIDCRPCli
     @Override
     public void setIdTokenIssuer(final String idTokenIssuer) {
         this.idTokenIssuer = idTokenIssuer;
-    }
-
-    @Override
-    public boolean isSignIdToken() {
-        return signIdToken;
-    }
-
-    @Override
-    public void setSignIdToken(final boolean signIdToken) {
-        this.signIdToken = signIdToken;
     }
 
     @Override

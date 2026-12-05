@@ -86,14 +86,9 @@ public class OIDCRPClientAppTOMapper extends AbstractClientAppMapper {
         service.setClientSecrets(clientSecrets);
 
         service.setIdTokenIssuer(rp.getIdTokenIssuer());
-        service.setSignIdToken(rp.isSignIdToken());
-        if (service.isSignIdToken()) {
-            Optional.ofNullable(rp.getIdTokenSigningAlg()).
-                    filter(v -> v != OIDCTokenSigningAlg.none).
-                    ifPresent(v -> service.setIdTokenSigningAlg(v.name()));
-        } else {
-            service.setIdTokenSigningAlg(OIDCTokenSigningAlg.none.name());
-        }
+        Optional.ofNullable(rp.getIdTokenSigningAlg()).
+                filter(v -> v != OIDCTokenSigningAlg.none).
+                ifPresent(v -> service.setIdTokenSigningAlg(v.name()));
         service.setEncryptIdToken(rp.isEncryptIdToken());
         if (service.isEncryptIdToken()) {
             Optional.ofNullable(rp.getIdTokenEncryptionAlg()).

@@ -62,8 +62,6 @@ public class JPAOIDCRPClientApp extends AbstractClientApp implements OIDCRPClien
 
     private String idTokenIssuer;
 
-    private boolean signIdToken = true;
-
     @Enumerated(EnumType.STRING)
     private OIDCTokenSigningAlg idTokenSigningAlg = OIDCTokenSigningAlg.none;
 
@@ -150,7 +148,7 @@ public class JPAOIDCRPClientApp extends AbstractClientApp implements OIDCRPClien
     @Convert(converter = StringSetConverter.class)
     @Lob
     private Set<String> tokenExchangeAllowedResources = new HashSet<>();
-    
+
     @Convert(converter = StringSetConverter.class)
     @Lob
     private Set<String> tokenExchangeAllowedAudience = new HashSet<>();
@@ -210,16 +208,6 @@ public class JPAOIDCRPClientApp extends AbstractClientApp implements OIDCRPClien
     @Override
     public void setIdTokenIssuer(final String idTokenIssuer) {
         this.idTokenIssuer = idTokenIssuer;
-    }
-
-    @Override
-    public boolean isSignIdToken() {
-        return signIdToken;
-    }
-
-    @Override
-    public void setSignIdToken(final boolean signIdToken) {
-        this.signIdToken = signIdToken;
     }
 
     @Override

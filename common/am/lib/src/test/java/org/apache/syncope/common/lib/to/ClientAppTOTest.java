@@ -115,7 +115,6 @@ class ClientAppTOTest {
         clientApp.setClientSecret("clientSecret");
         clientApp.setClientSecretExpiration(1L);
         clientApp.setIdTokenIssuer("issuer");
-        clientApp.setSignIdToken(false);
         clientApp.setIdTokenSigningAlg(OIDCTokenSigningAlg.RS256);
         clientApp.setEncryptIdToken(true);
         clientApp.setIdTokenEncryptionAlg(OIDCTokenEncryptionAlg.RSA_OAEP);
@@ -153,7 +152,6 @@ class ClientAppTOTest {
         assertEquals("clientSecret", clientApp.getClientSecret());
         assertEquals(1L, clientApp.getClientSecretExpiration());
         assertEquals("issuer", clientApp.getIdTokenIssuer());
-        assertFalse(clientApp.isSignIdToken());
         assertEquals(OIDCTokenSigningAlg.RS256, clientApp.getIdTokenSigningAlg());
         assertTrue(clientApp.isEncryptIdToken());
         assertEquals(OIDCTokenEncryptionAlg.RSA_OAEP, clientApp.getIdTokenEncryptionAlg());

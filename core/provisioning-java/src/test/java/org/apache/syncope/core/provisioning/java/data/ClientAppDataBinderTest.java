@@ -171,7 +171,6 @@ class ClientAppDataBinderTest extends AbstractDataBinderTest {
         clientAppTO.setClientSecret("clientSecret");
         clientAppTO.setClientSecretExpiration(1234567L);
         clientAppTO.setIdTokenIssuer("https://issuer.example.com");
-        clientAppTO.setSignIdToken(true);
         clientAppTO.setIdTokenSigningAlg(OIDCTokenSigningAlg.RS256);
         clientAppTO.setEncryptIdToken(true);
         clientAppTO.setIdTokenEncryptionAlg(OIDCTokenEncryptionAlg.RSA_OAEP);
@@ -361,7 +360,6 @@ class ClientAppDataBinderTest extends AbstractDataBinderTest {
         assertEquals("clientSecret", actual.getClientSecret());
         assertEquals(1234567L, actual.getClientSecretExpiration());
         assertEquals("https://issuer.example.com", actual.getIdTokenIssuer());
-        assertTrue(actual.isSignIdToken());
         assertEquals(OIDCTokenSigningAlg.RS256, actual.getIdTokenSigningAlg());
         assertTrue(actual.isEncryptIdToken());
         assertEquals(OIDCTokenEncryptionAlg.RSA_OAEP, actual.getIdTokenEncryptionAlg());

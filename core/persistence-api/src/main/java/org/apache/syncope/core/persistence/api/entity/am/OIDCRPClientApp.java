@@ -56,10 +56,6 @@ public interface OIDCRPClientApp extends ClientApp {
 
     void setIdTokenIssuer(String idTokenIssuer);
 
-    boolean isSignIdToken();
-
-    void setSignIdToken(boolean signIdToken);
-
     OIDCTokenSigningAlg getIdTokenSigningAlg();
 
     void setIdTokenSigningAlg(OIDCTokenSigningAlg idTokenSigningAlg);

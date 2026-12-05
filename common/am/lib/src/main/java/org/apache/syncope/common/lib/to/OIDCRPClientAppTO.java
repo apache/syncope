@@ -48,8 +48,6 @@ public class OIDCRPClientAppTO extends ClientAppTO {
 
     private String idTokenIssuer;
 
-    private boolean signIdToken = true;
-
     private OIDCTokenSigningAlg idTokenSigningAlg = OIDCTokenSigningAlg.none;
 
     private boolean encryptIdToken;
@@ -173,14 +171,6 @@ public class OIDCRPClientAppTO extends ClientAppTO {
 
     public void setIdTokenIssuer(final String idTokenIssuer) {
         this.idTokenIssuer = idTokenIssuer;
-    }
-
-    public boolean isSignIdToken() {
-        return signIdToken;
-    }
-
-    public void setSignIdToken(final boolean signIdToken) {
-        this.signIdToken = signIdToken;
     }
 
     public boolean isEncryptIdToken() {
@@ -438,7 +428,6 @@ public class OIDCRPClientAppTO extends ClientAppTO {
                 .append(this.clientSecret, rhs.clientSecret)
                 .append(this.clientSecretExpiration, rhs.clientSecretExpiration)
                 .append(this.idTokenIssuer, rhs.idTokenIssuer)
-                .append(this.signIdToken, rhs.signIdToken)
                 .append(this.idTokenSigningAlg, rhs.idTokenSigningAlg)
                 .append(this.encryptIdToken, rhs.encryptIdToken)
                 .append(this.idTokenEncryptionAlg, rhs.idTokenEncryptionAlg)
@@ -486,7 +475,6 @@ public class OIDCRPClientAppTO extends ClientAppTO {
                 .append(clientSecret)
                 .append(clientSecretExpiration)
                 .append(idTokenIssuer)
-                .append(signIdToken)
                 .append(idTokenSigningAlg)
                 .append(encryptIdToken)
                 .append(idTokenEncryptionAlg)
