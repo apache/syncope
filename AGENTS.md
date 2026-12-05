@@ -376,7 +376,7 @@ FIT modules resolve project artifacts from the local repository (not from a reac
 install everything first - this is exactly what CI does before running any FIT job:
 
 ```bash
-mvn -U -T 1C -P 'skipTests,all,use-apache-snapshots'
+mvn -U -T 1C -P 'skipTests,all'
 ```
 
 Core FIT runs `maven-failsafe-plugin` (`*ITCase`) during `verify`, deploying the WAR to
@@ -463,13 +463,12 @@ Reports: `target/failsafe-reports/`; Cargo/Tomcat logs under `target/cargo/logs/
 | `docker` | Adds the `docker` module / image build |
 | `site` | AsciiDoc site generation and deployment |
 | `jdk27` | Auto-activates on JDK >= 27 to add ByteBuddy deps |
-| `use-apache-snapshots` | Needed to resolve `openjpa 4.2.0-SNAPSHOT` |
 | `mysql`, `mariadb`, `oracle` | `core/persistence-jpa` only: run its tests against the matching DBMS via Docker/Testcontainers instead of embedded PostgreSQL |
 | `zookeeper-it`, `elasticsearch-it`, `opensearch-it`, `mysql-it`, `mariadb-it`, `oracle-it`, `neo4j-it`, `debezium-it`, `syncrepl-it` | `fit/core-reference` only: run FIT against the matching backend/container - see [Integration Tests (FIT)](#integration-tests-fit) |
 | `debug`, `hotswap` | `fit/*-reference` only: start the container for interactive debugging instead of running ITs |
 
 OpenJPA is a **snapshot** dependency: if resolution fails, ensure the Apache snapshots
-repository is enabled (CI uses `-P 'skipTests,all,use-apache-snapshots'`).
+repository is enabled (CI uses `-P 'skipTests,all'`).
 
 ### Docker Compose
 
@@ -521,7 +520,7 @@ CI is on **GitHub Actions** (`.github/workflows/`), not Jenkins:
 - `fit_*.yml` - FIT suites: `fit_Tomcat_PostgreSQL.yml` (default `fit/core-reference`), `fit_Elasticsearch.yml`, `fit_OpenSearch.yml`, `fit_Zookeeper.yml`, `fit_Tomcat_LiveSync.yml` (`debezium-it` + `syncrepl-it`), `fit_WA_*.yml`
 - `mysql.yml`, `mariadb.yml`, `oracle.yml`, `neo4j.yml` - `core/persistence-jpa` (or `-neo4j`) unit tests + the matching `fit/core-reference` `*-it` profile
 
-Every FIT job starts with `mvn -U -T 1C -P 'skipTests,all,use-apache-snapshots'` and then runs
+Every FIT job starts with `mvn -U -T 1C -P 'skipTests,all'` and then runs
 the corresponding `mvn -f fit/...` command (see [Integration Tests (FIT)](#integration-tests-fit)).
 
 Quality tooling: Checkstyle, Modernizer, Apache RAT, JaCoCo, Maven Enforcer.
@@ -529,20 +528,19 @@ Quality tooling: Checkstyle, Modernizer, Apache RAT, JaCoCo, Maven Enforcer.
 ## Troubleshooting
 
 1. **JDK errors** - build requires JDK 25 (`targetJdk=25`); older JDKs fail at compile.
-2. **OpenJPA snapshot not found** - enable Apache snapshots (`-Puse-apache-snapshots`) or build OpenJPA locally.
-3. **Checkstyle/Modernizer/RAT failures** - run the same goals as CI (see Build Commands) before submitting.
-4. **FIT failures** - default FIT needs no Docker (embedded PostgreSQL via `fit/persistence-embedded`);
+1. **Checkstyle/Modernizer/RAT failures** - run the same goals as CI (see Build Commands) before submitting.
+1. **FIT failures** - default FIT needs no Docker (embedded PostgreSQL via `fit/persistence-embedded`);
    the `*-it` profiles and `fit/wa-reference` start containers with `docker-maven-plugin`, so Docker
    must be running and its images reachable. Install the project first (`-P 'skipTests,...'`),
    otherwise FIT resolves stale artifacts from the local repository.
-5. **Docker stack issues** - use the compose files under `docker/src/main/resources/docker-compose/`
+1. **Docker stack issues** - use the compose files under `docker/src/main/resources/docker-compose/`
    and check `SPRING_PROFILES_ACTIVE` matches the chosen database.
-6. **UI changes** - Console/Enduser are Wicket apps; rebuild `client/<domain>` and use the
+1. **UI changes** - Console/Enduser are Wicket apps; rebuild `client/<domain>` and use the
    `*-reference` FIT modules for regression checks.
-7. **Test order interference** - if a test fails only in the full module run, look for global
+1. **Test order interference** - if a test fails only in the full module run, look for global
    static state (`ApplicationContextProvider`, `SecurityContextHolder`, JCache) that was not
    saved and restored around the test.
-8. **External-search FIT failures (counts / visibility)** - `elasticsearch-it` and
+1. **External-search FIT failures (counts / visibility)** - `elasticsearch-it` and
    `opensearch-it` index writes are near-real-time (no forced refresh for Users / Groups /
    AnyObjects), so exact-count assertions right after mutations can fail only in CI; see
    [External search backends](#external-search-backends-index-refresh-and-it-timing).

@@ -77,7 +77,7 @@ jobs:
     #    uses a compiled language
 
     - run: |
-       mvn -U -T 1C -PskipTests,all,use-apache-snapshots
+       mvn -U -T 1C -PskipTests,all
 
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v4.39.5
