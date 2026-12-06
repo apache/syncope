@@ -22,12 +22,14 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletionService;
 import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.Future;
+import java.util.stream.Collectors;
 import org.apache.syncope.common.lib.types.ExecStatus;
 import org.apache.syncope.core.persistence.api.attrvalue.PlainAttrValidationManager;
 import org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO;
@@ -164,15 +166,15 @@ public class PriorityPropagationTaskExecutor extends AbstractPropagationTaskExec
 
         PropagationReporter reporter = new DefaultPropagationReporter();
         try {
-            List<PropagationTaskInfo> prioritizedTasks = taskInfos.stream().
-                    filter(task -> task.getResource().getPropagationPriority() != null).
+            Map<Boolean, List<PropagationTaskInfo>> partitionedTasks = taskInfos.stream().
+                    collect(Collectors.partitioningBy(task -> task.getResource().getPropagationPriority() != null));
+
+            List<PropagationTaskInfo> prioritizedTasks = partitionedTasks.get(true).stream().
                     sorted(Comparator.comparing(task -> task.getResource().getPropagationPriority())).
                     toList();
             LOG.debug("Propagation tasks sorted by priority, for serial execution: {}", prioritizedTasks);
 
-            List<PropagationTaskInfo> concurrentTasks = taskInfos.stream().
-                    filter(task -> !prioritizedTasks.contains(task)).
-                    toList();
+            List<PropagationTaskInfo> concurrentTasks = partitionedTasks.get(false);
             LOG.debug("Propagation tasks for concurrent execution: {}", concurrentTasks);
 
             // first process priority resources sequentially and fail as soon as any propagation failure is reported
@@ -201,10 +203,10 @@ public class PriorityPropagationTaskExecutor extends AbstractPropagationTaskExec
                         new ExecutorCompletionService<>(taskExecutor);
                 List<Future<TaskExec<PropagationTask>>> futures = new ArrayList<>();
 
-                concurrentTasks.forEach(taskInfo -> {
-                    String domain = AuthContextUtils.getDomain();
-                    Set<SyncopeGrantedAuthority> authorities = authDataAccessor.getAuthorities(executor, null);
+                String domain = AuthContextUtils.getDomain();
+                Set<SyncopeGrantedAuthority> authorities = authDataAccessor.getAuthorities(executor, null);
 
+                concurrentTasks.forEach(taskInfo -> {
                     try {
                         futures.add(completionService.submit(
                                 newPropagationTaskCallable(taskInfo, reporter, domain, executor, authorities)));

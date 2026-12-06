@@ -22,6 +22,11 @@ import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import javax.cache.Cache;
+import javax.cache.CacheManager;
+import javax.cache.configuration.MutableConfiguration;
+import javax.cache.expiry.CreatedExpiryPolicy;
+import javax.cache.expiry.Duration;
 import org.apache.commons.jexl3.JexlBuilder;
 import org.apache.commons.jexl3.JexlEngine;
 import org.apache.syncope.common.keymaster.client.api.ConfParamOps;
@@ -573,6 +578,15 @@ public class ProvisioningContext {
                 anyObjectDAO);
     }
 
+    @ConditionalOnMissingBean(name = NotificationManager.CACHE)
+    @Bean(name = NotificationManager.CACHE)
+    public Cache<String, Boolean> notificationAvailabilityCache(final CacheManager cacheManager) {
+        return cacheManager.createCache(
+                NotificationManager.CACHE,
+                new MutableConfiguration<String, Boolean>().
+                        setExpiryPolicyFactory(CreatedExpiryPolicy.factoryOf(Duration.ONE_MINUTE)));
+    }
+
     @ConditionalOnMissingBean
     @Bean
     public NotificationManager notificationManager(
@@ -593,7 +607,9 @@ public class ProvisioningContext {
             final ConfParamOps confParamOps,
             final DerAttrHandler derAttrHandler,
             final IntAttrNameParser intAttrNameParser,
-            final JexlTools jexlTools) {
+            final JexlTools jexlTools,
+            @Qualifier(NotificationManager.CACHE)
+            final Cache<String, Boolean> availabilityCache) {
 
         return new DefaultNotificationManager(
                 derSchemaDAO,
@@ -613,7 +629,8 @@ public class ProvisioningContext {
                 entityFactory,
                 intAttrNameParser,
                 searchCondVisitor,
-                jexlTools);
+                jexlTools,
+                availabilityCache);
     }
 
     /**
@@ -629,6 +646,15 @@ public class ProvisioningContext {
         return executor;
     }
 
+    @ConditionalOnMissingBean(name = AuditManager.CACHE)
+    @Bean(name = AuditManager.CACHE)
+    public Cache<String, Boolean> auditAvailabilityCache(final CacheManager cacheManager) {
+        return cacheManager.createCache(
+                AuditManager.CACHE,
+                new MutableConfiguration<String, Boolean>().
+                        setExpiryPolicyFactory(CreatedExpiryPolicy.factoryOf(Duration.ONE_MINUTE)));
+    }
+
     @ConditionalOnMissingBean
     @Bean
     public AuditManager auditManager(
@@ -637,9 +663,17 @@ public class ProvisioningContext {
             final EntityFactory entityFactory,
             final List<AuditEventProcessor> auditEventProcessors,
             @Qualifier("auditManagerThreadExecutor")
-            final AsyncTaskExecutor taskExecutor) {
+            final AsyncTaskExecutor taskExecutor,
+            @Qualifier(AuditManager.CACHE)
+            final Cache<String, Boolean> availabilityCache) {
 
-        return new DefaultAuditManager(auditConfDAO, auditEventDAO, entityFactory, auditEventProcessors, taskExecutor);
+        return new DefaultAuditManager(
+                auditConfDAO,
+                auditEventDAO,
+                entityFactory,
+                auditEventProcessors,
+                taskExecutor,
+                availabilityCache);
     }
 
     @ConditionalOnMissingBean

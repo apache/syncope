@@ -931,30 +931,41 @@ public abstract class AbstractPullResultHandler
 
         key.ifPresent(k -> anyUtils().dao().evict(anyUtils().anyClass(), k));
 
-        notificationManager.createTasks(
-                profile.getExecutor(),
-                OpEvent.CategoryType.PULL,
-                anyType,
-                profile.getTask().getResource().getKey(),
-                event,
-                result,
-                before,
-                output,
-                delta,
-                furtherInput);
+        String domain = AuthContextUtils.getDomain();
+        String resource = profile.getTask().getResource().getKey();
 
-        auditManager.audit(
-                AuthContextUtils.getDomain(),
-                profile.getExecutor(),
-                OpEvent.CategoryType.PULL,
-                anyType,
-                profile.getTask().getResource().getKey(),
-                event,
-                result,
-                before,
-                output,
-                delta,
-                furtherInput);
+        if (notificationManager.notificationsAvailable(
+                domain, OpEvent.CategoryType.PULL, anyType, resource, event)) {
+
+            notificationManager.createTasks(
+                    profile.getExecutor(),
+                    OpEvent.CategoryType.PULL,
+                    anyType,
+                    resource,
+                    event,
+                    result,
+                    before,
+                    output,
+                    delta,
+                    furtherInput);
+        }
+
+        if (auditManager.auditRequested(
+                domain, profile.getExecutor(), OpEvent.CategoryType.PULL, anyType, resource, event)) {
+
+            auditManager.audit(
+                    domain,
+                    profile.getExecutor(),
+                    OpEvent.CategoryType.PULL,
+                    anyType,
+                    resource,
+                    event,
+                    result,
+                    before,
+                    output,
+                    delta,
+                    furtherInput);
+        }
     }
 
     protected void createRemediationIfNeeded(

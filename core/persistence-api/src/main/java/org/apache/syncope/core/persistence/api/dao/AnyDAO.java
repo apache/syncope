@@ -36,6 +36,8 @@ public interface AnyDAO<A extends Any> extends DAO<A> {
 
     int DEFAULT_PAGE_SIZE = 500;
 
+    int IN_CLAUSE_MAX_SIZE = 500;
+
     List<A> findByKeys(List<String> keys);
 
     Optional<OffsetDateTime> findLastChange(String key);

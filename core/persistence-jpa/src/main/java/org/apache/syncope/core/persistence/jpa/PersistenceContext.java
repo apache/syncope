@@ -235,14 +235,19 @@ public class PersistenceContext {
 
         jpaPropertyMap.put("openjpa.NontransactionalWrite", false);
 
+        // batch lazy loading of collections to avoid one query per entity when binding result lists
+        jpaPropertyMap.put("openjpa.FetchBatchSize", props.getFetchBatchSize());
+
         jpaPropertyMap.put("openjpa.jdbc.MappingDefaults",
                 "ForeignKeyDeleteAction=restrict, JoinForeignKeyDeleteAction=restrict,"
                 + "FieldStrategies='"
                 + "java.util.Locale=org.apache.syncope.core.persistence.jpa.openjpa.LocaleValueHandler'");
 
         // bound the in-memory caches, otherwise they can grow unbounded on long-running installations
-        jpaPropertyMap.put("openjpa.DataCache", "true(CacheSize=1000,SoftReferenceSize=100)");
-        jpaPropertyMap.put("openjpa.QueryCache", "true(CacheSize=1000,SoftReferenceSize=0)");
+        jpaPropertyMap.put(
+                "openjpa.DataCache", "true(CacheSize=" + props.getDataCacheSize() + ",SoftReferenceSize=100)");
+        jpaPropertyMap.put(
+                "openjpa.QueryCache", "true(CacheSize=" + props.getQueryCacheSize() + ",SoftReferenceSize=0)");
 
         jpaPropertyMap.put("openjpa.RemoteCommitProvider", props.getRemoteCommitProvider());
 

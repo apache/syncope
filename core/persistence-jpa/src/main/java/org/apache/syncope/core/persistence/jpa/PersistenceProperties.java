@@ -18,10 +18,13 @@
  */
 package org.apache.syncope.core.persistence.jpa;
 
+import jakarta.validation.constraints.Min;
 import org.apache.syncope.core.persistence.common.AbstractPersistenceProperties;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
 
 @ConfigurationProperties(PersistenceProperties.PREFIX)
+@Validated
 public class PersistenceProperties extends AbstractPersistenceProperties<DomainProperties> {
 
     public static final String PREFIX = "persistence";
@@ -33,6 +36,15 @@ public class PersistenceProperties extends AbstractPersistenceProperties<DomainP
     private String metaDataFactory;
 
     private String viewsXML = "classpath:META-INF/views.xml";
+
+    @Min(0)
+    private int fetchBatchSize = 30;
+
+    @Min(1000)
+    private int dataCacheSize = 1000;
+
+    @Min(1000)
+    private int queryCacheSize = 1000;
 
     public String getRemoteCommitProvider() {
         return remoteCommitProvider;
@@ -56,5 +68,29 @@ public class PersistenceProperties extends AbstractPersistenceProperties<DomainP
 
     public void setViewsXML(final String viewsXML) {
         this.viewsXML = viewsXML;
+    }
+
+    public int getFetchBatchSize() {
+        return fetchBatchSize;
+    }
+
+    public void setFetchBatchSize(final int fetchBatchSize) {
+        this.fetchBatchSize = fetchBatchSize;
+    }
+
+    public int getDataCacheSize() {
+        return dataCacheSize;
+    }
+
+    public void setDataCacheSize(final int dataCacheSize) {
+        this.dataCacheSize = dataCacheSize;
+    }
+
+    public int getQueryCacheSize() {
+        return queryCacheSize;
+    }
+
+    public void setQueryCacheSize(final int queryCacheSize) {
+        this.queryCacheSize = queryCacheSize;
     }
 }

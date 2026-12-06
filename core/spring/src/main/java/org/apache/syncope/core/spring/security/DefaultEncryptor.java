@@ -29,7 +29,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.security.SecureRandomSpi;
-import java.security.spec.InvalidKeySpecException;
 import java.security.spec.NamedParameterSpec;
 import java.util.Base64;
 import java.util.Map;
@@ -42,9 +41,7 @@ import javax.crypto.IllegalBlockSizeException;
 import javax.crypto.KEM;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
-import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.common.lib.types.CipherAlgorithm;
@@ -65,19 +62,22 @@ public class DefaultEncryptor implements Encryptor {
 
     protected static final String LEGACY_ALGORITHM = "AES/ECB/PKCS5Padding";
 
-    protected static final int GCM_SALT_LENGTH = 16;
-
     protected static final int GCM_IV_LENGTH = 12;
 
     protected static final int GCM_TAG_LENGTH = 128;
 
-    protected static final int GCM_KEY_LENGTH = 256;
-
-    protected static final int GCM_ITERATIONS = 65536;
-
-    protected static final String KEY_FACTORY_ALGORITHM = "PBKDF2WithHmacSHA256";
-
     protected static final String ML_KEM_PREFIX = "{SYNCOPE-ML-KEM-768}";
+
+    protected static SecretKey sharedSecretKey(final SecretKey sharedSecret) throws InvalidKeyException {
+        byte[] encoded = sharedSecret.getEncoded();
+        if (encoded == null || (encoded.length != 16 && encoded.length != 24 && encoded.length != 32)) {
+            throw new InvalidKeyException("Invalid ML-KEM shared secret length");
+        }
+
+        // ML-KEM shared secrets are uniformly random and can be used directly as AES keys; unlike
+        // passwords, they do not need a deliberately slow derivation such as PBKDF2.
+        return new SecretKeySpec(encoded, CipherAlgorithm.AES.getAlgorithm());
+    }
 
     protected final SecurityProperties.DigesterProperties digesterProperties;
 
@@ -149,15 +149,11 @@ public class DefaultEncryptor implements Encryptor {
 
         if (value != null) {
             if (cipherAlgorithm == null || cipherAlgorithm == CipherAlgorithm.AES) {
-                byte[] secretKey = aesKey().getEncoded();
-
-                byte[] salt = SecureRandomUtils.generateRandomBytes(GCM_SALT_LENGTH);
                 byte[] iv = SecureRandomUtils.generateRandomBytes(GCM_IV_LENGTH);
 
                 Cipher cipher = Cipher.getInstance(GCM_ALGORITHM);
                 try {
-                    cipher.init(Cipher.ENCRYPT_MODE, deriveAesKey(secretKey, salt),
-                            new GCMParameterSpec(GCM_TAG_LENGTH, iv));
+                    cipher.init(Cipher.ENCRYPT_MODE, aesKey(), new GCMParameterSpec(GCM_TAG_LENGTH, iv));
                 } catch (InvalidAlgorithmParameterException e) {
                     throw new InvalidKeyException("Invalid AES/GCM parameters", e);
                 }
@@ -166,7 +162,6 @@ public class DefaultEncryptor implements Encryptor {
                 // Assembling the payload with a stream avoids computing its size via arithmetic on
                 // array lengths, which could otherwise overflow.
                 ByteArrayOutputStream payload = new ByteArrayOutputStream();
-                payload.writeBytes(salt);
                 payload.writeBytes(iv);
                 payload.writeBytes(ciphertext);
                 encoded = GCM_PREFIX + Base64.getEncoder().encodeToString(payload.toByteArray());
@@ -235,12 +230,10 @@ public class DefaultEncryptor implements Encryptor {
 
         byte[] payload = Base64.getDecoder().decode(encoded.substring(GCM_PREFIX.length()));
         ByteBuffer buffer = ByteBuffer.wrap(payload);
-        if (buffer.remaining() < GCM_SALT_LENGTH + GCM_IV_LENGTH + GCM_TAG_LENGTH / Byte.SIZE) {
+        if (buffer.remaining() < GCM_IV_LENGTH + GCM_TAG_LENGTH / Byte.SIZE) {
             throw new BadPaddingException("Invalid AES/GCM payload");
         }
 
-        byte[] salt = new byte[GCM_SALT_LENGTH];
-        buffer.get(salt);
         byte[] iv = new byte[GCM_IV_LENGTH];
         buffer.get(iv);
         byte[] ciphertext = new byte[buffer.remaining()];
@@ -248,8 +241,7 @@ public class DefaultEncryptor implements Encryptor {
 
         Cipher cipher = Cipher.getInstance(GCM_ALGORITHM);
         try {
-            cipher.init(Cipher.DECRYPT_MODE, deriveAesKey(aesKey().getEncoded(), salt),
-                    new GCMParameterSpec(GCM_TAG_LENGTH, iv));
+            cipher.init(Cipher.DECRYPT_MODE, aesKey(), new GCMParameterSpec(GCM_TAG_LENGTH, iv));
         } catch (InvalidAlgorithmParameterException e) {
             throw new InvalidKeyException("Invalid AES/GCM parameters", e);
         }
@@ -274,12 +266,11 @@ public class DefaultEncryptor implements Encryptor {
         KEM kem = KEM.getInstance(CipherAlgorithm.MLKEM.getAlgorithm());
         KEM.Encapsulated encapsulated = kem.newEncapsulator(mlKemKeyPair().getPublic()).encapsulate();
 
-        byte[] salt = SecureRandomUtils.generateRandomBytes(GCM_SALT_LENGTH);
         byte[] iv = SecureRandomUtils.generateRandomBytes(GCM_IV_LENGTH);
 
         Cipher cipher = Cipher.getInstance(GCM_ALGORITHM);
         try {
-            cipher.init(Cipher.ENCRYPT_MODE, deriveAesKeyFromSharedSecret(encapsulated.key().getEncoded(), salt),
+            cipher.init(Cipher.ENCRYPT_MODE, sharedSecretKey(encapsulated.key()),
                     new GCMParameterSpec(GCM_TAG_LENGTH, iv));
         } catch (InvalidAlgorithmParameterException e) {
             throw new InvalidKeyException("Invalid ML-KEM/AES/GCM parameters", e);
@@ -292,7 +283,6 @@ public class DefaultEncryptor implements Encryptor {
         ByteArrayOutputStream payload = new ByteArrayOutputStream();
         payload.writeBytes(ByteBuffer.allocate(Integer.BYTES).putInt(encapsulation.length).array());
         payload.writeBytes(encapsulation);
-        payload.writeBytes(salt);
         payload.writeBytes(iv);
         payload.writeBytes(ciphertext);
 
@@ -309,7 +299,7 @@ public class DefaultEncryptor implements Encryptor {
 
         byte[] payload = Base64.getDecoder().decode(encoded.substring(ML_KEM_PREFIX.length()));
         ByteBuffer buffer = ByteBuffer.wrap(payload);
-        int minimum = GCM_SALT_LENGTH + GCM_IV_LENGTH + GCM_TAG_LENGTH / Byte.SIZE;
+        int minimum = GCM_IV_LENGTH + GCM_TAG_LENGTH / Byte.SIZE;
         if (buffer.remaining() < Integer.BYTES + minimum) {
             throw new BadPaddingException("Invalid ML-KEM payload");
         }
@@ -321,8 +311,6 @@ public class DefaultEncryptor implements Encryptor {
         byte[] encapsulation = new byte[encapsulationLength];
         buffer.get(encapsulation);
 
-        byte[] salt = new byte[GCM_SALT_LENGTH];
-        buffer.get(salt);
         byte[] iv = new byte[GCM_IV_LENGTH];
         buffer.get(iv);
         byte[] ciphertext = new byte[buffer.remaining()];
@@ -338,7 +326,7 @@ public class DefaultEncryptor implements Encryptor {
 
         Cipher cipher = Cipher.getInstance(GCM_ALGORITHM);
         try {
-            cipher.init(Cipher.DECRYPT_MODE, deriveAesKeyFromSharedSecret(sharedSecret.getEncoded(), salt),
+            cipher.init(Cipher.DECRYPT_MODE, sharedSecretKey(sharedSecret),
                     new GCMParameterSpec(GCM_TAG_LENGTH, iv));
         } catch (InvalidAlgorithmParameterException e) {
             throw new InvalidKeyException("Invalid ML-KEM/AES/GCM parameters", e);
@@ -378,28 +366,6 @@ public class DefaultEncryptor implements Encryptor {
         }
 
         return keySpec;
-    }
-
-    protected SecretKey deriveAesKeyFromSharedSecret(final byte[] sharedSecret, final byte[] salt) {
-        // KEM shared secrets are arbitrary bytes: Base64-encoding them preserves all the entropy when
-        // feeding PBKDF2, which otherwise operates on char[] and would corrupt non-UTF-8 sequences.
-        return deriveAesKey(Base64.getEncoder().encode(sharedSecret), salt);
-    }
-
-    protected SecretKey deriveAesKey(final byte[] secretKey, final byte[] salt) {
-        PBEKeySpec spec = new PBEKeySpec(
-                new String(secretKey, StandardCharsets.UTF_8).toCharArray(),
-                salt,
-                GCM_ITERATIONS,
-                GCM_KEY_LENGTH);
-        try {
-            SecretKeyFactory keyFactory = SecretKeyFactory.getInstance(KEY_FACTORY_ALGORITHM);
-            return new SecretKeySpec(keyFactory.generateSecret(spec).getEncoded(), CipherAlgorithm.AES.getAlgorithm());
-        } catch (NoSuchAlgorithmException | InvalidKeySpecException e) {
-            throw new IllegalArgumentException("Could not derive AES key", e);
-        } finally {
-            spec.clearPassword();
-        }
     }
 
     protected StandardStringDigester getDigester(final CipherAlgorithm cipherAlgorithm) {

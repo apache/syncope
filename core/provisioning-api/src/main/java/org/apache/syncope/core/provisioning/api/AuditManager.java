@@ -23,6 +23,8 @@ import org.apache.syncope.core.provisioning.api.event.AfterHandlingEvent;
 
 public interface AuditManager {
 
+    String CACHE = "AuditAvailabilityCache";
+
     /** Value replacing sensitive information in audit records. */
     String MASKED_VALUE = "<MASKED>";
 
@@ -78,4 +80,11 @@ public interface AuditManager {
             Object before,
             Object output,
             Object... input);
+
+    /**
+     * Invalidates any cached information about the audit configuration.
+     */
+    default void invalidateCache() {
+        // nothing to do by default
+    }
 }

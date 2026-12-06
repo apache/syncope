@@ -42,6 +42,7 @@ import org.apache.syncope.common.keymaster.client.api.model.JPADomain;
 import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO;
 import org.apache.syncope.core.persistence.jpa.PersistenceProperties;
+import org.apache.syncope.core.persistence.jpa.openjpa.AvailabilityCacheRemoteCommitListener;
 import org.apache.syncope.core.persistence.jpa.openjpa.ConnectorManagerRemoteCommitListener;
 import org.apache.syncope.core.persistence.jpa.openjpa.ImplementationManagerRemoteCommitListener;
 import org.apache.syncope.core.provisioning.api.ConnectorManager;
@@ -106,6 +107,7 @@ public class DomainRoutingEntityManagerFactory implements EntityManagerFactory, 
         emf.addRemoteCommitListener(new ConnectorManagerRemoteCommitListener(
                 connectorManager, resourceDAO, SyncopeConstants.MASTER_DOMAIN));
         emf.addRemoteCommitListener(new ImplementationManagerRemoteCommitListener(SyncopeConstants.MASTER_DOMAIN));
+        emf.addRemoteCommitListener(new AvailabilityCacheRemoteCommitListener());
 
         addToJpaPropertyMap(
                 emf,
@@ -138,6 +140,7 @@ public class DomainRoutingEntityManagerFactory implements EntityManagerFactory, 
         emf.addRemoteCommitListener(new ConnectorManagerRemoteCommitListener(
                 connectorManager, resourceDAO, domain.getKey()));
         emf.addRemoteCommitListener(new ImplementationManagerRemoteCommitListener(domain.getKey()));
+        emf.addRemoteCommitListener(new AvailabilityCacheRemoteCommitListener());
 
         addToJpaPropertyMap(emf, vendorAdapter, domain.getDbSchema(), domain.getOrm(), metadataFactory);
 

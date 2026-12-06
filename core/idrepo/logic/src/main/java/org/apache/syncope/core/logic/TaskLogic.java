@@ -234,14 +234,18 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
                     anyTypeKind,
                     entityKey);
 
-            List<T> result = taskDAO.findAll(
+            List<? extends Task<?>> tasks = taskDAO.findAll(
                     type,
                     resourceObj,
                     notificationObj,
                     anyTypeKind,
                     entityKey,
-                    pageable).stream().
-                    <T>map(task -> binder.getTaskTO(task, taskUtilsFactory.getInstance(type), details)).
+                    pageable);
+
+            Map<String, TaskExec<?>> latestStarted = taskExecDAO.findLatestStarted(type, tasks);
+
+            List<T> result = tasks.stream().
+                    <T>map(task -> binder.getTaskTO(task, taskUtilsFactory.getInstance(type), details, latestStarted)).
                     toList();
 
             return new SyncopePage<>(result, pageable, count);

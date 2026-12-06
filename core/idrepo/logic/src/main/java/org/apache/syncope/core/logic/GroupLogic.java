@@ -153,10 +153,14 @@ public class GroupLogic extends AbstractAnyLogic<GroupTO, GroupCR, GroupUR> impl
             return List.of();
         }
 
-        return userDAO.findAllGroups(
+        Collection<Group> groups = userDAO.findAllGroups(
                 userDAO.findByUsername(AuthContextUtils.getUsername()).
-                        orElseThrow(() -> new NotFoundException("User " + AuthContextUtils.getUsername()))).stream().
-                map(group -> binder.getGroupTO(group, true)).toList();
+                        orElseThrow(() -> new NotFoundException("User " + AuthContextUtils.getUsername())));
+
+        Map<String, GroupDAO.MembershipCounts> membershipCounts = groupDAO.countMembers(
+                groups.stream().map(Group::getKey).toList());
+
+        return groups.stream().map(group -> binder.getGroupTO(group, true, membershipCounts)).toList();
     }
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.GROUP_SEARCH + "')")
@@ -181,8 +185,10 @@ public class GroupLogic extends AbstractAnyLogic<GroupTO, GroupCR, GroupUR> impl
 
         List<Group> matching = searchDAO.search(
                 base, recursive, authRealms, effectiveCond, pageable, AnyTypeKind.GROUP);
+        Map<String, GroupDAO.MembershipCounts> membershipCounts = groupDAO.countMembers(
+                matching.stream().map(Group::getKey).toList());
         List<GroupTO> result = matching.stream().
-                map(group -> binder.getGroupTO(group, details)).
+                map(group -> binder.getGroupTO(group, details, membershipCounts)).
                 toList();
 
         return new SyncopePage<>(result, pageable, count);

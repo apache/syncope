@@ -20,8 +20,10 @@ package org.apache.syncope.core.persistence.neo4j.dao;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -97,29 +99,39 @@ public class Neo4jTaskExecDAO extends AbstractDAO implements TaskExecDAO {
         return type.isEmpty() ? Optional.empty() : findById(type.get(), key);
     }
 
-    @SuppressWarnings("unchecked")
-    protected <T extends Task<T>> List<TaskExec<T>> findRecent(final TaskType type, final int max) {
-        TaskUtils taskUtils = taskUtilsFactory.getInstance(type);
-        return toList(neo4jClient.query(
-                "MATCH (n:" + taskUtils.getTaskExecStorage() + ")-[]-(p:" + taskUtils.getTaskStorage() + " {id: $id}) "
-                + "WHERE n.endDate IS NOT NULL "
-                + "RETURN n.id ORDER BY n.endDate DESC LIMIT " + max).fetch().all(),
-                "n.id",
-                (Class<AbstractTaskExec<T>>) taskUtils.getTaskExecEntity(),
-                null);
-    }
-
     @Override
+    @SuppressWarnings("unchecked")
     public List<TaskExec<?>> findRecent(final int max) {
-        List<TaskExec<?>> recent = new ArrayList<>();
+        List<TaskType> types = List.of(TaskType.values());
 
-        for (TaskType taskType : TaskType.values()) {
-            recent.addAll(findRecent(taskType, max));
+        StringBuilder query = new StringBuilder("CALL () { ");
+        for (int i = 0; i < types.size(); i++) {
+            if (i > 0) {
+                query.append(" UNION ALL ");
+            }
+            query.append("MATCH (n:").append(taskUtilsFactory.getInstance(types.get(i)).getTaskExecStorage()).
+                    append(") WHERE n.endDate IS NOT NULL ").
+                    append("RETURN n.id AS id, n.endDate AS endDate, ").append(i).append(" AS type");
         }
+        query.append(" } RETURN id, type ORDER BY endDate DESC LIMIT $max");
+
+        Map<TaskType, List<String>> idsByType = new LinkedHashMap<>(types.size());
+        neo4jClient.query(query.toString()).
+                bindAll(Map.of("max", max)).
+                fetch().all().
+                forEach(found -> idsByType.computeIfAbsent(
+                        types.get(((Number) found.get("type")).intValue()),
+                        type -> new ArrayList<>()).
+                        add(found.get("id").toString()));
+
+        List<TaskExec<?>> recent = new ArrayList<>();
+        idsByType.forEach((type, ids) -> recent.addAll(findAllById(
+                ids,
+                (Class<AbstractTaskExec<?>>) taskUtilsFactory.getInstance(type).getTaskExecEntity(),
+                null)));
 
         return recent.stream().
                 sorted(Comparator.comparing(TaskExec<?>::getEnd).reversed()).
-                limit(max).
                 toList();
     }
 
@@ -136,6 +148,40 @@ public class Neo4jTaskExecDAO extends AbstractDAO implements TaskExecDAO {
     @Override
     public Optional<? extends TaskExec<?>> findLatestStarted(final TaskType type, final Task<?> task) {
         return findLatest(type, task, "startDate");
+    }
+
+    @SuppressWarnings("unchecked")
+    @Override
+    public Map<String, TaskExec<?>> findLatestStarted(final TaskType type, final Collection<? extends Task<?>> tasks) {
+        if (tasks.isEmpty()) {
+            return Map.of();
+        }
+
+        TaskUtils taskUtils = taskUtilsFactory.getInstance(type);
+        Collection<Map<String, Object>> rows = neo4jClient.query(
+                "MATCH (n:" + taskUtils.getTaskExecStorage() + ")-[]-(p:" + taskUtils.getTaskStorage() + ") "
+                + "WHERE p.id IN $taskKeys "
+                + "WITH p, n ORDER BY n.startDate DESC "
+                + "WITH p, collect(n)[0] AS latest "
+                + "RETURN p.id AS taskKey, latest.id AS execId").
+                bindAll(Map.of("taskKeys", tasks.stream().map(Task::getKey).toList())).fetch().all();
+
+        if (rows.isEmpty()) {
+            return Map.of();
+        }
+
+        List<AbstractTaskExec<?>> execs = (List<AbstractTaskExec<?>>) (List<?>) findAllById(
+                rows.stream().map(row -> row.get("execId").toString()).toList(),
+                (Class<AbstractTaskExec<?>>) taskUtils.getTaskExecEntity(),
+                null);
+
+        Map<String, TaskExec<?>> byId = new HashMap<>();
+        execs.forEach(exec -> byId.put(exec.getKey(), exec));
+
+        Map<String, TaskExec<?>> result = new HashMap<>();
+        rows.forEach(row -> Optional.ofNullable(byId.get(row.get("execId").toString())).
+                ifPresent(exec -> result.put(row.get("taskKey").toString(), exec)));
+        return result;
     }
 
     @Override
