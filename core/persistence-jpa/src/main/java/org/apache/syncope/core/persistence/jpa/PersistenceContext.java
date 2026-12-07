@@ -235,9 +235,6 @@ public class PersistenceContext {
 
         jpaPropertyMap.put("openjpa.NontransactionalWrite", false);
 
-        // batch lazy loading of collections to avoid one query per entity when binding result lists
-        jpaPropertyMap.put("openjpa.FetchBatchSize", props.getFetchBatchSize());
-
         jpaPropertyMap.put("openjpa.jdbc.MappingDefaults",
                 "ForeignKeyDeleteAction=restrict, JoinForeignKeyDeleteAction=restrict,"
                 + "FieldStrategies='"
@@ -269,8 +266,8 @@ public class PersistenceContext {
             final @Lazy ExternalResourceDAO resourceDAO) {
 
         DomainRoutingEntityManagerFactory emf = new DomainRoutingEntityManagerFactory(
-                commonEMFConf, connectorManager, resourceDAO);
-        emf.master(props, masterDataSource);
+                commonEMFConf, connectorManager, resourceDAO, props);
+        emf.master(masterDataSource);
         return emf;
     }
 

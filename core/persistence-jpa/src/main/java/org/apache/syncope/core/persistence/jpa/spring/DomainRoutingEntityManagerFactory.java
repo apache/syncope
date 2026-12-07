@@ -38,6 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.sql.DataSource;
+import org.apache.openjpa.jdbc.sql.MySQLDictionary;
 import org.apache.syncope.common.keymaster.client.api.model.JPADomain;
 import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO;
@@ -61,14 +62,18 @@ public class DomainRoutingEntityManagerFactory implements EntityManagerFactory, 
 
     protected final ExternalResourceDAO resourceDAO;
 
+    protected final PersistenceProperties props;
+
     public DomainRoutingEntityManagerFactory(
             final CommonEntityManagerFactoryConf commonEMFConf,
             final ConnectorManager connectorManager,
-            final ExternalResourceDAO resourceDAO) {
+            final ExternalResourceDAO resourceDAO,
+            final PersistenceProperties props) {
 
         this.commonEMFConf = commonEMFConf;
         this.connectorManager = connectorManager;
         this.resourceDAO = resourceDAO;
+        this.props = props;
     }
 
     protected final Map<String, EntityManagerFactory> delegates = new ConcurrentHashMap<>();
@@ -76,23 +81,24 @@ public class DomainRoutingEntityManagerFactory implements EntityManagerFactory, 
     protected void addToJpaPropertyMap(
             final DomainEntityManagerFactoryBean emf,
             final OpenJpaVendorAdapter vendorAdapter,
+            final String databasePlatform,
             final String dbSchema,
-            final String orm,
-            final String metadataFactory) {
+            final String orm) {
 
         emf.getJpaPropertyMap().putAll(vendorAdapter.getJpaPropertyMap());
+
+        if (!databasePlatform.startsWith(MySQLDictionary.class.getName())) {
+            emf.getJpaPropertyMap().put("openjpa.FetchBatchSize", props.getFetchBatchSize());
+        }
 
         Optional.ofNullable(dbSchema).
                 ifPresent(s -> emf.getJpaPropertyMap().put("openjpa.jdbc.Schema", s));
 
-        Optional.ofNullable(metadataFactory).
+        Optional.ofNullable(props.getMetaDataFactory()).
                 ifPresent(m -> emf.getJpaPropertyMap().put("openjpa.MetaDataFactory", m.replace("##orm##", orm)));
     }
 
-    public void master(
-            final PersistenceProperties props,
-            final JndiObjectFactoryBean dataSource) {
-
+    public void master(final JndiObjectFactoryBean dataSource) {
         OpenJpaVendorAdapter vendorAdapter = new OpenJpaVendorAdapter();
         vendorAdapter.setShowSql(false);
         vendorAdapter.setGenerateDdl(true);
@@ -112,20 +118,16 @@ public class DomainRoutingEntityManagerFactory implements EntityManagerFactory, 
         addToJpaPropertyMap(
                 emf,
                 vendorAdapter,
+                props.getDomain().getFirst().getDatabasePlatform(),
                 props.getDomain().getFirst().getDbSchema(),
-                props.getDomain().getFirst().getOrm(),
-                props.getMetaDataFactory());
+                props.getDomain().getFirst().getOrm());
 
         emf.afterPropertiesSet();
 
         delegates.put(SyncopeConstants.MASTER_DOMAIN, emf.getObject());
     }
 
-    public void domain(
-            final JPADomain domain,
-            final DataSource dataSource,
-            final String metadataFactory) {
-
+    public void domain(final JPADomain domain, final DataSource dataSource) {
         OpenJpaVendorAdapter vendorAdapter = new OpenJpaVendorAdapter();
         vendorAdapter.setShowSql(false);
         vendorAdapter.setGenerateDdl(true);
@@ -142,7 +144,12 @@ public class DomainRoutingEntityManagerFactory implements EntityManagerFactory, 
         emf.addRemoteCommitListener(new ImplementationManagerRemoteCommitListener(domain.getKey()));
         emf.addRemoteCommitListener(new AvailabilityCacheRemoteCommitListener());
 
-        addToJpaPropertyMap(emf, vendorAdapter, domain.getDbSchema(), domain.getOrm(), metadataFactory);
+        addToJpaPropertyMap(
+                emf,
+                vendorAdapter,
+                domain.getDatabasePlatform(),
+                domain.getDbSchema(),
+                domain.getOrm());
 
         emf.afterPropertiesSet();
 
