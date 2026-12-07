@@ -42,6 +42,7 @@ import org.apache.syncope.common.lib.to.AttrRepoTO;
 import org.apache.syncope.common.lib.to.Item;
 import org.apache.syncope.common.lib.types.AttrRepoState;
 import org.apache.syncope.common.lib.types.CaseCanonicalizationMode;
+import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.rest.api.service.AttrRepoService;
 import org.apache.syncope.fit.AbstractITCase;
 import org.junit.jupiter.api.Test;
@@ -191,6 +192,28 @@ public class AttrRepoITCase extends AbstractITCase {
             assertTrue(attrRepoTO.getDescription().contains("A test " + type + " attr repo"));
             assertEquals(2, attrRepoTO.getItems().size());
         });
+    }
+
+    @Test
+    public void createWithExistingKey() {
+        AttrRepoTO attrRepoTO = createAttrRepo(buildAttrRepoTO(AttrRepoSupportedType.STUB));
+
+        try {
+            AttrRepoTO replacement = buildAttrRepoTO(AttrRepoSupportedType.STUB);
+            replacement.setKey(attrRepoTO.getKey());
+            replacement.setDescription("replacement");
+
+            try {
+                createAttrRepo(replacement);
+                fail("This should not happen");
+            } catch (SyncopeClientException e) {
+                assertEquals(ClientExceptionType.EntityExists, e.getType());
+            }
+
+            assertEquals(attrRepoTO.getDescription(), ATTR_REPO_SERVICE.read(attrRepoTO.getKey()).getDescription());
+        } finally {
+            ATTR_REPO_SERVICE.delete(attrRepoTO.getKey());
+        }
     }
 
     @Test

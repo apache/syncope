@@ -99,4 +99,39 @@ public class RelationshipTypeITCase extends AbstractITCase {
             assertEquals(ClientExceptionType.InvalidRelationshipType, e.getType());
         }
     }
+
+    @Test
+    public void createWithExistingKey() {
+        RelationshipTypeTO newType = new RelationshipTypeTO();
+        newType.setKey("relationshipType" + getUUIDString());
+        newType.setDescription("original");
+        newType.setLeftEndAnyType(AnyTypeKind.GROUP.name());
+        newType.setRightEndAnyType(PRINTER);
+
+        Response response = RELATIONSHIP_TYPE_SERVICE.create(newType);
+        assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatusInfo().getStatusCode());
+        newType = getObject(response.getLocation(), RelationshipTypeService.class, RelationshipTypeTO.class);
+
+        try {
+            RelationshipTypeTO replacement = new RelationshipTypeTO();
+            replacement.setKey(newType.getKey());
+            replacement.setDescription("replacement");
+            replacement.setLeftEndAnyType(AnyTypeKind.GROUP.name());
+            replacement.setRightEndAnyType(PRINTER);
+
+            try {
+                RELATIONSHIP_TYPE_SERVICE.create(replacement);
+                fail("This should not happen");
+            } catch (SyncopeClientException e) {
+                assertEquals(ClientExceptionType.EntityExists, e.getType());
+            }
+
+            RelationshipTypeTO actual = RELATIONSHIP_TYPE_SERVICE.read(newType.getKey());
+            assertEquals(newType.getDescription(), actual.getDescription());
+            assertEquals(newType.getLeftEndAnyType(), actual.getLeftEndAnyType());
+            assertEquals(newType.getRightEndAnyType(), actual.getRightEndAnyType());
+        } finally {
+            RELATIONSHIP_TYPE_SERVICE.delete(newType.getKey());
+        }
+    }
 }

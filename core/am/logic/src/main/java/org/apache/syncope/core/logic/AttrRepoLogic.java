@@ -25,6 +25,7 @@ import org.apache.syncope.common.lib.to.AttrRepoTO;
 import org.apache.syncope.common.lib.types.AMEntitlement;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.core.persistence.api.dao.AttrRepoDAO;
+import org.apache.syncope.core.persistence.api.dao.DuplicateException;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.entity.am.AttrRepo;
 import org.apache.syncope.core.provisioning.api.data.AttrRepoDataBinder;
@@ -44,6 +45,10 @@ public class AttrRepoLogic extends AbstractTransactionalLogic<AttrRepoTO> {
 
     @PreAuthorize("hasRole('" + AMEntitlement.ATTR_REPO_CREATE + "')")
     public AttrRepoTO create(final AttrRepoTO attrRepoTO) {
+        if (attrRepoTO.getKey() != null && attrRepoDAO.existsById(attrRepoTO.getKey())) {
+            throw new DuplicateException("AttrRepo " + attrRepoTO.getKey());
+        }
+
         return binder.getAttrRepoTO(attrRepoDAO.save(binder.create(attrRepoTO)));
     }
 

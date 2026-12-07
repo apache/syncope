@@ -26,9 +26,12 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import jakarta.ws.rs.core.Response;
 import java.util.List;
+import org.apache.syncope.client.lib.SyncopeClient;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.SyncopeConstants;
+import org.apache.syncope.common.lib.request.UserCR;
 import org.apache.syncope.common.lib.to.RoleTO;
+import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.FlowableEntitlement;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
@@ -90,6 +93,70 @@ public class RoleITCase extends AbstractITCase {
         role.setKey("new~" + getUUIDString());
         role = createRole(role);
         assertNotNull(role);
+    }
+
+    @Test
+    public void createWithExistingKey() {
+        RoleTO role = getSampleRoleTO("createWithExistingKey");
+        role.getEntitlements().add(IdRepoEntitlement.USER_READ);
+        role = createRole(role);
+
+        try {
+            RoleTO replacement = new RoleTO();
+            replacement.setKey(role.getKey());
+            replacement.getRealms().add(SyncopeConstants.ROOT_REALM);
+            replacement.getEntitlements().add(IdRepoEntitlement.USER_UPDATE);
+
+            try {
+                ROLE_SERVICE.create(replacement);
+                fail("This should not happen");
+            } catch (SyncopeClientException e) {
+                assertEquals(ClientExceptionType.EntityExists, e.getType());
+            }
+
+            RoleTO actual = ROLE_SERVICE.read(role.getKey());
+            assertEquals(role.getEntitlements(), actual.getEntitlements());
+            assertEquals(role.getRealms(), actual.getRealms());
+        } finally {
+            ROLE_SERVICE.delete(role.getKey());
+        }
+    }
+
+    @Test
+    public void createWithExistingKeyAsRoleCreateOnly() {
+        RoleTO creator = new RoleTO();
+        creator.setKey("roleCreator" + getUUIDString());
+        creator.getRealms().add("/even");
+        creator.getEntitlements().add(IdRepoEntitlement.ROLE_CREATE);
+        creator = createRole(creator);
+
+        UserCR userCR = UserITCase.getUniqueSample("roleCreator" + getUUIDString() + "@syncope.apache.org");
+        userCR.setRealm("/even");
+        userCR.getRoles().add(creator.getKey());
+        UserTO user = createUser(userCR).getEntity();
+
+        try {
+            RoleTO replacement = new RoleTO();
+            replacement.setKey(creator.getKey());
+            replacement.getRealms().add(SyncopeConstants.ROOT_REALM);
+            replacement.getEntitlements().add(IdRepoEntitlement.USER_READ);
+            replacement.getEntitlements().add(IdRepoEntitlement.USER_UPDATE);
+
+            SyncopeClient userClient = CLIENT_FACTORY.create(user.getUsername(), DEFAULT_PASSWORD);
+            try {
+                userClient.getService(RoleService.class).create(replacement);
+                fail("This should not happen");
+            } catch (SyncopeClientException e) {
+                assertEquals(ClientExceptionType.EntityExists, e.getType());
+            }
+
+            RoleTO actual = ROLE_SERVICE.read(creator.getKey());
+            assertEquals(creator.getEntitlements(), actual.getEntitlements());
+            assertEquals(creator.getRealms(), actual.getRealms());
+        } finally {
+            USER_SERVICE.delete(user.getKey());
+            ROLE_SERVICE.delete(creator.getKey());
+        }
     }
 
     @Test
