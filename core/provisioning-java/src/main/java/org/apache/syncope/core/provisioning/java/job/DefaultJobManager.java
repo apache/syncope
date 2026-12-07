@@ -118,13 +118,7 @@ public class DefaultJobManager implements JobManager, SyncopeCoreLoader {
 
     @Override
     public boolean isRunning(final String jobName) {
-        synchronized (jobName) {
-            boolean locked = jobStatusDAO.lock(jobName);
-            if (locked) {
-                jobStatusDAO.unlock(jobName);
-            }
-            return !locked;
-        }
+        return !JobStatusDAO.UNKNOWN_STATUS.equals(jobStatusDAO.get(jobName));
     }
 
     protected void registerJob(

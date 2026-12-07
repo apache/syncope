@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import javax.cache.Cache;
+import org.apache.syncope.core.persistence.api.dao.EntityCacheDAO;
 import org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO;
 import org.apache.syncope.core.persistence.api.entity.AnyTypeClass;
 import org.apache.syncope.core.persistence.api.entity.AnyUtils;
@@ -48,10 +49,13 @@ public class PlainSchemaRepoExtImpl extends AbstractSchemaRepoExt implements Pla
 
     protected final ExternalResourceDAO resourceDAO;
 
+    protected final EntityCacheDAO entityCacheDAO;
+
     protected final Cache<EntityCacheKey, Neo4jPlainSchema> plainSchemaCache;
 
     public PlainSchemaRepoExtImpl(
             final ExternalResourceDAO resourceDAO,
+            final EntityCacheDAO entityCacheDAO,
             final Neo4jTemplate neo4jTemplate,
             final Neo4jClient neo4jClient,
             final NodeValidator nodeValidator,
@@ -59,6 +63,7 @@ public class PlainSchemaRepoExtImpl extends AbstractSchemaRepoExt implements Pla
 
         super(neo4jTemplate, neo4jClient, nodeValidator);
         this.resourceDAO = resourceDAO;
+        this.entityCacheDAO = entityCacheDAO;
         this.plainSchemaCache = plainSchemaCache;
     }
 
@@ -197,5 +202,9 @@ public class PlainSchemaRepoExtImpl extends AbstractSchemaRepoExt implements Pla
 
             neo4jTemplate.deleteById(key, Neo4jPlainSchema.class);
         });
+
+        // cached graphs might still reference the deleted schema: saving any such entity would re-create it,
+        // as Spring Data Neo4j cascades saves to related nodes
+        entityCacheDAO.clearCache();
     }
 }

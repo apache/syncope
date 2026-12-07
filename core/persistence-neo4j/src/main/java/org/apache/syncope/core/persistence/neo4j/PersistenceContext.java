@@ -846,6 +846,7 @@ public class PersistenceContext {
     @Bean
     public DerSchemaRepoExt derSchemaRepoExt(
             final @Lazy ExternalResourceDAO resourceDAO,
+            final EntityCacheDAO entityCacheDAO,
             final Neo4jTemplate neo4jTemplate,
             final Neo4jClient neo4jClient,
             final NodeValidator nodeValidator,
@@ -853,6 +854,7 @@ public class PersistenceContext {
 
         return new DerSchemaRepoExtImpl(
                 resourceDAO,
+                entityCacheDAO,
                 neo4jTemplate,
                 neo4jClient,
                 nodeValidator,
@@ -1088,6 +1090,7 @@ public class PersistenceContext {
     @Bean
     public PlainSchemaRepoExt plainSchemaRepoExt(
             final @Lazy ExternalResourceDAO resourceDAO,
+            final EntityCacheDAO entityCacheDAO,
             final Neo4jTemplate neo4jTemplate,
             final Neo4jClient neo4jClient,
             final NodeValidator nodeValidator,
@@ -1095,6 +1098,7 @@ public class PersistenceContext {
 
         return new PlainSchemaRepoExtImpl(
                 resourceDAO,
+                entityCacheDAO,
                 neo4jTemplate,
                 neo4jClient,
                 nodeValidator,
