@@ -33,6 +33,7 @@ import org.apache.syncope.common.lib.types.AMEntitlement;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.core.persistence.api.dao.AuthModuleDAO;
+import org.apache.syncope.core.persistence.api.dao.DuplicateException;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.entity.am.AuthModule;
 import org.apache.syncope.core.provisioning.api.data.AuthModuleDataBinder;
@@ -52,6 +53,10 @@ public class AuthModuleLogic extends AbstractTransactionalLogic<AuthModuleTO> {
 
     @PreAuthorize("hasRole('" + AMEntitlement.AUTH_MODULE_CREATE + "')")
     public AuthModuleTO create(final AuthModuleTO authModuleTO) {
+        if (authModuleTO.getKey() != null && authModuleDAO.existsById(authModuleTO.getKey())) {
+            throw new DuplicateException("AuthModule " + authModuleTO.getKey());
+        }
+
         return binder.getAuthModuleTO(authModuleDAO.save(binder.create(authModuleTO)));
     }
 
