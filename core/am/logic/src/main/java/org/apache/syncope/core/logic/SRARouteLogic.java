@@ -33,6 +33,7 @@ import org.apache.syncope.common.keymaster.client.api.ServiceOps;
 import org.apache.syncope.common.keymaster.client.api.model.NetworkService;
 import org.apache.syncope.common.lib.to.SRARouteTO;
 import org.apache.syncope.common.lib.types.AMEntitlement;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.SRARouteDAO;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
@@ -67,7 +68,7 @@ public class SRARouteLogic extends AbstractTransactionalLogic<SRARouteTO> {
         this.securityProperties = securityProperties;
     }
 
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasRole('" + IdRepoEntitlement.ANONYMOUS + "')")
     public List<SRARouteTO> list() {
         return routeDAO.findAll().stream().map(binder::getSRARouteTO).toList();
     }
@@ -80,7 +81,7 @@ public class SRARouteLogic extends AbstractTransactionalLogic<SRARouteTO> {
         return binder.getSRARouteTO(routeDAO.save(route));
     }
 
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasRole('" + IdRepoEntitlement.ANONYMOUS + "')")
     public SRARouteTO read(final String key) {
         SRARoute route = routeDAO.findById(key).
                 orElseThrow(() -> new NotFoundException("SRARoute " + key));

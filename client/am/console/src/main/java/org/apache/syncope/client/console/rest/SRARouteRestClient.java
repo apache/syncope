@@ -19,6 +19,7 @@
 package org.apache.syncope.client.console.rest;
 
 import java.util.List;
+import org.apache.syncope.client.console.SyncopeConsoleSession;
 import org.apache.syncope.common.lib.to.SRARouteTO;
 import org.apache.syncope.common.rest.api.service.SRARouteService;
 
@@ -27,11 +28,11 @@ public class SRARouteRestClient extends BaseRestClient {
     private static final long serialVersionUID = -7379778542101161274L;
 
     public List<SRARouteTO> list() {
-        return getService(SRARouteService.class).list();
+        return SyncopeConsoleSession.get().getAnonymousService(SRARouteService.class).list();
     }
 
     public SRARouteTO read(final String key) {
-        return getService(SRARouteService.class).read(key);
+        return SyncopeConsoleSession.get().getAnonymousService(SRARouteService.class).read(key);
     }
 
     public void create(final SRARouteTO route) {
