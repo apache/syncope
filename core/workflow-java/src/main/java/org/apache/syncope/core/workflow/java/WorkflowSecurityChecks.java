@@ -93,7 +93,15 @@ public final class WorkflowSecurityChecks {
 
         Set<String> groups = memberships.stream().
                 filter(Objects::nonNull).
-                map(MembershipTO::getGroupKey).
+                map(membership -> {
+                    if (membership.getGroupKey() != null) {
+                        return membership.getGroupKey();
+                    }
+                    return membership.getGroupName() == null
+                            ? null
+                            : groupDAO.findByName(membership.getGroupName()).
+                                    map(group -> group.getKey()).orElse(null);
+                }).
                 filter(Objects::nonNull).
                 collect(Collectors.toSet());
 

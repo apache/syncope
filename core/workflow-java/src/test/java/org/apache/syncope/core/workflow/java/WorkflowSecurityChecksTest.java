@@ -38,6 +38,7 @@ import org.apache.syncope.common.lib.types.PatchOperation;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.Realm;
+import org.apache.syncope.core.persistence.api.entity.group.Group;
 import org.apache.syncope.core.persistence.api.entity.user.User;
 import org.apache.syncope.core.spring.security.DelegatedAdministrationException;
 import org.apache.syncope.core.spring.security.SyncopeGrantedAuthority;
@@ -91,6 +92,42 @@ class WorkflowSecurityChecksTest {
                 userDAO, groupDAO, IdRepoEntitlement.USER_CREATE, memberships, null, null);
 
         verify(groupDAO).securityChecksForMemberships(Set.of("/even"), Set.of("evenGroup"));
+    }
+
+    @Test
+    void createByNameIsChecked() {
+        Group group = mock(Group.class);
+        when(group.getKey()).thenReturn("oddGroup");
+        doReturn(Optional.of(group)).when(groupDAO).findByName("oddGroup");
+
+        WorkflowSecurityChecks.create(
+                userDAO,
+                groupDAO,
+                IdRepoEntitlement.USER_CREATE,
+                List.of(new MembershipTO.Builder(null).groupName("oddGroup").build()),
+                null,
+                null);
+
+        verify(groupDAO).securityChecksForMemberships(Set.of("/even"), Set.of("oddGroup"));
+    }
+
+    @Test
+    void unauthorizedCreateByNamePreventsOperation() {
+        Group group = mock(Group.class);
+        when(group.getKey()).thenReturn("oddGroup");
+        doReturn(Optional.of(group)).when(groupDAO).findByName("oddGroup");
+        doThrow(new DelegatedAdministrationException("/odd", "GROUP", "oddGroup")).
+                when(groupDAO).securityChecksForMemberships(any(), any());
+
+        assertThrows(
+                DelegatedAdministrationException.class,
+                () -> WorkflowSecurityChecks.create(
+                        userDAO,
+                        groupDAO,
+                        IdRepoEntitlement.USER_CREATE,
+                        List.of(new MembershipTO.Builder(null).groupName("oddGroup").build()),
+                        null,
+                        null));
     }
 
     @Test
