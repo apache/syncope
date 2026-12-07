@@ -25,6 +25,7 @@ import org.apache.syncope.common.lib.to.AuthModuleTO;
 import org.apache.syncope.common.lib.to.PasswordManagementTO;
 import org.apache.syncope.common.lib.types.AMEntitlement;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
+import org.apache.syncope.core.persistence.api.dao.DuplicateException;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.PasswordManagementDAO;
 import org.apache.syncope.core.persistence.api.entity.am.PasswordManagement;
@@ -48,6 +49,12 @@ public class PasswordManagementLogic extends AbstractTransactionalLogic<Password
 
     @PreAuthorize("hasRole('" + AMEntitlement.PASSWORD_MANAGEMENT_CREATE + "')")
     public PasswordManagementTO create(final PasswordManagementTO passwordManagementTO) {
+        if (passwordManagementTO.getKey() != null
+                && passwordManagementDAO.existsById(passwordManagementTO.getKey())) {
+
+            throw new DuplicateException("PasswordManagement " + passwordManagementTO.getKey());
+        }
+
         return binder.getPasswordManagementTO(passwordManagementDAO.save(binder.create(passwordManagementTO)));
     }
 

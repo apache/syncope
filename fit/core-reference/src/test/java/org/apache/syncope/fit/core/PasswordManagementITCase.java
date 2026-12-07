@@ -38,6 +38,7 @@ import org.apache.syncope.common.lib.password.PasswordManagementConf;
 import org.apache.syncope.common.lib.password.RESTPasswordManagementConf;
 import org.apache.syncope.common.lib.password.SyncopePasswordManagementConf;
 import org.apache.syncope.common.lib.to.PasswordManagementTO;
+import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.rest.api.service.PasswordManagementService;
 import org.apache.syncope.fit.AbstractITCase;
 import org.junit.jupiter.api.Test;
@@ -203,6 +204,31 @@ public class PasswordManagementITCase extends AbstractITCase {
             assertNotNull(passwordManagementTO);
             assertTrue(passwordManagementTO.getDescription().contains("A test " + type + " Password Management"));
         });
+    }
+
+    @Test
+    public void createWithExistingKey() {
+        PasswordManagementTO passwordManagementTO =
+                createPasswordManagement(buildPasswordManagementTO(PasswordManagementSupportedType.SYNCOPE));
+
+        try {
+            PasswordManagementTO replacement =
+                    buildPasswordManagementTO(PasswordManagementSupportedType.SYNCOPE);
+            replacement.setKey(passwordManagementTO.getKey());
+            replacement.setDescription("replacement");
+
+            try {
+                createPasswordManagement(replacement);
+                fail("This should not happen");
+            } catch (SyncopeClientException e) {
+                assertEquals(ClientExceptionType.EntityExists, e.getType());
+            }
+
+            assertEquals(passwordManagementTO.getDescription(),
+                    PASSWORD_MANAGEMENT_SERVICE.read(passwordManagementTO.getKey()).getDescription());
+        } finally {
+            PASSWORD_MANAGEMENT_SERVICE.delete(passwordManagementTO.getKey());
+        }
     }
 
     @Test
