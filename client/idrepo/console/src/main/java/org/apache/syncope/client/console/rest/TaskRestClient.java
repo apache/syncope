@@ -106,7 +106,7 @@ public class TaskRestClient extends BaseRestClient implements ExecutionRestClien
         return getService(TaskService.class).
                 <PropagationTaskTO>search(new TaskQuery.Builder(TaskType.PROPAGATION).
                         resource(resource).
-                        page(page).size(size).
+                        page(page).size(size).details(false).
                         orderBy(toOrderBy(sort)).build()).
                 getResult();
     }
@@ -118,7 +118,7 @@ public class TaskRestClient extends BaseRestClient implements ExecutionRestClien
         return getService(TaskService.class).
                 <PropagationTaskTO>search(new TaskQuery.Builder(TaskType.PROPAGATION).
                         anyTypeKind(anyTypeKind).entityKey(entityKey).
-                        page(page).size(size).
+                        page(page).size(size).details(false).
                         orderBy(toOrderBy(sort)).build()).
                 getResult();
     }
@@ -132,7 +132,7 @@ public class TaskRestClient extends BaseRestClient implements ExecutionRestClien
         return getService(TaskService.class).
                 <PropagationTaskTO>search(new TaskQuery.Builder(TaskType.PROPAGATION).
                         entityKey(entityKey).
-                        page(page).size(size).
+                        page(page).size(size).details(false).
                         orderBy(toOrderBy(sort)).build()).
                 getResult();
     }
@@ -159,7 +159,7 @@ public class TaskRestClient extends BaseRestClient implements ExecutionRestClien
         }
 
         PagedResult<NotificationTaskTO> list = getService(TaskService.class).
-                search(builder.page(page).size(size).orderBy(toOrderBy(sort)).build());
+                search(builder.page(page).size(size).details(false).orderBy(toOrderBy(sort)).build());
         return list.getResult();
     }
 
@@ -170,6 +170,7 @@ public class TaskRestClient extends BaseRestClient implements ExecutionRestClien
                 new TaskQuery.Builder(taskType).
                         page(page).
                         size(size).
+                        details(false).
                         orderBy(toOrderBy(sort)).
                         build()).
                 getResult();
@@ -187,6 +188,7 @@ public class TaskRestClient extends BaseRestClient implements ExecutionRestClien
                         page(page).
                         size(size).
                         resource(resource).
+                        details(false).
                         orderBy(toOrderBy(sort)).
                         build()).
                 getResult();
