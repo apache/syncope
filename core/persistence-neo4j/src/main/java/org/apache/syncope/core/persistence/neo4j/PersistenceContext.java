@@ -854,10 +854,10 @@ public class PersistenceContext {
 
         return new DerSchemaRepoExtImpl(
                 resourceDAO,
-                entityCacheDAO,
                 neo4jTemplate,
                 neo4jClient,
                 nodeValidator,
+                entityCacheDAO,
                 derSchemaCache);
     }
 
@@ -1098,10 +1098,10 @@ public class PersistenceContext {
 
         return new PlainSchemaRepoExtImpl(
                 resourceDAO,
-                entityCacheDAO,
                 neo4jTemplate,
                 neo4jClient,
                 nodeValidator,
+                entityCacheDAO,
                 plainSchemaCache);
     }
 

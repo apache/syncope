@@ -49,21 +49,18 @@ public class PlainSchemaRepoExtImpl extends AbstractSchemaRepoExt implements Pla
 
     protected final ExternalResourceDAO resourceDAO;
 
-    protected final EntityCacheDAO entityCacheDAO;
-
     protected final Cache<EntityCacheKey, Neo4jPlainSchema> plainSchemaCache;
 
     public PlainSchemaRepoExtImpl(
             final ExternalResourceDAO resourceDAO,
-            final EntityCacheDAO entityCacheDAO,
             final Neo4jTemplate neo4jTemplate,
             final Neo4jClient neo4jClient,
             final NodeValidator nodeValidator,
+            final EntityCacheDAO entityCacheDAO,
             final Cache<EntityCacheKey, Neo4jPlainSchema> plainSchemaCache) {
 
-        super(neo4jTemplate, neo4jClient, nodeValidator);
+        super(neo4jTemplate, neo4jClient, nodeValidator, entityCacheDAO);
         this.resourceDAO = resourceDAO;
-        this.entityCacheDAO = entityCacheDAO;
         this.plainSchemaCache = plainSchemaCache;
     }
 
@@ -203,8 +200,6 @@ public class PlainSchemaRepoExtImpl extends AbstractSchemaRepoExt implements Pla
             neo4jTemplate.deleteById(key, Neo4jPlainSchema.class);
         });
 
-        // cached graphs might still reference the deleted schema: saving any such entity would re-create it,
-        // as Spring Data Neo4j cascades saves to related nodes
-        entityCacheDAO.clearCache();
+        evictCaches();
     }
 }
