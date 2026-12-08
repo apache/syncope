@@ -153,7 +153,7 @@ class GroupLogicTest {
 
         doReturn(Optional.of(user)).when(userDAO).findByUsername("user");
         when(userDAO.findAllGroups(user)).thenReturn(List.of(group));
-        when(binder.getGroupTO(group, true)).thenReturn(to);
+        when(binder.getGroupTO(eq(group), eq(true), any())).thenReturn(to);
 
         assertEquals(List.of(to), logic.own());
     }

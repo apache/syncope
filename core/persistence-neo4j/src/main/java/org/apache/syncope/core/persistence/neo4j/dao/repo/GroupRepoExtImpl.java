@@ -19,8 +19,8 @@
 package org.apache.syncope.core.persistence.neo4j.dao.repo;
 
 import java.time.OffsetDateTime;
-import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +28,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import javax.cache.Cache;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
@@ -37,6 +36,7 @@ import org.apache.syncope.core.persistence.api.dao.AnyObjectDAO;
 import org.apache.syncope.core.persistence.api.dao.AnyTypeClassDAO;
 import org.apache.syncope.core.persistence.api.dao.AnyTypeDAO;
 import org.apache.syncope.core.persistence.api.dao.DerSchemaDAO;
+import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.RealmDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.Any;
@@ -200,6 +200,41 @@ public class GroupRepoExtImpl extends AbstractAnyRepoExt<Group, Neo4jGroup> impl
     }
 
     @Override
+    public Map<String, GroupDAO.MembershipCounts> countMembers(final Collection<String> groupKeys) {
+        if (groupKeys.isEmpty()) {
+            return Map.of();
+        }
+
+        Map<String, long[]> counts = new HashMap<>();
+
+        Collection<Map<String, Object>> userRows = neo4jClient.query(
+                "MATCH (u:" + Neo4jUser.NODE + ")-[]-"
+                + "(n:" + Neo4jUMembership.NODE + ")-[]-"
+                + "(g:" + Neo4jGroup.NODE + ") "
+                + "WHERE g.id IN $groupKeys "
+                + "RETURN g.id AS groupKey, COUNT(DISTINCT u) AS members").
+                bindAll(Map.of("groupKeys", groupKeys)).fetch().all();
+        userRows.forEach(row -> counts.computeIfAbsent(
+                row.get("groupKey").toString(), key -> new long[2])[0] =
+                ((Number) row.get("members")).longValue());
+
+        Collection<Map<String, Object>> anyObjectRows = neo4jClient.query(
+                "MATCH (a:" + Neo4jAnyObject.NODE + ")-[]-"
+                + "(n:" + Neo4jAMembership.NODE + ")-[]-"
+                + "(g:" + Neo4jGroup.NODE + ") "
+                + "WHERE g.id IN $groupKeys "
+                + "RETURN g.id AS groupKey, COUNT(DISTINCT a) AS members").
+                bindAll(Map.of("groupKeys", groupKeys)).fetch().all();
+        anyObjectRows.forEach(row -> counts.computeIfAbsent(
+                row.get("groupKey").toString(), key -> new long[2])[1] =
+                ((Number) row.get("members")).longValue());
+
+        Map<String, GroupDAO.MembershipCounts> result = new HashMap<>(counts.size());
+        counts.forEach((key, value) -> result.put(key, new GroupDAO.MembershipCounts(value[0], value[1])));
+        return result;
+    }
+
+    @Override
     public List<String> findUMembers(final String groupKey) {
         Collection<Map<String, Object>> result = neo4jClient.query(
                 "MATCH (u:" + Neo4jUser.NODE + ")-[]-"
@@ -300,62 +335,61 @@ public class GroupRepoExtImpl extends AbstractAnyRepoExt<Group, Neo4jGroup> impl
 
     @Override
     public List<User> findManagedUsers(final String key) {
-        List<User> result = new ArrayList<>();
-
-        // (a) see GroupDAO#findManagedUsers
-        result.addAll(toList(neo4jClient.query(
-                "MATCH (n:" + Neo4jGroup.NODE + " {id: $id})-"
-                + "[:" + AbstractAny.GROUP_MANAGER_REL + "]-"
-                + "(p:" + Neo4jUser.NODE + ") "
-                + "RETURN p.id").bindAll(Map.of("id", key)).fetch().all(),
-                "p.id",
-                Neo4jUser.class,
-                userCache));
-
-        // (b) see GroupDAO#findManagedUsers
-        result.addAll(findAllById(
-                findManagedGroupKeys(key).flatMap(group -> findUMembers(group).stream()).toList(),
-                Neo4jUser.class,
-                userCache));
-
-        return result.stream().distinct().toList();
-    }
-
-    protected Stream<String> findManagedGroupKeys(final String key) {
         Collection<Map<String, Object>> result = neo4jClient.query(
-                "MATCH (n:" + Neo4jGroup.NODE + " {id: $id})-"
+                // (a) U has gManager set to G1
+                "MATCH (n:" + Neo4jGroup.NODE + " {id: $key})-"
                 + "[:" + AbstractAny.GROUP_MANAGER_REL + "]-"
-                + "(p:" + Neo4jGroup.NODE + ") "
-                + "RETURN p.id").bindAll(Map.of("id", key)).fetch().all();
-        return result.stream().map(found -> found.get("p.id").toString());
+                + "(p:" + Neo4jUser.NODE + ") RETURN p.id AS id "
+                + "UNION "
+                // (b) G2 has gManager set to G1
+                + "MATCH (n:" + Neo4jGroup.NODE + " {id: $key})-"
+                + "[:" + AbstractAny.GROUP_MANAGER_REL + "]-"
+                + "(g:" + Neo4jGroup.NODE + ")-[]-"
+                + "(:" + Neo4jUMembership.NODE + ")-[]-"
+                + "(p:" + Neo4jUser.NODE + ") RETURN p.id AS id").
+                bindAll(Map.of("key", key)).fetch().all();
+
+        return findAllById(
+                result.stream().map(found -> found.get("id").toString()).toList(),
+                Neo4jUser.class,
+                userCache);
     }
 
     @Override
     public List<Group> findManagedGroups(final String key) {
-        return findAllById(findManagedGroupKeys(key).toList(), Neo4jGroup.class, groupCache);
+        Collection<Map<String, Object>> result = neo4jClient.query(
+                // (a) G2 has gManager set to G1
+                "MATCH (n:" + Neo4jGroup.NODE + " {id: $key})-"
+                + "[:" + AbstractAny.GROUP_MANAGER_REL + "]-"
+                + "(p:" + Neo4jGroup.NODE + ") RETURN p.id AS id").
+                bindAll(Map.of("key", key)).fetch().all();
+
+        return findAllById(
+                result.stream().map(found -> found.get("id").toString()).toList(),
+                Neo4jGroup.class,
+                groupCache);
     }
 
     @Override
     public List<AnyObject> findManagedAnyObjects(final String key) {
-        List<AnyObject> result = new ArrayList<>();
-
-        // (a) see GroupDAO#findManagedAnyObjects
-        result.addAll(toList(neo4jClient.query(
-                "MATCH (n:" + Neo4jGroup.NODE + " {id: $id})-"
+        Collection<Map<String, Object>> result = neo4jClient.query(
+                // (a) O has gManager set to G1
+                "MATCH (n:" + Neo4jGroup.NODE + " {id: $key})-"
                 + "[:" + AbstractAny.GROUP_MANAGER_REL + "]-"
-                + "(p:" + Neo4jGroup.NODE + ") "
-                + "RETURN p.id").bindAll(Map.of("id", key)).fetch().all(),
-                "p.id",
-                Neo4jAnyObject.class,
-                anyObjectCache));
+                + "(p:" + Neo4jAnyObject.NODE + ") RETURN p.id AS id "
+                + "UNION "
+                // (b) G2 has gManager set to G1
+                + "MATCH (n:" + Neo4jGroup.NODE + " {id: $key})-"
+                + "[:" + AbstractAny.GROUP_MANAGER_REL + "]-"
+                + "(g:" + Neo4jGroup.NODE + ")-[]-"
+                + "(:" + Neo4jAMembership.NODE + ")-[]-"
+                + "(p:" + Neo4jAnyObject.NODE + ") RETURN p.id AS id").
+                bindAll(Map.of("key", key)).fetch().all();
 
-        // (b) see GroupDAO#findManagedUsers
-        result.addAll(findAllById(
-                findManagedGroupKeys(key).flatMap(group -> findAMembers(group).stream()).toList(),
+        return findAllById(
+                result.stream().map(found -> found.get("id").toString()).toList(),
                 Neo4jAnyObject.class,
-                anyObjectCache));
-
-        return result.stream().distinct().toList();
+                anyObjectCache);
     }
 
     @Override

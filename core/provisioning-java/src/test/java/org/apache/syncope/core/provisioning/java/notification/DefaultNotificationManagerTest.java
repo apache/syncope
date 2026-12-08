@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import javax.cache.Cache;
 import org.apache.commons.jexl3.JexlBuilder;
 import org.apache.commons.jexl3.JexlEngine;
 import org.apache.commons.jexl3.MapContext;
@@ -94,6 +95,9 @@ class DefaultNotificationManagerTest {
 
     @Mock
     private GroupDAO groupDAO;
+
+    @Mock
+    private Cache<String, Boolean> availabilityCache;
 
     @Mock
     private AnySearchDAO anySearchDAO;
@@ -164,7 +168,8 @@ class DefaultNotificationManagerTest {
                 entityFactory,
                 intAttrNameParser,
                 searchCondVisitor,
-                jexlTools);
+                jexlTools,
+                availabilityCache);
     }
 
     @Test

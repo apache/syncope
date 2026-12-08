@@ -18,15 +18,16 @@
  */
 package org.apache.syncope.core.persistence.neo4j.dao;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import javax.cache.Cache;
 import org.apache.syncope.core.persistence.api.dao.EntityCacheDAO;
 import org.apache.syncope.core.persistence.api.entity.Entity;
 import org.apache.syncope.core.persistence.neo4j.entity.EntityCacheKey;
 import org.apache.syncope.core.persistence.neo4j.entity.Neo4jAnyType;
-import org.apache.syncope.core.persistence.neo4j.entity.Neo4jAnyTypeClass;
 import org.apache.syncope.core.persistence.neo4j.entity.Neo4jConnInstance;
 import org.apache.syncope.core.persistence.neo4j.entity.Neo4jDelegation;
 import org.apache.syncope.core.persistence.neo4j.entity.Neo4jDerSchema;
@@ -58,7 +59,7 @@ public class Neo4jEntityCacheDAO implements EntityCacheDAO {
             final Cache<EntityCacheKey, Neo4jConnInstance> connInstanceCache) {
 
         caches = new HashMap<>();
-        caches.put(Neo4jAnyTypeClass.class, anyTypeCache);
+        caches.put(Neo4jAnyType.class, anyTypeCache);
         caches.put(Neo4jAnyObject.class, anyObjectCache);
         caches.put(Neo4jDelegation.class, delegationCache);
         caches.put(Neo4jDerSchema.class, derSchemaCache);
@@ -95,6 +96,11 @@ public class Neo4jEntityCacheDAO implements EntityCacheDAO {
     @Override
     public void evict(final Class<? extends Entity> entityClass, final String key) {
         Optional.ofNullable(caches.get(entityClass)).ifPresent(c -> c.remove(EntityCacheKey.of(key)));
+    }
+
+    @Override
+    public void evictAll(final Collection<Class<? extends Entity>> entityClasses) {
+        entityClasses.stream().map(caches::get).filter(Objects::nonNull).forEach(Cache::removeAll);
     }
 
     @Override

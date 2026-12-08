@@ -152,7 +152,7 @@ public class PersistenceTestContext {
             final @Lazy ExternalResourceDAO resourceDAO) {
 
         DomainRoutingEntityManagerFactory emf = new DomainRoutingEntityManagerFactory(
-                commonEMFConf, connectorManager, resourceDAO) {
+                commonEMFConf, connectorManager, resourceDAO, props) {
 
             @Override
             protected EntityManagerFactory delegate() {
@@ -161,7 +161,7 @@ public class PersistenceTestContext {
                         delegates.get(SyncopeConstants.MASTER_DOMAIN));
             }
         };
-        emf.master(props, masterDataSource);
+        emf.master(masterDataSource);
         return emf;
     }
 }

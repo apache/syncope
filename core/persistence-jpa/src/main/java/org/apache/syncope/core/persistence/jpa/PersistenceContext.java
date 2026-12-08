@@ -241,8 +241,10 @@ public class PersistenceContext {
                 + "java.util.Locale=org.apache.syncope.core.persistence.jpa.openjpa.LocaleValueHandler'");
 
         // bound the in-memory caches, otherwise they can grow unbounded on long-running installations
-        jpaPropertyMap.put("openjpa.DataCache", "true(CacheSize=1000,SoftReferenceSize=100)");
-        jpaPropertyMap.put("openjpa.QueryCache", "true(CacheSize=1000,SoftReferenceSize=0)");
+        jpaPropertyMap.put(
+                "openjpa.DataCache", "true(CacheSize=" + props.getDataCacheSize() + ",SoftReferenceSize=100)");
+        jpaPropertyMap.put(
+                "openjpa.QueryCache", "true(CacheSize=" + props.getQueryCacheSize() + ",SoftReferenceSize=0)");
 
         jpaPropertyMap.put("openjpa.RemoteCommitProvider", props.getRemoteCommitProvider());
 
@@ -264,8 +266,8 @@ public class PersistenceContext {
             final @Lazy ExternalResourceDAO resourceDAO) {
 
         DomainRoutingEntityManagerFactory emf = new DomainRoutingEntityManagerFactory(
-                commonEMFConf, connectorManager, resourceDAO);
-        emf.master(props, masterDataSource);
+                commonEMFConf, connectorManager, resourceDAO, props);
+        emf.master(masterDataSource);
         return emf;
     }
 

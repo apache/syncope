@@ -21,6 +21,7 @@ package org.apache.syncope.core.persistence.jpa.dao;
 import jakarta.persistence.EntityManagerFactory;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -138,6 +139,11 @@ public class JPAEntityCacheDAO implements EntityCacheDAO {
     @Override
     public void evict(final Class<? extends Entity> entityClass, final String key) {
         entityManagerFactory.unwrap(OpenJPAEntityManagerFactory.class).getStoreCache().evict(entityClass, key);
+    }
+
+    @Override
+    public void evictAll(final Collection<Class<? extends Entity>> entityClasses) {
+        entityClasses.forEach(entityManagerFactory.getCache()::evict);
     }
 
     @Override

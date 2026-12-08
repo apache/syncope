@@ -19,6 +19,7 @@
 package org.apache.syncope.core.provisioning.api.data;
 
 import java.util.Locale;
+import java.util.Map;
 import org.apache.syncope.common.lib.form.SyncopeForm;
 import org.apache.syncope.common.lib.to.ExecTO;
 import org.apache.syncope.common.lib.to.SchedTaskTO;
@@ -40,6 +41,26 @@ public interface TaskDataBinder {
     ExecTO getExecTO(TaskExec<?> execution);
 
     <T extends TaskTO> T getTaskTO(Task<?> task, TaskUtils taskUtil, boolean details);
+
+    /**
+     * Same as {@link #getTaskTO(Task, TaskUtils, boolean)}, but reusing the latest started executions already
+     * computed for a batch of tasks.
+     *
+     * @param task task
+     * @param taskUtil task utilities
+     * @param details whether detailed information is to be included
+     * @param latestStarted latest started execution by task key, or {@code null} to look it up on the fly
+     * @param <T> task transfer object type
+     * @return task transfer object
+     */
+    default <T extends TaskTO> T getTaskTO(
+            final Task<?> task,
+            final TaskUtils taskUtil,
+            final boolean details,
+            final Map<String, TaskExec<?>> latestStarted) {
+
+        return getTaskTO(task, taskUtil, details);
+    }
 
     SyncopeForm getMacroTaskForm(MacroTask task, Locale locale);
 }

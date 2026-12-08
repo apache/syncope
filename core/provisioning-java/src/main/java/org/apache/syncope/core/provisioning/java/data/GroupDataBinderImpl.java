@@ -262,7 +262,23 @@ public class GroupDataBinderImpl extends AnyDataBinder implements GroupDataBinde
 
     @Transactional(readOnly = true)
     @Override
+    public GroupTO getGroupTO(final String key) {
+        return getGroupTO(groupDAO.authFind(key), true);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public GroupTO getGroupTO(final Group group, final boolean details) {
+        return getGroupTO(group, details, null);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public GroupTO getGroupTO(
+            final Group group,
+            final boolean details,
+            final Map<String, GroupDAO.MembershipCounts> membershipCounts) {
+
         GroupTO groupTO = new GroupTO();
 
         groupTO.setKey(group.getKey());
@@ -279,8 +295,13 @@ public class GroupDataBinderImpl extends AnyDataBinder implements GroupDataBinde
         fillTO(group, groupTO, derAttrHandler.getValues(group), group.getResources());
 
         // User and AnyType membership counts
-        groupTO.setUserMembershipCount(groupDAO.countUMembers(group.getKey()));
-        groupTO.setAnyObjectMembershipCount(groupDAO.countAMembers(group.getKey()));
+        GroupDAO.MembershipCounts counts = membershipCounts == null ? null : membershipCounts.get(group.getKey());
+        groupTO.setUserMembershipCount(counts == null
+                ? groupDAO.countUMembers(group.getKey())
+                : counts.users());
+        groupTO.setAnyObjectMembershipCount(counts == null
+                ? groupDAO.countAMembers(group.getKey())
+                : counts.anyObjects());
 
         group.getTypeExtensions().forEach(typeExt -> groupTO.getTypeExtensions().add(getTypeExtensionTO(typeExt)));
 
@@ -295,12 +316,6 @@ public class GroupDataBinderImpl extends AnyDataBinder implements GroupDataBinde
         }
 
         return groupTO;
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public GroupTO getGroupTO(final String key) {
-        return getGroupTO(groupDAO.authFind(key), true);
     }
 
     protected static void populateTransitiveResources(

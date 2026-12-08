@@ -26,6 +26,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import javax.cache.Cache;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.common.lib.types.OpEvent;
 import org.apache.syncope.core.persistence.api.dao.AuditConfDAO;
 import org.apache.syncope.core.persistence.api.dao.AuditEventDAO;
@@ -56,6 +58,17 @@ public class DefaultAuditManager implements AuditManager {
             "apikey", "bindcredential", "bindpassword", "clientsecret", "credential", "credentials", "jwt",
             "keypassword", "otp", "password", "passwd", "privatekey", "recoverycodes", "refreshtoken", "resettoken",
             "secret", "securityanswer", "token");
+
+    protected static String cacheKey(
+            final String domain,
+            final OpEvent.CategoryType type,
+            final String category,
+            final String subcategory,
+            final String op) {
+
+        return StringUtils.defaultString(domain) + '|' + type + '|' + StringUtils.defaultString(category)
+                + '|' + StringUtils.defaultString(subcategory) + '|' + StringUtils.defaultString(op);
+    }
 
     protected static String maskAndSerialize(final Object object) {
         JsonNode root = POJOHelper.convertValue(object, JsonNode.class);
@@ -146,18 +159,22 @@ public class DefaultAuditManager implements AuditManager {
 
     protected final AsyncTaskExecutor taskExecutor;
 
+    protected final Cache<String, Boolean> availabilityCache;
+
     public DefaultAuditManager(
             final AuditConfDAO auditConfDAO,
             final AuditEventDAO auditEventDAO,
             final EntityFactory entityFactory,
             final List<AuditEventProcessor> auditEventProcessors,
-            final AsyncTaskExecutor taskExecutor) {
+            final AsyncTaskExecutor taskExecutor,
+            final Cache<String, Boolean> availabilityCache) {
 
         this.auditConfDAO = auditConfDAO;
         this.auditEventDAO = auditEventDAO;
         this.entityFactory = entityFactory;
         this.auditEventProcessors = auditEventProcessors;
         this.taskExecutor = taskExecutor;
+        this.availabilityCache = availabilityCache;
     }
 
     @Override
@@ -169,15 +186,28 @@ public class DefaultAuditManager implements AuditManager {
             final String subcategory,
             final String op) {
 
-        return AuthContextUtils.callAsAdmin(domain, () -> {
-            OpEvent opEvent = new OpEvent(type, category, subcategory, op, OpEvent.Outcome.SUCCESS);
-            if (auditConfDAO.findById(opEvent.toString()).map(AuditConf::isActive).orElse(false)) {
-                return true;
-            }
+        String key = cacheKey(domain, type, category, subcategory, op);
 
-            opEvent = new OpEvent(type, category, subcategory, op, OpEvent.Outcome.FAILURE);
-            return auditConfDAO.findById(opEvent.toString()).map(AuditConf::isActive).orElse(false);
-        });
+        Boolean cached = availabilityCache.get(key);
+        if (cached == null) {
+            cached = AuthContextUtils.callAsAdmin(domain, () -> {
+                OpEvent opEvent = new OpEvent(type, category, subcategory, op, OpEvent.Outcome.SUCCESS);
+                if (auditConfDAO.findById(opEvent.toString()).map(AuditConf::isActive).orElse(false)) {
+                    return true;
+                }
+
+                opEvent = new OpEvent(type, category, subcategory, op, OpEvent.Outcome.FAILURE);
+                return auditConfDAO.findById(opEvent.toString()).map(AuditConf::isActive).orElse(false);
+            });
+            availabilityCache.put(key, cached);
+        }
+
+        return cached;
+    }
+
+    @Override
+    public void invalidateCache() {
+        availabilityCache.clear();
     }
 
     @Override

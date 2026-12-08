@@ -33,7 +33,9 @@ import java.util.stream.Stream;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.core.persistence.api.dao.AnyChecker;
+import org.apache.syncope.core.persistence.api.dao.AnyDAO;
 import org.apache.syncope.core.persistence.api.dao.AnyObjectDAO;
+import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.RealmDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.Any;
@@ -167,6 +169,40 @@ public class GroupRepoExtImpl extends AbstractAnyRepoExt<Group> implements Group
                     return rs.getLong(1);
                 },
                 groupKey);
+    }
+
+    @Transactional(readOnly = true)
+    @SuppressWarnings("unchecked")
+    @Override
+    public Map<String, GroupDAO.MembershipCounts> countMembers(final Collection<String> groupKeys) {
+        Map<String, long[]> counts = new HashMap<>();
+
+        List<String> keys = new ArrayList<>(groupKeys);
+        for (int i = 0; i < keys.size(); i += AnyDAO.IN_CLAUSE_MAX_SIZE) {
+            List<String> chunk = keys.subList(i, Math.min(i + AnyDAO.IN_CLAUSE_MAX_SIZE, keys.size()));
+
+            List<Object[]> userRows = entityManager.createQuery(
+                    "SELECT m.rightEnd.id, COUNT(DISTINCT m.leftEnd.id) FROM "
+                    + JPAUMembership.class.getSimpleName() + " m WHERE m.rightEnd.id IN :keys "
+                    + "GROUP BY m.rightEnd.id").
+                    setParameter("keys", chunk).
+                    getResultList();
+            userRows.forEach(row -> counts.computeIfAbsent(
+                    (String) row[0], key -> new long[2])[0] = ((Number) row[1]).longValue());
+
+            List<Object[]> anyObjectRows = entityManager.createQuery(
+                    "SELECT m.rightEnd.id, COUNT(DISTINCT m.leftEnd.id) FROM "
+                    + JPAAMembership.class.getSimpleName() + " m WHERE m.rightEnd.id IN :keys "
+                    + "GROUP BY m.rightEnd.id").
+                    setParameter("keys", chunk).
+                    getResultList();
+            anyObjectRows.forEach(row -> counts.computeIfAbsent(
+                    (String) row[0], key -> new long[2])[1] = ((Number) row[1]).longValue());
+        }
+
+        Map<String, GroupDAO.MembershipCounts> result = new HashMap<>(counts.size());
+        counts.forEach((key, value) -> result.put(key, new GroupDAO.MembershipCounts(value[0], value[1])));
+        return result;
     }
 
     @Override

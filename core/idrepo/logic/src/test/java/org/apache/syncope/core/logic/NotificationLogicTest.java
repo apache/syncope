@@ -40,6 +40,7 @@ import org.apache.syncope.core.persistence.api.dao.NotificationDAO;
 import org.apache.syncope.core.persistence.api.entity.Notification;
 import org.apache.syncope.core.provisioning.api.data.NotificationDataBinder;
 import org.apache.syncope.core.provisioning.api.job.JobManager;
+import org.apache.syncope.core.provisioning.api.notification.NotificationManager;
 import org.apache.syncope.core.provisioning.java.job.SyncopeTaskScheduler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,6 +58,8 @@ class NotificationLogicTest {
 
     private NotificationDataBinder binder;
 
+    private NotificationManager notificationManager;
+
     private NotificationLogic logic;
 
     @BeforeEach
@@ -66,8 +69,10 @@ class NotificationLogicTest {
         jobStatusDAO = mock(JobStatusDAO.class);
         notificationDAO = mock(NotificationDAO.class);
         binder = mock(NotificationDataBinder.class);
+        notificationManager = mock(NotificationManager.class);
 
-        logic = new NotificationLogic(jobManager, scheduler, jobStatusDAO, notificationDAO, binder);
+        logic = new NotificationLogic(
+                jobManager, scheduler, jobStatusDAO, notificationDAO, binder, notificationManager);
     }
 
     @AfterEach

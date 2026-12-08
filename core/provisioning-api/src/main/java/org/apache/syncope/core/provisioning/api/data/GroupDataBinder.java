@@ -23,6 +23,7 @@ import org.apache.syncope.common.lib.request.GroupCR;
 import org.apache.syncope.common.lib.request.GroupUR;
 import org.apache.syncope.common.lib.to.GroupTO;
 import org.apache.syncope.common.lib.to.TypeExtensionTO;
+import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.entity.group.Group;
 import org.apache.syncope.core.persistence.api.entity.group.GroupTypeExtension;
 import org.apache.syncope.core.provisioning.api.PropagationByResource;
@@ -31,9 +32,26 @@ public interface GroupDataBinder {
 
     GroupTO getGroupTO(String key);
 
-    TypeExtensionTO getTypeExtensionTO(GroupTypeExtension typeExt);
-
     GroupTO getGroupTO(Group group, boolean details);
+
+    /**
+     * Same as {@link #getGroupTO(Group, boolean)}, but reusing membership counts already computed for a batch
+     * of groups.
+     *
+     * @param group group
+     * @param details whether detailed information is to be included
+     * @param membershipCounts membership counts by group key, or {@code null} to compute them on the fly
+     * @return group transfer object
+     */
+    default GroupTO getGroupTO(
+            final Group group,
+            final boolean details,
+            final Map<String, GroupDAO.MembershipCounts> membershipCounts) {
+
+        return getGroupTO(group, details);
+    }
+
+    TypeExtensionTO getTypeExtensionTO(GroupTypeExtension typeExt);
 
     void create(Group group, GroupCR groupCR);
 

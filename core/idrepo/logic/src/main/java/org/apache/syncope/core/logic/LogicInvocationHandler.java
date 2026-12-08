@@ -81,7 +81,6 @@ public class LogicInvocationHandler {
         String event = joinPoint.getSignature().getName();
 
         Object[] input = joinPoint.getArgs();
-        Object[] auditInput = maskSensitive(clazz, method, joinPoint.getArgs());
 
         boolean notificationsAvailable = notificationManager.notificationsAvailable(
                 AuthContextUtils.getDomain(),
@@ -96,6 +95,10 @@ public class LogicInvocationHandler {
                 category,
                 null,
                 event);
+
+        Object[] auditInput = notificationsAvailable || auditRequested || LOG.isDebugEnabled()
+                ? maskSensitive(clazz, method, input)
+                : null;
 
         OpEvent.Outcome outcome = null;
         Object output = null;

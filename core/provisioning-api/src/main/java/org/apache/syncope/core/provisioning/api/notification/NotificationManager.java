@@ -31,6 +31,8 @@ import org.apache.syncope.core.provisioning.api.event.AfterHandlingEvent;
  */
 public interface NotificationManager {
 
+    String CACHE = "NotificationAvailabilityCache";
+
     /**
      * Count the number of task executions of a given task with a given status.
      *
@@ -106,4 +108,11 @@ public interface NotificationManager {
      * @return merged task execution.
      */
     TaskExec<NotificationTask> storeExec(String taskKey, TaskExec<NotificationTask> execution);
+
+    /**
+     * Invalidates any cached information about the notification configuration.
+     */
+    default void invalidateCache() {
+        // nothing to do by default
+    }
 }

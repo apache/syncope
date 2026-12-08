@@ -19,7 +19,10 @@
 package org.apache.syncope.core.persistence.api.dao;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.apache.syncope.common.lib.types.TaskType;
 import org.apache.syncope.core.persistence.api.entity.task.Task;
@@ -33,6 +36,21 @@ public interface TaskExecDAO extends DAO<TaskExec<?>> {
     List<TaskExec<?>> findRecent(int max);
 
     Optional<? extends TaskExec<?>> findLatestStarted(TaskType type, Task<?> task);
+
+    /**
+     * Returns the latest started execution for each of the given tasks.
+     * The default implementation falls back to one call per task; persistence backends may override it with a
+     * batched query.
+     *
+     * @param type task type
+     * @param tasks tasks to look up
+     * @return latest started execution by task key
+     */
+    default Map<String, TaskExec<?>> findLatestStarted(final TaskType type, final Collection<? extends Task<?>> tasks) {
+        Map<String, TaskExec<?>> result = new HashMap<>();
+        tasks.forEach(task -> findLatestStarted(type, task).ifPresent(exec -> result.put(task.getKey(), exec)));
+        return result;
+    }
 
     Optional<? extends TaskExec<?>> findLatestEnded(TaskType type, Task<?> task);
 

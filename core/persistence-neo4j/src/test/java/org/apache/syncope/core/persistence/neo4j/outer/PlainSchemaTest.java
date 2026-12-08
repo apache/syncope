@@ -25,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.apache.syncope.common.lib.SyncopeConstants;
@@ -131,11 +130,15 @@ class PlainSchemaTest extends AbstractTest {
         // will be raised
         resourceDAO.findAll().stream().
                 filter(r -> r.getKey().startsWith("ws-target-resource-")).
-                map(r -> r.getProvisionByAnyType(AnyTypeKind.USER.name())).
-                flatMap(Optional::stream).
-                flatMap(p -> p.getMapping().getItems().stream()).
-                filter(item -> "fullname".equals(item.getIntAttrName())).
-                forEach(item -> item.setIntAttrName("surname"));
+                forEach(resource -> {
+                    resource.getProvisionByAnyType(AnyTypeKind.USER.name()).
+                            flatMap(provision -> provision.getMapping().getItems().stream().
+                                    filter(item -> "fullname".equals(item.getIntAttrName())).
+                                    findFirst()).
+                            ifPresent(item -> item.setIntAttrName("surname"));
+
+                    resourceDAO.save(resource);
+                });
 
         // search for user schema fullname
         plainSchemaDAO.findById("fullname").orElseThrow();

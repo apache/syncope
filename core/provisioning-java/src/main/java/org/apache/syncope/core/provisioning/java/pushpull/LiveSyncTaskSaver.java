@@ -102,26 +102,38 @@ public class LiveSyncTaskSaver {
             task = taskDAO.save(task);
         }
 
-        notificationManager.createTasks(
-                execution.getExecutor(),
-                OpEvent.CategoryType.TASK,
-                this.getClass().getSimpleName(),
-                null,
-                this.getClass().getSimpleName(),
-                result,
-                task,
-                execution);
+        String domain = AuthContextUtils.getDomain();
+        String who = execution.getExecutor();
+        String op = this.getClass().getSimpleName();
 
-        auditManager.audit(
-                AuthContextUtils.getDomain(),
-                execution.getExecutor(),
-                OpEvent.CategoryType.TASK,
-                task.getClass().getSimpleName(),
-                null,
-                this.getClass().getSimpleName(),
-                result,
-                task,
-                execution);
+        if (notificationManager.notificationsAvailable(
+                domain, OpEvent.CategoryType.TASK, op, null, op)) {
+
+            notificationManager.createTasks(
+                    who,
+                    OpEvent.CategoryType.TASK,
+                    op,
+                    null,
+                    op,
+                    result,
+                    task,
+                    execution);
+        }
+
+        if (auditManager.auditRequested(
+                domain, who, OpEvent.CategoryType.TASK, task.getClass().getSimpleName(), null, op)) {
+
+            auditManager.audit(
+                    domain,
+                    who,
+                    OpEvent.CategoryType.TASK,
+                    task.getClass().getSimpleName(),
+                    null,
+                    op,
+                    result,
+                    task,
+                    execution);
+        }
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
