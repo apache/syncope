@@ -19,6 +19,7 @@
 package org.apache.syncope.core.persistence.jpa.dao;
 
 import jakarta.persistence.EntityManagerFactory;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import org.apache.syncope.core.persistence.api.dao.EntityCacheDAO;
@@ -128,6 +129,11 @@ public class JPAEntityCacheDAO implements EntityCacheDAO {
     @Override
     public void evict(final Class<? extends Entity> entityClass, final String key) {
         cache().evict(entityClass, key);
+    }
+
+    @Override
+    public void evictAll(final Collection<Class<? extends Entity>> entityClasses) {
+        entityClasses.forEach(entityManagerFactory.getCache()::evict);
     }
 
     @Override

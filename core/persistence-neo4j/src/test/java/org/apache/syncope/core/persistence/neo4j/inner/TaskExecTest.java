@@ -19,6 +19,7 @@
 package org.apache.syncope.core.persistence.neo4j.inner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.time.OffsetDateTime;
@@ -70,6 +71,17 @@ class TaskExecTest extends AbstractTest {
 
         TaskExec<?> latestStarted = taskExecDAO.findLatestStarted(TaskType.PROPAGATION, task).orElseThrow();
         assertEquals("e58ca1c7-178a-4012-8a71-8aa14eaf0655", latestStarted.getKey());
+    }
+
+    @Test
+    void findRecent() {
+        List<TaskExec<?>> recent = taskExecDAO.findRecent(10);
+        assertEquals(3, recent.size());
+        for (int i = 1; i < recent.size(); i++) {
+            assertFalse(recent.get(i).getEnd().isAfter(recent.get(i - 1).getEnd()));
+        }
+
+        assertEquals(2, taskExecDAO.findRecent(2).size());
     }
 
     @Test

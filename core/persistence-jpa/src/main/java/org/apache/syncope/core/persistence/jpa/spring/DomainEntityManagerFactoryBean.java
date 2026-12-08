@@ -18,10 +18,14 @@
  */
 package org.apache.syncope.core.persistence.jpa.spring;
 
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.spi.PersistenceUnitInfo;
+import java.io.Serializable;
 import java.util.Optional;
 import javax.cache.CacheManager;
 import javax.cache.configuration.FactoryBuilder;
 import javax.cache.configuration.MutableCacheEntryListenerConfiguration;
+import javax.cache.event.CacheEntryListener;
 import org.apache.syncope.core.persistence.jpa.ConnectorManagerCacheEntryListener;
 import org.apache.syncope.core.persistence.jpa.ImplementationManagerCacheEntryListener;
 import org.apache.syncope.core.persistence.jpa.entity.JPAConnInstance;
@@ -40,6 +44,10 @@ public class DomainEntityManagerFactoryBean extends LocalContainerEntityManagerF
 
     protected final CacheManager cacheManager;
 
+    protected ConnectorManagerCacheEntryListener connectorManagerCacheEntryListener;
+
+    protected ImplementationManagerCacheEntryListener implementationManagerCacheEntryListener;
+
     public DomainEntityManagerFactoryBean(final CacheManager cacheManager) {
         this.cacheManager = cacheManager;
     }
@@ -57,32 +65,47 @@ public class DomainEntityManagerFactoryBean extends LocalContainerEntityManagerF
     }
 
     public void setConnectorManagerCacheEntryListener(
-            final String domain,
             final ConnectorManagerCacheEntryListener connectorManagerCacheEntryListener) {
 
-        Optional.ofNullable(cacheManager.getCache(
-                RegionNameQualifier.INSTANCE.qualify(domain, JPAConnInstance.class.getName()))).
-                ifPresent(cache -> cache.registerCacheEntryListener(
-                        new MutableCacheEntryListenerConfiguration<Object, Object>(
-                                FactoryBuilder.factoryOf(connectorManagerCacheEntryListener),
-                                null, false, false)));
-        Optional.ofNullable(cacheManager.getCache(
-                RegionNameQualifier.INSTANCE.qualify(domain, JPAExternalResource.class.getName()))).
-                ifPresent(cache -> cache.registerCacheEntryListener(
-                        new MutableCacheEntryListenerConfiguration<Object, Object>(
-                                FactoryBuilder.factoryOf(connectorManagerCacheEntryListener),
-                                null, false, false)));
+        this.connectorManagerCacheEntryListener = connectorManagerCacheEntryListener;
     }
 
     public void setImplementationManagerCacheEntryListener(
-            final String domain,
             final ImplementationManagerCacheEntryListener implementationManagerCacheEntryListener) {
 
-        Optional.ofNullable(cacheManager.getCache(
-                RegionNameQualifier.INSTANCE.qualify(domain, JPAImplementation.class.getName()))).
+        this.implementationManagerCacheEntryListener = implementationManagerCacheEntryListener;
+    }
+
+    /**
+     * Registers the listener on the JCache region backing the given entity; the region name is qualified with the
+     * persistence unit name, which in turn matches the domain key as of {@code hibernate.cache.region_prefix}.
+     *
+     * @param unqualifiedRegionName name of the region, as registered by Hibernate ORM
+     * @param listener listener to register
+     */
+    protected <L extends CacheEntryListener<Object, Object> & Serializable> void registerCacheEntryListener(
+            final String unqualifiedRegionName, final L listener) {
+
+        Optional.ofNullable(cacheManager.<Object, Object>getCache(
+                RegionNameQualifier.INSTANCE.qualify(getPersistenceUnitName(), unqualifiedRegionName))).
                 ifPresent(cache -> cache.registerCacheEntryListener(
                         new MutableCacheEntryListenerConfiguration<Object, Object>(
-                                FactoryBuilder.factoryOf(implementationManagerCacheEntryListener),
-                                null, false, false)));
+                                FactoryBuilder.factoryOf(listener), null, false, false)));
+    }
+
+    @Override
+    protected void postProcessEntityManagerFactory(
+            final EntityManagerFactory emf, final PersistenceUnitInfo pui) {
+
+        super.postProcessEntityManagerFactory(emf, pui);
+
+        // listeners are registered here, and not from the setters above, because Hibernate ORM creates the JCache
+        // regions only while building the SessionFactory: before that point cacheManager.getCache() returns null
+        Optional.ofNullable(connectorManagerCacheEntryListener).ifPresent(listener -> {
+            registerCacheEntryListener(JPAConnInstance.class.getName(), listener);
+            registerCacheEntryListener(JPAExternalResource.class.getName(), listener);
+        });
+        Optional.ofNullable(implementationManagerCacheEntryListener).
+                ifPresent(listener -> registerCacheEntryListener(JPAImplementation.class.getName(), listener));
     }
 }

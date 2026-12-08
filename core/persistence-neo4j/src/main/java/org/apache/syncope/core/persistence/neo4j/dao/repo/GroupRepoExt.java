@@ -22,6 +22,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.entity.AnyTypeClass;
 import org.apache.syncope.core.persistence.api.entity.anyobject.AMembership;
 import org.apache.syncope.core.persistence.api.entity.anyobject.AnyObject;
@@ -42,6 +43,8 @@ public interface GroupRepoExt extends AnyRepoExt<Group> {
     void securityChecksForMemberships(Set<String> authRealms, Collection<String> groups);
 
     long countUMembers(String groupKey);
+
+    Map<String, GroupDAO.MembershipCounts> countMembers(Collection<String> groupKeys);
 
     List<String> findUMembers(String groupKey);
 

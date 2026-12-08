@@ -161,13 +161,13 @@ public class UserRepoExtImpl extends AbstractAnyRepoExt<User> implements UserRep
     public List<User> findManagedUsers(final String key) {
         List<User> result = new ArrayList<>();
 
-        // (a) see UserDAO#findManagedUsers
+        // (a) U2 has uManager set to U1
         TypedQuery<User> users = entityManager.createQuery(
                 "SELECT e FROM " + JPAUser.class.getSimpleName() + " e WHERE e.uManager.id=:key", User.class);
         users.setParameter("key", key);
         result.addAll(users.getResultList());
 
-        // (b) see UserDAO#findManagedUsers
+        // (b) G2 has uManager set to U1
         List<String> managedGroupKeys = findManagedGroupKeys(key).toList();
         if (!managedGroupKeys.isEmpty()) {
             List<String> memberKeys = entityManager.createQuery(
@@ -183,9 +183,36 @@ public class UserRepoExtImpl extends AbstractAnyRepoExt<User> implements UserRep
             }
         }
 
-        // (c) see UserDAO#findManagedUsers
-        // (d) see UserDAO#findManagedUsers
-        findUMembershipGroups(key).forEach(group -> result.addAll(groupDAO.findManagedUsers(group)));
+        List<String> membershipGroupKeys = findUMembershipGroups(key).toList();
+        if (!membershipGroupKeys.isEmpty()) {
+            // (c) U2 has gManager set to a group G1 of U1
+            result.addAll(entityManager.createQuery(
+                    "SELECT e FROM " + JPAUser.class.getSimpleName()
+                    + " e WHERE e.gManager.id IN :groupKeys", User.class).
+                    setParameter("groupKeys", membershipGroupKeys).
+                    getResultList());
+
+            // (d) G2 has gManager set to a group G1 of U1
+            List<String> managedByMembershipGroups = entityManager.createQuery(
+                    "SELECT DISTINCT g.id FROM " + JPAGroup.class.getSimpleName()
+                    + " g WHERE g.gManager.id IN :groupKeys", String.class).
+                    setParameter("groupKeys", membershipGroupKeys).
+                    getResultList();
+            if (!managedByMembershipGroups.isEmpty()) {
+                List<String> memberKeys = entityManager.createQuery(
+                        "SELECT DISTINCT m.leftEnd.id FROM " + JPAUMembership.class.getSimpleName()
+                        + " m WHERE m.rightEnd.id IN :groupKeys", String.class).
+                        setParameter("groupKeys", managedByMembershipGroups).
+                        getResultList();
+                if (!memberKeys.isEmpty()) {
+                    result.addAll(entityManager.createQuery(
+                            "SELECT e FROM " + JPAUser.class.getSimpleName()
+                            + " e WHERE e.id IN :keys", User.class).
+                            setParameter("keys", memberKeys).
+                            getResultList());
+                }
+            }
+        }
 
         return result.stream().distinct().toList();
     }
@@ -204,14 +231,24 @@ public class UserRepoExtImpl extends AbstractAnyRepoExt<User> implements UserRep
     public List<Group> findManagedGroups(final String key) {
         List<Group> result = new ArrayList<>();
 
-        // (a) see UserDAO#findManagedGroups
+        // (a) G2 has uManager set to U1
         List<String> managedGroupKeys = findManagedGroupKeys(key).toList();
         if (!managedGroupKeys.isEmpty()) {
             result.addAll(groupDAO.findByKeys(managedGroupKeys));
         }
 
-        // (b) see UserDAO#findManagedGroups
-        findUMembershipGroups(key).forEach(g -> result.addAll(groupDAO.findManagedGroups(g)));
+        // (b) G2 has gManager set to a group G1 of U1
+        List<String> membershipGroupKeys = findUMembershipGroups(key).toList();
+        if (!membershipGroupKeys.isEmpty()) {
+            List<String> groupKeys = entityManager.createQuery(
+                    "SELECT DISTINCT g.id FROM " + JPAGroup.class.getSimpleName()
+                    + " g WHERE g.gManager.id IN :groupKeys", String.class).
+                    setParameter("groupKeys", membershipGroupKeys).
+                    getResultList();
+            if (!groupKeys.isEmpty()) {
+                result.addAll(groupDAO.findByKeys(groupKeys));
+            }
+        }
 
         return result.stream().distinct().toList();
     }
@@ -220,13 +257,13 @@ public class UserRepoExtImpl extends AbstractAnyRepoExt<User> implements UserRep
     public List<AnyObject> findManagedAnyObjects(final String key) {
         List<AnyObject> result = new ArrayList<>();
 
-        // (a) see UserDAO#findManagedAnyObjects
+        // (a) O has uManager set to U1
         TypedQuery<AnyObject> anyObjects = entityManager.createQuery(
                 "SELECT e FROM " + JPAAnyObject.class.getSimpleName() + " e WHERE e.uManager.id=:key", AnyObject.class);
         anyObjects.setParameter("key", key);
         result.addAll(anyObjects.getResultList());
 
-        // (b) see UserDAO#findManagedAnyObjects
+        // (b) G2 has uManager set to U1
         List<String> managedGroupKeys = findManagedGroupKeys(key).toList();
         if (!managedGroupKeys.isEmpty()) {
             List<String> memberKeys = entityManager.createQuery(
@@ -243,15 +280,36 @@ public class UserRepoExtImpl extends AbstractAnyRepoExt<User> implements UserRep
             }
         }
 
-        Query query = entityManager.createNativeQuery(
-                "SELECT DISTINCT group_id FROM " + JPAAMembership.TABLE + " WHERE anyObject_id=?");
-        query.setParameter(1, key);
-        @SuppressWarnings("unchecked")
-        List<Object> groups = query.getResultList();
+        List<String> membershipGroupKeys = findUMembershipGroups(key).toList();
+        if (!membershipGroupKeys.isEmpty()) {
+            // (c) O has gManager set to a group G1 of U1
+            result.addAll(entityManager.createQuery(
+                    "SELECT e FROM " + JPAAnyObject.class.getSimpleName()
+                    + " e WHERE e.gManager.id IN :groupKeys", AnyObject.class).
+                    setParameter("groupKeys", membershipGroupKeys).
+                    getResultList());
 
-        // (c) see UserDAO#findManagedAnyObjects
-        // (d) see UserDAO#findManagedAnyObjects
-        groups.stream().map(String.class::cast).forEach(group -> result.addAll(groupDAO.findManagedAnyObjects(group)));
+            // (d) G2 has gManager set to a group G1 of U1
+            List<String> managedByMembershipGroups = entityManager.createQuery(
+                    "SELECT DISTINCT g.id FROM " + JPAGroup.class.getSimpleName()
+                    + " g WHERE g.gManager.id IN :groupKeys", String.class).
+                    setParameter("groupKeys", membershipGroupKeys).
+                    getResultList();
+            if (!managedByMembershipGroups.isEmpty()) {
+                List<String> memberKeys = entityManager.createQuery(
+                        "SELECT DISTINCT m.leftEnd.id FROM " + JPAAMembership.class.getSimpleName()
+                        + " m WHERE m.rightEnd.id IN :groupKeys", String.class).
+                        setParameter("groupKeys", managedByMembershipGroups).
+                        getResultList();
+                if (!memberKeys.isEmpty()) {
+                    result.addAll(entityManager.createQuery(
+                            "SELECT e FROM " + JPAAnyObject.class.getSimpleName()
+                            + " e WHERE e.id IN :keys", AnyObject.class).
+                            setParameter("keys", memberKeys).
+                            getResultList());
+                }
+            }
+        }
 
         return result.stream().distinct().toList();
     }

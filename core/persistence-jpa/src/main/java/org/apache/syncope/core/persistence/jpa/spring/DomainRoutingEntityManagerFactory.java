@@ -110,12 +110,9 @@ public class DomainRoutingEntityManagerFactory implements EntityManagerFactory, 
         emf.setDataSource(Objects.requireNonNull((DataSource) dataSource.getObject()));
         emf.setJpaVendorAdapter(vendorAdapter);
         emf.setCommonEntityManagerFactoryConf(commonEMFConf);
-        emf.setConnectorManagerCacheEntryListener(
-                SyncopeConstants.MASTER_DOMAIN,
-                new ConnectorManagerCacheEntryListener(
-                        this, connectorManager, resourceDAO, SyncopeConstants.MASTER_DOMAIN));
+        emf.setConnectorManagerCacheEntryListener(new ConnectorManagerCacheEntryListener(
+                this, connectorManager, resourceDAO, SyncopeConstants.MASTER_DOMAIN));
         emf.setImplementationManagerCacheEntryListener(
-                SyncopeConstants.MASTER_DOMAIN,
                 new ImplementationManagerCacheEntryListener(this, SyncopeConstants.MASTER_DOMAIN));
 
         addToJpaPropertyMap(
@@ -146,10 +143,8 @@ public class DomainRoutingEntityManagerFactory implements EntityManagerFactory, 
         emf.setJpaVendorAdapter(vendorAdapter);
         emf.setCommonEntityManagerFactoryConf(commonEMFConf);
         emf.setConnectorManagerCacheEntryListener(
-                domain.getKey(),
                 new ConnectorManagerCacheEntryListener(this, connectorManager, resourceDAO, domain.getKey()));
         emf.setImplementationManagerCacheEntryListener(
-                domain.getKey(),
                 new ImplementationManagerCacheEntryListener(this, domain.getKey()));
 
         addToJpaPropertyMap(emf, vendorAdapter, domain.getDbSchema(), domain.getKey());

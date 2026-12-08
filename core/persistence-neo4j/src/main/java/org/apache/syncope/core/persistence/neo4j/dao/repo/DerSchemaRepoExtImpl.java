@@ -22,6 +22,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import javax.cache.Cache;
+import org.apache.syncope.core.persistence.api.dao.EntityCacheDAO;
 import org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO;
 import org.apache.syncope.core.persistence.api.entity.AnyTypeClass;
 import org.apache.syncope.core.persistence.api.entity.DerSchema;
@@ -44,9 +45,10 @@ public class DerSchemaRepoExtImpl extends AbstractSchemaRepoExt implements DerSc
             final Neo4jTemplate neo4jTemplate,
             final Neo4jClient neo4jClient,
             final NodeValidator nodeValidator,
+            final EntityCacheDAO entityCacheDAO,
             final Cache<EntityCacheKey, Neo4jDerSchema> derSchemaCache) {
 
-        super(neo4jTemplate, neo4jClient, nodeValidator);
+        super(neo4jTemplate, neo4jClient, nodeValidator, entityCacheDAO);
         this.resourceDAO = resourceDAO;
         this.derSchemaCache = derSchemaCache;
     }
@@ -94,5 +96,7 @@ public class DerSchemaRepoExtImpl extends AbstractSchemaRepoExt implements DerSc
 
             neo4jTemplate.deleteById(key, Neo4jDerSchema.class);
         });
+
+        evictCaches();
     }
 }

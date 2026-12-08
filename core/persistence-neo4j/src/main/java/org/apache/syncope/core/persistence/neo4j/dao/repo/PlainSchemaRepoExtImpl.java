@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import javax.cache.Cache;
+import org.apache.syncope.core.persistence.api.dao.EntityCacheDAO;
 import org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO;
 import org.apache.syncope.core.persistence.api.entity.AnyTypeClass;
 import org.apache.syncope.core.persistence.api.entity.AnyUtils;
@@ -55,9 +56,10 @@ public class PlainSchemaRepoExtImpl extends AbstractSchemaRepoExt implements Pla
             final Neo4jTemplate neo4jTemplate,
             final Neo4jClient neo4jClient,
             final NodeValidator nodeValidator,
+            final EntityCacheDAO entityCacheDAO,
             final Cache<EntityCacheKey, Neo4jPlainSchema> plainSchemaCache) {
 
-        super(neo4jTemplate, neo4jClient, nodeValidator);
+        super(neo4jTemplate, neo4jClient, nodeValidator, entityCacheDAO);
         this.resourceDAO = resourceDAO;
         this.plainSchemaCache = plainSchemaCache;
     }
@@ -197,5 +199,7 @@ public class PlainSchemaRepoExtImpl extends AbstractSchemaRepoExt implements Pla
 
             neo4jTemplate.deleteById(key, Neo4jPlainSchema.class);
         });
+
+        evictCaches();
     }
 }

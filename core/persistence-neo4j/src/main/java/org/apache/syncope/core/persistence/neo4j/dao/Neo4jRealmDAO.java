@@ -210,7 +210,11 @@ public class Neo4jRealmDAO extends AbstractDAO implements RealmDAO {
 
     @Override
     public List<? extends Realm> findAll() {
-        return findAll(Pageable.unpaged()).getContent();
+        return toList(neo4jClient.query(
+                "MATCH (n:" + Neo4jRealm.NODE + ") RETURN n.id ORDER BY n.fullPath").fetch().all(),
+                "n.id",
+                Neo4jRealm.class,
+                cache);
     }
 
     @Override

@@ -22,10 +22,12 @@ import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import javax.cache.Cache;
 import org.apache.commons.jexl3.JexlContext;
 import org.apache.commons.jexl3.MapContext;
 import org.apache.commons.lang3.StringUtils;
@@ -88,6 +90,17 @@ public class DefaultNotificationManager implements NotificationManager {
 
     protected static final Logger LOG = LoggerFactory.getLogger(NotificationManager.class);
 
+    protected static String cacheKey(
+            final String domain,
+            final OpEvent.CategoryType type,
+            final String category,
+            final String subcategory,
+            final String op) {
+
+        return StringUtils.defaultString(domain) + '|' + type + '|' + StringUtils.defaultString(category)
+                + '|' + StringUtils.defaultString(subcategory) + '|' + StringUtils.defaultString(op);
+    }
+
     protected final DerSchemaDAO derSchemaDAO;
 
     protected final NotificationDAO notificationDAO;
@@ -124,6 +137,8 @@ public class DefaultNotificationManager implements NotificationManager {
 
     protected final JexlTools jexlTools;
 
+    protected final Cache<String, Boolean> availabilityCache;
+
     protected Optional<RecipientsProvider> perContextRecipientsProvider = Optional.empty();
 
     public DefaultNotificationManager(
@@ -144,7 +159,8 @@ public class DefaultNotificationManager implements NotificationManager {
             final EntityFactory entityFactory,
             final IntAttrNameParser intAttrNameParser,
             final AnySearchCondVisitor searchCondVisitor,
-            final JexlTools jexlTools) {
+            final JexlTools jexlTools,
+            final Cache<String, Boolean> availabilityCache) {
 
         this.derSchemaDAO = derSchemaDAO;
         this.notificationDAO = notificationDAO;
@@ -164,6 +180,7 @@ public class DefaultNotificationManager implements NotificationManager {
         this.intAttrNameParser = intAttrNameParser;
         this.searchCondVisitor = searchCondVisitor;
         this.jexlTools = jexlTools;
+        this.availabilityCache = availabilityCache;
     }
 
     /**
@@ -182,19 +199,21 @@ public class DefaultNotificationManager implements NotificationManager {
         jexlVars.put("syncopeConf", confParamOps.list(AuthContextUtils.getDomain()));
         jexlVars.put("events", notification.getEvents());
 
-        List<User> recipients = new ArrayList<>();
+        // the same user can be matched both by the recipients FIQL and as self: resolve it only once
+        Map<String, User> recipients = new LinkedHashMap<>();
 
         Optional.ofNullable(notification.getRecipientsFIQL()).
-                ifPresent(fiql -> recipients.addAll(anySearchDAO.search(
-                SearchCondConverter.convert(searchCondVisitor, fiql), List.of(), AnyTypeKind.USER)));
+                ifPresent(fiql -> anySearchDAO.<User>search(
+                        SearchCondConverter.convert(searchCondVisitor, fiql), List.of(), AnyTypeKind.USER).
+                        forEach(user -> recipients.putIfAbsent(user.getKey(), user)));
 
         if (notification.isSelfAsRecipient() && any instanceof final User user) {
-            recipients.add(user);
+            recipients.putIfAbsent(user.getKey(), user);
         }
 
         Set<String> recipientEmails = new HashSet<>();
         List<UserTO> recipientTOs = new ArrayList<>(recipients.size());
-        recipients.forEach(recipient -> Optional.ofNullable(
+        recipients.values().forEach(recipient -> Optional.ofNullable(
                 getRecipientEmail(notification.getRecipientAttrName(), recipient)).ifPresentOrElse(
                 email -> {
                     recipientEmails.add(email);
@@ -252,12 +271,29 @@ public class DefaultNotificationManager implements NotificationManager {
             final String subcategory,
             final String op) {
 
-        String successEvent = OpEvent.toString(type, category, subcategory, op, OpEvent.Outcome.SUCCESS);
-        String failureEvent = OpEvent.toString(type, category, subcategory, op, OpEvent.Outcome.FAILURE);
-        return AuthContextUtils.callAsAdmin(domain, () -> notificationDAO.findAll().stream().
-                anyMatch(notification -> notification.isActive()
-                && (notification.getEvents().contains(successEvent)
-                || notification.getEvents().contains(failureEvent))));
+        String key = cacheKey(domain, type, category, subcategory, op);
+
+        Boolean cached = availabilityCache.get(key);
+        if (cached == null) {
+            cached = AuthContextUtils.callAsAdmin(domain, () -> {
+                String successEvent = OpEvent.toString(
+                        type, category, subcategory, op, OpEvent.Outcome.SUCCESS);
+                String failureEvent = OpEvent.toString(
+                        type, category, subcategory, op, OpEvent.Outcome.FAILURE);
+                return notificationDAO.findAll().stream().
+                        anyMatch(notification -> notification.isActive()
+                                && (notification.getEvents().contains(successEvent)
+                                || notification.getEvents().contains(failureEvent)));
+            });
+            availabilityCache.put(key, cached);
+        }
+
+        return cached;
+    }
+
+    @Override
+    public void invalidateCache() {
+        availabilityCache.clear();
     }
 
     @Override
@@ -404,10 +440,10 @@ public class DefaultNotificationManager implements NotificationManager {
             Mutable<URelationship> relationship = new MutableObject<>();
             Optional.ofNullable(intAttrName.getRelationshipInfo()).
                     ifPresent(ri -> relationshipTypeDAO.findById(ri.type()).
-                    ifPresent(relationshipType -> anyObjectDAO.findByName(
-                    relationshipType.getRightEndAnyType().getKey(), ri.anyObject()).
-                    ifPresent(otherEnd -> user.getRelationship(relationshipType, otherEnd.getKey()).
-                    ifPresent(relationship::setValue))));
+                            ifPresent(relationshipType -> anyObjectDAO.findByName(
+                                    relationshipType.getRightEndAnyType().getKey(), ri.anyObject()).
+                                    ifPresent(otherEnd -> user.getRelationship(relationshipType, otherEnd.getKey()).
+                                            ifPresent(relationship::setValue))));
 
             switch (intAttrName.getSchemaInfo().type()) {
                 case PLAIN -> {
@@ -425,10 +461,10 @@ public class DefaultNotificationManager implements NotificationManager {
                 case DERIVED -> {
                     email = derSchemaDAO.findById(recipientAttrName).
                             map(derSchema -> membership == null && relationship.get() == null
-                            ? derAttrHandler.getValue(user, derSchema)
-                            : relationship.get() == null
-                            ? derAttrHandler.getValue((Groupable<?, ?, ?>) user, membership, derSchema)
-                            : derAttrHandler.getValue((Relatable<?, ?>) user, relationship.get(), derSchema)).
+                                    ? derAttrHandler.getValue(user, derSchema)
+                                    : relationship.get() == null
+                                    ? derAttrHandler.getValue((Groupable<?, ?, ?>) user, membership, derSchema)
+                                    : derAttrHandler.getValue((Relatable<?, ?>) user, relationship.get(), derSchema)).
                             orElse(null);
                 }
 

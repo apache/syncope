@@ -24,14 +24,25 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.cache.Cache;
+import org.apache.syncope.core.persistence.api.dao.EntityCacheDAO;
 import org.apache.syncope.core.persistence.api.entity.AnyTypeClass;
+import org.apache.syncope.core.persistence.api.entity.Entity;
 import org.apache.syncope.core.persistence.api.entity.Schema;
 import org.apache.syncope.core.persistence.neo4j.dao.AbstractDAO;
 import org.apache.syncope.core.persistence.neo4j.entity.EntityCacheKey;
+import org.apache.syncope.core.persistence.neo4j.entity.Neo4jAnyType;
 import org.apache.syncope.core.persistence.neo4j.entity.Neo4jAnyTypeClass;
+import org.apache.syncope.core.persistence.neo4j.entity.Neo4jConnInstance;
+import org.apache.syncope.core.persistence.neo4j.entity.Neo4jDelegation;
 import org.apache.syncope.core.persistence.neo4j.entity.Neo4jDerSchema;
+import org.apache.syncope.core.persistence.neo4j.entity.Neo4jExternalResource;
 import org.apache.syncope.core.persistence.neo4j.entity.Neo4jPlainSchema;
+import org.apache.syncope.core.persistence.neo4j.entity.Neo4jRealm;
+import org.apache.syncope.core.persistence.neo4j.entity.Neo4jRole;
 import org.apache.syncope.core.persistence.neo4j.entity.Neo4jSchema;
+import org.apache.syncope.core.persistence.neo4j.entity.anyobject.Neo4jAnyObject;
+import org.apache.syncope.core.persistence.neo4j.entity.group.Neo4jGroup;
+import org.apache.syncope.core.persistence.neo4j.entity.user.Neo4jUser;
 import org.apache.syncope.core.persistence.neo4j.spring.NodeValidator;
 import org.springframework.data.neo4j.core.Neo4jClient;
 import org.springframework.data.neo4j.core.Neo4jTemplate;
@@ -40,16 +51,43 @@ public abstract class AbstractSchemaRepoExt extends AbstractDAO {
 
     protected final NodeValidator nodeValidator;
 
+    protected final EntityCacheDAO entityCacheDAO;
+
     public AbstractSchemaRepoExt(
             final Neo4jTemplate neo4jTemplate,
             final Neo4jClient neo4jClient,
-            final NodeValidator nodeValidator) {
+            final NodeValidator nodeValidator,
+            final EntityCacheDAO entityCacheDAO) {
 
         super(neo4jTemplate, neo4jClient);
         this.nodeValidator = nodeValidator;
+        this.entityCacheDAO = entityCacheDAO;
     }
 
     protected abstract <S extends Schema> Cache<EntityCacheKey, S> cache();
+
+    /**
+     * Evicts the caches whose entries might contain a reference to the schema just deleted.
+     * <p>
+     * Entities with an assigned id and no version property are always treated as new by Spring Data Neo4j, which
+     * therefore cascades saves to all related nodes: a cached object graph still referencing a deleted schema would
+     * re-create it on the next save, so such caches must be emptied as soon as a schema is deleted.
+     * </p>
+     */
+    protected void evictCaches() {
+        entityCacheDAO.evictAll(List.<Class<? extends Entity>>of(
+                Neo4jAnyType.class,
+                Neo4jAnyObject.class,
+                Neo4jConnInstance.class,
+                Neo4jDelegation.class,
+                Neo4jDerSchema.class,
+                Neo4jExternalResource.class,
+                Neo4jGroup.class,
+                Neo4jPlainSchema.class,
+                Neo4jRealm.class,
+                Neo4jRole.class,
+                Neo4jUser.class));
+    }
 
     protected <S extends Schema> List<S> findByIdLike(
             final String label,

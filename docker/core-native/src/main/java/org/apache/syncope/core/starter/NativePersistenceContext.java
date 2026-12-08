@@ -107,6 +107,7 @@ public class NativePersistenceContext {
         jpaPropertyMap.put(AvailableSettings.USE_QUERY_CACHE, "false");
         jpaPropertyMap.put(AvailableSettings.CACHE_REGION_FACTORY, DomainJCacheRegionFactory.class.getName());
         jpaPropertyMap.put(ConfigSettings.CACHE_MANAGER, cacheManager);
+        jpaPropertyMap.put(AvailableSettings.DEFAULT_BATCH_FETCH_SIZE, props.getFetchBatchSize());
 
         jpaPropertyMap.putAll(props.getAdditionalJPAProperties());
 

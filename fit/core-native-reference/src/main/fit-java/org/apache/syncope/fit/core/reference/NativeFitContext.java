@@ -19,6 +19,7 @@
 package org.apache.syncope.fit.core.reference;
 
 import java.util.List;
+import javax.cache.Cache;
 import org.apache.syncope.core.logic.ImplementationLogic;
 import org.apache.syncope.core.logic.NativeAuditLogic;
 import org.apache.syncope.core.persistence.api.DomainHolder;
@@ -89,10 +90,11 @@ public class NativeFitContext {
             final AuditEventDAO auditEventDAO,
             final EntityFactory entityFactory,
             final List<AuditEventProcessor> auditEventProcessors,
-            @Qualifier("auditManagerThreadExecutor") final AsyncTaskExecutor taskExecutor) {
+            @Qualifier("auditManagerThreadExecutor") final AsyncTaskExecutor taskExecutor,
+            @Qualifier(AuditManager.CACHE) final Cache<String, Boolean> availabilityCache) {
 
         return new NativeAuditManager(
-                auditConfDAO, auditEventDAO, entityFactory, auditEventProcessors, taskExecutor);
+                auditConfDAO, auditEventDAO, entityFactory, auditEventProcessors, taskExecutor, availabilityCache);
     }
 
     public static NativeAuditLogic nativeAuditLogic(

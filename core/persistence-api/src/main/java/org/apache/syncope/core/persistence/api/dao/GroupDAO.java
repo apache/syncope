@@ -34,6 +34,16 @@ import org.springframework.data.domain.Pageable;
 
 public interface GroupDAO extends AnyDAO<Group> {
 
+    /**
+     * Membership counts (users and any objects) for a group.
+     *
+     * @param users number of user members
+     * @param anyObjects number of any object members
+     */
+    record MembershipCounts(long users, long anyObjects) {
+
+    }
+
     Optional<String> findKey(String name);
 
     Optional<? extends Group> findByName(String name);
@@ -68,6 +78,14 @@ public interface GroupDAO extends AnyDAO<Group> {
     void securityChecksForMemberships(Set<String> authRealms, Collection<String> groups);
 
     long countUMembers(String groupKey);
+
+    /**
+     * Counts user and any object members for the given groups.
+     *
+     * @param groupKeys group keys
+     * @return membership counts by group key
+     */
+    Map<String, MembershipCounts> countMembers(Collection<String> groupKeys);
 
     List<String> findUMembers(String groupKey);
 

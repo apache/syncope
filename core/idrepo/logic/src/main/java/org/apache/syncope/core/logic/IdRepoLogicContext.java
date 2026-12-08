@@ -332,9 +332,11 @@ public class IdRepoLogicContext {
             final JobManager jobManager,
             final JobStatusDAO jobStatusDAO,
             final SyncopeTaskScheduler scheduler,
-            final NotificationDAO notificationDAO) {
+            final NotificationDAO notificationDAO,
+            final NotificationManager notificationManager) {
 
-        return new NotificationLogic(jobManager, scheduler, jobStatusDAO, notificationDAO, binder);
+        return new NotificationLogic(
+                jobManager, scheduler, jobStatusDAO, notificationDAO, binder, notificationManager);
     }
 
     @ConditionalOnMissingBean

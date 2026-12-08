@@ -131,6 +131,8 @@ public class AuditLogic extends AbstractTransactionalLogic<AuditConfTO> {
         }
         audit.setActive(auditTO.isActive());
         auditConfDAO.save(audit);
+
+        auditManager.invalidateCache();
     }
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.AUDIT_DELETE + "')")
@@ -138,6 +140,8 @@ public class AuditLogic extends AbstractTransactionalLogic<AuditConfTO> {
         AuditConf audit = auditConfDAO.findById(key).
                 orElseThrow(() -> new NotFoundException("AuditConf " + key));
         auditConfDAO.delete(audit);
+
+        auditManager.invalidateCache();
     }
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.AUDIT_LIST + "') "
