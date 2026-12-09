@@ -16,15 +16,15 @@
 // specific language governing permissions and limitations
 // under the License.
 //
-=== Upgrade from 4.0
+=== Upgrade from 4.1
 
-Planning the upgrade of an existing Apache Syncope 4.0 deployment to Syncope 4.1 can be achieved by following the
+Planning the upgrade of an existing Apache Syncope 4.1 deployment to Syncope 4.2 can be achieved by following the
 indications below.
 
 ==== Preparation
 
-First of all, update the existing Syncope 4.0 deployment's code / Docker images to the latest
-https://cwiki.apache.org/confluence/display/SYNCOPE/Capriccio[4.1 release^] available.
+First of all, update the existing Syncope 4.1 deployment's code / Docker images to the latest
+https://cwiki.apache.org/confluence/display/SYNCOPE/Virtuoso[4.2 release^] available.
 
 Also, ensure to have a full backup of the existing database used as <<persistence,internal storage>>.
 
@@ -34,9 +34,9 @@ Also, ensure to have a full backup of the existing database used as <<persistenc
 Ensure to <<internal-storage,check the compatibility>> of the existing DBMS and upgrade, if needed.
 
 Download https://syncope.apache.org/downloads[`syncope-core-persistence-jpa-upgrader-{docVersion}.jar`^]:
-this tool will generate the full set of SQL statements required to upgrade the internal storage to Syncope 4.1.
+this tool will generate the full set of SQL statements required to upgrade the internal storage to Syncope 4.2.
 
-Run the tool depending on your actual DBMS by using the latest JDK 21 available; the generated SQL statements will be
+Run the tool depending on your actual DBMS by using the latest JDK 25 available; the generated SQL statements will be
 sent to a new `upgrade.sql` file.
 
 [discrete]
@@ -44,7 +44,7 @@ sent to a new `upgrade.sql` file.
 
 [source,bash,subs="verbatim,attributes"]
 $ java \
- -Dloader.path=/path/to/postgresql.jar
+ -Dloader.path=/path/to/postgresql.jar \
  -Ddb.jdbcURL="jdbc:postgresql://localhost:5432/syncope?stringtype=unspecified" \
  -Ddb.username=syncope -Ddb.password=syncope \
  -jar syncope-core-persistence-jpa-upgrader-{docVersion}.jar \
@@ -61,8 +61,8 @@ assuming that:
 
 [source,bash,subs="verbatim,attributes"]
 $ java \
- -Dloader.path=/path/to/mysql.jar
- -Dspring.profiles.active=mysql
+ -Dloader.path=/path/to/mysql.jar \
+ -Dspring.profiles.active=mysql \
  -Ddb.jdbcURL="jdbc:mysql://localhost:3306/syncope?useSSL=false&allowPublicKeyRetrieval=true" \
  -Ddb.username=syncope -Ddb.password=syncope \
  -jar syncope-core-persistence-jpa-upgrader-{docVersion}.jar \
@@ -79,8 +79,8 @@ assuming that:
 
 [source,bash,subs="verbatim,attributes"]
 $ java \
- -Dloader.path=/path/to/mariadb.jar
- -Dspring.profiles.active=mariadb
+ -Dloader.path=/path/to/mariadb.jar \
+ -Dspring.profiles.active=mariadb \
  -Ddb.jdbcURL="jdbc:mariadb://localhost:3306/syncope?characterEncoding=UTF-8" \
  -Ddb.username=syncope -Ddb.password=syncope \
  -jar syncope-core-persistence-jpa-upgrader-{docVersion}.jar \
@@ -97,9 +97,9 @@ assuming that:
 
 [source,bash,subs="verbatim,attributes"]
 $ java \
- -Dloader.path=/path/to/ojdbc11.jar
- -Dspring.profiles.active=oracle
- -Ddb.jdbcURL="jdbc:oracle:thin:@localhost}:1521/FREEPDB1" \
+ -Dloader.path=/path/to/ojdbc11.jar \
+ -Dspring.profiles.active=oracle \
+ -Ddb.jdbcURL="jdbc:oracle:thin:@localhost:1521/FREEPDB1" \
  -Ddb.username=syncope -Ddb.password=syncope \
  -jar syncope-core-persistence-jpa-upgrader-{docVersion}.jar \
  upgrade.sql
@@ -110,28 +110,20 @@ assuming that:
  * you have an Oracle instance running on `localhost`, listening on its default port `1521` with a database
 `syncope` fully accessible by user `syncope` with password `syncope`
 
-[WARNING]
+[NOTE]
 ====
-It is required to change the type of the `AUTHORITIES` column of the `ACCESSTOKEN` table.
-
-The simplest way to perform such operation is to run the following SQL statements:
-
-....
-DELETE FROM ACCESSTOKEN;
-ALTER TABLE ACCESSTOKEN MODIFY AUTHORITIES CLOB;
-....
-
-This will forcibly log out from all authenticated users.
+The SRA (Secure Reverse Proxy) component has been removed from Syncope 4.2: the generated statements drop the
+`SRARoute` table, together with any SRA route previously configured.
 ====
 
 ==== Finalization
 
-. shutdown the standalone process or the Jakarta EE container running Apache Syncope 4.0 Core, to ensure no changes
+. shutdown the standalone process or the Jakarta EE container running Apache Syncope 4.1 Core, to ensure no changes
 are pushed to the internal storage
 
 . execute the SQL statements as generated above against the internal storage: in case of errors, apply manual
 corrections until everything runs clear; consider to restore from the backup taken above if needed, before executing
 the updated SQL statements again
 
-. start the standalone process or the Jakarta EE container of Apache Syncope 4.1 Core, and watch the log files
+. start the standalone process or the Jakarta EE container of Apache Syncope 4.2 Core, and watch the log files
 to check for any error

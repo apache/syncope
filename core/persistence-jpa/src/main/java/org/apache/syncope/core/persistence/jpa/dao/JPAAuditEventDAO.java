@@ -62,7 +62,7 @@ public class JPAAuditEventDAO extends AbstractAuditEventDAO implements AuditEven
 
                 String pattern = "%\"key\":\"" + entityKey + "\"%";
                 query.append(andIfNeeded()).
-                        append("(beforeValue LIKE ?").append(setParameter(parameters, pattern)).append(" ESCAPE '#'").
+                        append("(before_value LIKE ?").append(setParameter(parameters, pattern)).append(" ESCAPE '#'").
                         append(" OR inputs LIKE ?").append(setParameter(parameters, pattern)).append(" ESCAPE '#'").
                         append(" OR output LIKE ?").append(setParameter(parameters, pattern)).append(" ESCAPE '#'").
                         append(" OR throwable LIKE ?").append(setParameter(parameters, pattern)).append(" ESCAPE '#')");
@@ -76,7 +76,7 @@ public class JPAAuditEventDAO extends AbstractAuditEventDAO implements AuditEven
                         append('(').
                         append(username.stream().map(value -> {
                             String pattern = "%\"username\":\"" + escapeForLike(value) + "\"%";
-                            return "(beforeValue LIKE ?" + setParameter(parameters, pattern) + " ESCAPE '#'"
+                            return "(before_value LIKE ?" + setParameter(parameters, pattern) + " ESCAPE '#'"
                                     + " OR inputs LIKE ?" + setParameter(parameters, pattern) + " ESCAPE '#'"
                                     + " OR output LIKE ?" + setParameter(parameters, pattern) + " ESCAPE '#'"
                                     + " OR throwable LIKE ?" + setParameter(parameters, pattern) + " ESCAPE '#')";
