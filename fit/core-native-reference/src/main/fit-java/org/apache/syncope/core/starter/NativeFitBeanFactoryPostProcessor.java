@@ -67,8 +67,9 @@ public class NativeFitBeanFactoryPostProcessor implements BeanFactoryPostProcess
         replace(beanFactory, registry, "customJWTSSOProvider", factoryDefinition("nativeCustomJWTSSOProvider"));
         replace(beanFactory, registry, "implementationService", factoryDefinition("nativeImplementationService"));
         replace(beanFactory, registry, "implementationLookup", factoryDefinition("nativeFitImplementationLookup"));
-        replace(beanFactory, registry, "auditManager", factoryDefinition("nativeAuditManager"));
-        replace(beanFactory, registry, "auditLogic", factoryDefinition("nativeAuditLogic"));
+
+        // auditManager and auditLogic need no replacement here: their native implementations are provided by
+        // NativeProvisioningContext and NativeLogicContext, shipped with the native image itself
 
         if (!beanFactory.containsBeanDefinition("nativeFitContentLoader")) {
             registry.registerBeanDefinition(

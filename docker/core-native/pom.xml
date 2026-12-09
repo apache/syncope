@@ -539,7 +539,7 @@ under the License.
           <!--
             Spring Boot reads a single AutoConfiguration.imports file per classpath location; this FIT-owned file
             is copied after src/main/resources into the same target path and therefore replaces the base file in
-            the image. It must list the four native auto-configurations as well as the two FIT-only ones
+            the image. It must list the six native auto-configurations as well as the two FIT-only ones
             (NativeFitContext and CoreReferenceContext), instead of only the CoreReferenceContext entry inherited
             from fit/core-reference. The file is owned by fit/core-native-reference and referenced from here only
             for this image build.

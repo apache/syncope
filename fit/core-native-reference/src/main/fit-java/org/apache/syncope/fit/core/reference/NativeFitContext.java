@@ -18,21 +18,10 @@
  */
 package org.apache.syncope.fit.core.reference;
 
-import java.util.List;
-import javax.cache.Cache;
 import org.apache.syncope.core.logic.ImplementationLogic;
-import org.apache.syncope.core.logic.NativeAuditLogic;
 import org.apache.syncope.core.persistence.api.DomainHolder;
 import org.apache.syncope.core.persistence.api.dao.AnySearchDAO;
-import org.apache.syncope.core.persistence.api.dao.AuditConfDAO;
-import org.apache.syncope.core.persistence.api.dao.AuditEventDAO;
-import org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO;
-import org.apache.syncope.core.persistence.api.entity.EntityFactory;
-import org.apache.syncope.core.provisioning.api.AuditEventProcessor;
-import org.apache.syncope.core.provisioning.api.AuditManager;
 import org.apache.syncope.core.provisioning.api.ImplementationLookup;
-import org.apache.syncope.core.provisioning.api.data.AuditDataBinder;
-import org.apache.syncope.core.provisioning.java.NativeAuditManager;
 import org.apache.syncope.core.starter.NativeCustomJWTSSOProvider;
 import org.apache.syncope.core.starter.NativeFitBeanFactoryPostProcessor;
 import org.apache.syncope.core.starter.NativeFitContentLoader;
@@ -41,12 +30,10 @@ import org.apache.syncope.core.starter.NativeFitRuntimeHints;
 import org.apache.syncope.core.starter.NativeImplementationServiceImpl;
 import org.apache.syncope.core.workflow.api.UserWorkflowAdapter;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.ImportRuntimeHints;
-import org.springframework.core.task.AsyncTaskExecutor;
 
 /**
  * FIT-only auto-configuration for the native Core image: it supplies the static factories used by
@@ -83,36 +70,5 @@ public class NativeFitContext {
 
     public static NativeFitContentLoader nativeFitContentLoader(final DomainHolder<?> domainHolder) {
         return new NativeFitContentLoader(domainHolder);
-    }
-
-    public static NativeAuditManager nativeAuditManager(
-            final AuditConfDAO auditConfDAO,
-            final AuditEventDAO auditEventDAO,
-            final EntityFactory entityFactory,
-            final List<AuditEventProcessor> auditEventProcessors,
-            @Qualifier("auditManagerThreadExecutor") final AsyncTaskExecutor taskExecutor,
-            @Qualifier(AuditManager.CACHE) final Cache<String, Boolean> availabilityCache) {
-
-        return new NativeAuditManager(
-                auditConfDAO, auditEventDAO, entityFactory, auditEventProcessors, taskExecutor, availabilityCache);
-    }
-
-    public static NativeAuditLogic nativeAuditLogic(
-            final AuditConfDAO auditConfDAO,
-            final AuditEventDAO auditEventDAO,
-            final ExternalResourceDAO resourceDAO,
-            final EntityFactory entityFactory,
-            final ImplementationLookup implementationLookup,
-            final AuditDataBinder binder,
-            final AuditManager auditManager) {
-
-        return new NativeAuditLogic(
-                auditConfDAO,
-                auditEventDAO,
-                resourceDAO,
-                entityFactory,
-                implementationLookup,
-                binder,
-                auditManager);
     }
 }

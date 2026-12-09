@@ -73,6 +73,9 @@ public class NativePersistenceContext {
      * Spring AOT does not necessarily register the annotation-injection post-processor in the native context, while
      * Core creates several objects at run time via {@code BeanFactory.createBean(Class)} and relies on
      * {@code @Autowired} fields being populated.
+     *
+     * @return post-processor registering an {@link AutowiredAnnotationBeanPostProcessor} only if the bean factory
+     *         does not already provide one
      */
     @Bean
     public static BeanFactoryPostProcessor autowiredAnnotationBeanPostProcessorRegistration() {
