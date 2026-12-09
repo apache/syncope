@@ -108,6 +108,7 @@ import org.apache.syncope.common.lib.types.StatusRType;
 import org.apache.syncope.common.lib.types.TaskType;
 import org.apache.syncope.common.lib.types.UnmatchingRule;
 import org.apache.syncope.common.rest.api.RESTHeaders;
+import org.apache.syncope.common.rest.api.batch.BatchResponseItem;
 import org.apache.syncope.common.rest.api.beans.AnyQuery;
 import org.apache.syncope.common.rest.api.beans.RealmQuery;
 import org.apache.syncope.common.rest.api.beans.ReconQuery;
@@ -123,6 +124,8 @@ import org.identityconnectors.framework.common.objects.OperationalAttributes;
 import org.identityconnectors.framework.common.objects.Uid;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -2086,8 +2089,9 @@ public class UserIssuesITCase extends AbstractITCase {
         assertEquals(GROUP_SERVICE.read("managingDirector").getKey(), updatedGrp.getgManager());
     }
 
-    @Test
-    public void issueSYNCOPE2013() {
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    public void issueSYNCOPE2013(final boolean nullPriorityAsync) throws IOException {
         String userType = AnyTypeKind.USER.name();
         Map<String, String> schemaByResource = Map.of(
                 RESOURCE_NAME_REST, "syncope2013RestUid",
@@ -2148,7 +2152,19 @@ public class UserIssuesITCase extends AbstractITCase {
                             .resources(RESOURCE_NAME_LDAP)
                             .resources(RESOURCE_NAME_TESTDB)
                             .build();
-            ProvisioningResult<UserTO> result = createUser(userCR);
+            UserService userService = USER_SERVICE;
+            ProvisioningResult<UserTO> result;
+            if (nullPriorityAsync) {
+                SyncopeClient asyncClient = CLIENT_FACTORY.create(ADMIN_UNAME, ADMIN_PWD);
+                userService = SyncopeClient.nullPriorityAsync(
+                        asyncClient.getService(UserService.class), true);
+                try (Response response = userService.create(userCR)) {
+                    result = response.readEntity(new GenericType<>() {
+                    });
+                }
+            } else {
+                result = createUser(userCR);
+            }
             UserTO created = result.getEntity();
             String userKey = created.getKey();
             cleanup.add(() -> USER_SERVICE.delete(userKey).close());
@@ -2175,13 +2191,34 @@ public class UserIssuesITCase extends AbstractITCase {
                         .orElseThrow(() -> new AssertionError("Missing persisted " + schema))
                         .getValues(), schema);
             });
+
+            List<BatchResponseItem> deleted;
+            try (Response response = userService.deassociate(new ResourceDR.Builder()
+                    .key(userKey)
+                    .action(ResourceDeassociationAction.DEPROVISION)
+                    .resources(schemaByResource.keySet())
+                    .build())) {
+                deleted = parseBatchResponse(response);
+            }
+            assertEquals(3, deleted.size());
+            assertEquals(schemaByResource.keySet(), deleted.stream()
+                    .map(item -> item.getHeaders().get(RESTHeaders.RESOURCE_KEY).getFirst())
+                    .collect(Collectors.toSet()));
+            deleted.forEach(item -> assertEquals(ExecStatus.SUCCESS.getHttpStatus(), item.getStatus(),
+                    () -> "DELETE on " + item.getHeaders().get(RESTHeaders.RESOURCE_KEY).getFirst()));
+
+            UserTO deprovisioned = USER_SERVICE.read(userKey);
+            assertEquals(userKey, deprovisioned.getKey());
+            schemaByResource.values().forEach(schema ->
+                    assertTrue(deprovisioned.getPlainAttr(schema).isEmpty(), schema));
         } finally {
             assertAll("SYNCOPE-2013 cleanup", cleanup.reversed().stream().map(action -> action::run));
         }
     }
 
-    @Test
-    public void issueSYNCOPE2013WithPriority() {
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    public void issueSYNCOPE2013WithPriority(final boolean nullPriorityAsync) throws IOException {
         String userType = AnyTypeKind.USER.name();
         Map<String, String> schemaByResource = Map.of(
                 RESOURCE_NAME_REST, "syncope2013RestUid",
@@ -2277,6 +2314,30 @@ public class UserIssuesITCase extends AbstractITCase {
                         .orElseThrow(() -> new AssertionError("Missing persisted " + schema))
                         .getValues(), schema);
             });
+
+            UserService userService = nullPriorityAsync
+                    ? SyncopeClient.nullPriorityAsync(
+                            CLIENT_FACTORY.create(ADMIN_UNAME, ADMIN_PWD).getService(UserService.class), true)
+                    : USER_SERVICE;
+            List<BatchResponseItem> deleted;
+            try (Response response = userService.deassociate(new ResourceDR.Builder()
+                    .key(userKey)
+                    .action(ResourceDeassociationAction.DEPROVISION)
+                    .resources(schemaByResource.keySet())
+                    .build())) {
+                deleted = parseBatchResponse(response);
+            }
+            assertEquals(3, deleted.size());
+            assertEquals(schemaByResource.keySet(), deleted.stream()
+                    .map(item -> item.getHeaders().get(RESTHeaders.RESOURCE_KEY).getFirst())
+                    .collect(Collectors.toSet()));
+            deleted.forEach(item -> assertEquals(ExecStatus.SUCCESS.getHttpStatus(), item.getStatus(),
+                    () -> "DELETE on " + item.getHeaders().get(RESTHeaders.RESOURCE_KEY).getFirst()));
+
+            UserTO deprovisioned = USER_SERVICE.read(userKey);
+            assertEquals(userKey, deprovisioned.getKey());
+            schemaByResource.values().forEach(schema ->
+                    assertTrue(deprovisioned.getPlainAttr(schema).isEmpty(), schema));
         } finally {
             assertAll("SYNCOPE-2013 cleanup", cleanup.reversed().stream().map(action -> action::run));
         }
