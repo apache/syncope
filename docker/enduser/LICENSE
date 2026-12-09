@@ -257,6 +257,26 @@ This is licensed under the AL 2.0, see above.
 
 ==
 
+For FindBugs-jsr305 (http://findbugs.sourceforge.net/):
+This is licensed under the AL 2.0, see above.
+
+==
+
+For Error Prone (https://errorprone.info/):
+This is licensed under the AL 2.0, see above.
+
+==
+
+For Guava (https://github.com/google/guava):
+This is licensed under the AL 2.0, see above.
+
+==
+
+For J2ObjC: Java to Objective-C Translator and Runtime (http://j2objc.org/):
+This is licensed under the AL 2.0, see above.
+
+==
+
 For java-html-sanitizer (https://github.com/OWASP/java-html-sanitizer):
 This is licensed under the AL 2.0, see above.
 
@@ -323,6 +343,11 @@ This is licensed under the MIT license, see above.
 ==
 
 For Micrometer Application Metrics (https://micrometer.io/):
+This is licensed under the AL 2.0, see above.
+
+==
+
+For Netty (https://netty.io/):
 This is licensed under the AL 2.0, see above.
 
 ==
@@ -611,6 +636,11 @@ This is licensed under the AL 2.0, see above.
 
 ==
 
+For The Checker Framework (https://checkerframework.org/):
+This is licensed under the MIT license, see above.
+
+==
+
 For StAX2 API (http://wiki.fasterxml.com/WoodstoxStax2):
 This is licensed under the BSD license:
 
@@ -798,11 +828,6 @@ obligation with respect to this CC0 or use of the Work.
 
 For JSpecify (https://jspecify.dev/):
 This is licensed under the AL 2.0, see above.
-
-==
-
-For LatencyUtils (https://latencyutils.github.io/LatencyUtils/):
-This is licensed under the CC0 1.0, see above.
 
 ==
 

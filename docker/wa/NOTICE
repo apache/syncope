@@ -14,6 +14,11 @@ Copyright (c) 2016 Daniel Eden
 
 ==
 
+This product includes software developed by LZ4 compression for Java.
+Copyright 2020 Adrien Grand and the lz4-java contributors.
+
+==
+
 This product includes software developed by base64-js
 Copyright (c) 2014 Jameson Little
 
@@ -80,6 +85,11 @@ Copyright (c) 2010 Pablo Fernandez
 
 This product includes software developed by the Gson project.
 Copyright (c) 2008 Google Inc.
+
+==
+
+This product includes software developed by Tink Java
+Copyright 2017 Google Inc.
 
 ==
 
@@ -207,6 +217,11 @@ Copyright (c) 2008-present, SpryMedia Limited
 
 ==
 
+This product includes software developed by Dexie.js
+Copyright (c) 2014-2017 David Fahlander
+
+==
+
 This product includes software produced and maintained by Jakarta Activation project
 All content is the property of the respective authors or their employers.
 
@@ -229,12 +244,6 @@ Copyright (c) 2025 FingerprintJS, Inc
 
 This product includes the Javascript syntax highlighter.
 Copyright (c) 2006, Ivan Sagalaev
-
-==
-
-This product includes software developed by gmetric4j
-Copyright (C) 2010-2015 Daniel Pocock <daniel@pocock.com.au>
-Copyright (c) 2008-2011 Jasper Humphrey <jasper521@gmail.com>
 
 ==
 
@@ -320,6 +329,11 @@ Copyright (c) 2021-2024 Contributors to the Eclipse Foundation
 
 ==
 
+This product includes software developed by the Eclipse Project for Jakarta Servlet.
+Copyright (c) 1997, 2024 Oracle and/or its affiliates and others. All rights reserved.
+
+==
+
 This product includes software developed by the Eclipse Project for Jakarta Transactions.
 Copyright (c) 2012, 2020 Oracle and/or its affiliates. All rights reserved.
 
@@ -338,6 +352,11 @@ Copyright (c) Red Hat, Inc., Emmanuel Bernard
 
 This product includes the jQuery Core JavaScript Library.
 Copyright 2007, 2016 jQuery Foundation and other contributors.
+
+==
+
+This product includes the jQuery UI JavaScript Library.
+Copyright 2007, 2015 jQuery Foundation and other contributors.
 
 ==
 
@@ -496,6 +515,11 @@ Copyright (c) 2002 JSON.org
 
 ==
 
+This product includes software developed by jsoup
+Copyright (c) 2009-2022 Jonathan Hedley
+
+==
+
 This product includes software developed by JSpecify
 Copyright 2022 The JSpecify Authors.
 
@@ -585,4 +609,8 @@ Copyright (c) 2013 James Ward
 ==
 
 This product includes software developed by window.fetch polyfill
+Copyright (c) 2014-2016 GitHub, Inc.
+es software developed by window.fetch polyfill
+Copyright (c) 2014-2016 GitHub, Inc.
+re developed by window.fetch polyfill
 Copyright (c) 2014-2016 GitHub, Inc.

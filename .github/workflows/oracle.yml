@@ -24,7 +24,8 @@ on:
     branches: [4_2_X]
 
 jobs:
-  oracle:
+  build:
+    name: Build
     runs-on: ubuntu-latest
 
     steps:
@@ -43,7 +44,76 @@ jobs:
         maven-version: 3.9.6
     - name: Build
       run: mvn -U -T 1C -P 'skipTests,all'
+    - name: Package Maven state
+      run: |
+        mkdir -p "$RUNNER_TEMP/maven-state"
+        find . -type d -name target -prune -print0 > "$RUNNER_TEMP/target-dirs.txt"
+        tar --null -T "$RUNNER_TEMP/target-dirs.txt" -cf "$RUNNER_TEMP/maven-state/build-targets.tar"
+        tar -C "$HOME" -cf "$RUNNER_TEMP/maven-state/m2-repository.tar" .m2/repository
+    - name: Upload Maven state
+      uses: actions/upload-artifact@v7
+      with:
+        name: maven-state
+        path: ${{ runner.temp }}/maven-state
+        compression-level: 0
+        overwrite: true
+
+  unit-tests:
+    name: 'Unit Tests: Oracle'
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7.0.1
+    - name: Setup Java JDK
+      uses: actions/setup-java@v6
+      with:
+        distribution: 'temurin'
+        java-version: 25
+    - name: Setup Maven
+      uses: stCarolas/setup-maven@v5.1
+      with:
+        maven-version: 3.9.6
+    - name: Download Maven state
+      uses: actions/download-artifact@v8
+      with:
+        name: maven-state
+        path: ${{ runner.temp }}/maven-state
+    - name: Restore Maven state
+      run: |
+        tar -xf "$RUNNER_TEMP/maven-state/build-targets.tar" -C "$GITHUB_WORKSPACE"
+        tar -xf "$RUNNER_TEMP/maven-state/m2-repository.tar" -C "$HOME"
     - name: 'Unit Tests: Oracle'
       run: mvn -f core/persistence-jpa/pom.xml -P oracle -Dinvoker.streamLogs=true -Dmodernizer.skip=true -Dianal.phase=none -Drat.skip=true -Dcheckstyle.skip=true -Djacoco.skip=true
+
+  integration-tests:
+    name: 'Integration Tests: Oracle'
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Free disk space
+      run: curl -fsSL https://raw.githubusercontent.com/kou/arrow/e49d8ae15583ceff03237571569099a6ad62be32/ci/scripts/util_free_space.sh | bash
+    - name: Checkout repository
+      uses: actions/checkout@v7.0.1
+    - name: Setup Java JDK
+      uses: actions/setup-java@v6
+      with:
+        distribution: 'temurin'
+        java-version: 25
+    - name: Setup Maven
+      uses: stCarolas/setup-maven@v5.1
+      with:
+        maven-version: 3.9.6
+    - name: Download Maven state
+      uses: actions/download-artifact@v8
+      with:
+        name: maven-state
+        path: ${{ runner.temp }}/maven-state
+    - name: Restore Maven state
+      run: |
+        tar -xf "$RUNNER_TEMP/maven-state/build-targets.tar" -C "$GITHUB_WORKSPACE"
+        tar -xf "$RUNNER_TEMP/maven-state/m2-repository.tar" -C "$HOME"
     - name: 'Integration Tests: Oracle'
       run: mvn -f fit/core-reference/pom.xml -P oracle-it -Dinvoker.streamLogs=true -Dmodernizer.skip=true -Drat.skip=true -Dcheckstyle.skip=true -Djacoco.skip=true

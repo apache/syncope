@@ -9,8 +9,18 @@ with which this file is now or was at one time distributed.
 
 ==
 
+This product includes software developed by LZ4 compression for Java.
+Copyright 2020 Adrien Grand and the lz4-java contributors.
+
+==
+
 This product includes software developed by Logback
 Copyright (C) 1999-2024, QOS.ch. All rights reserved.
+
+==
+
+This product includes software developed by hash4j
+Copyright 2025-2026 Dynatrace LLC
 
 ==
 
@@ -150,7 +160,7 @@ Copyright (c) 1997, 2024 Oracle and/or its affiliates. All rights reserved.
 ==
 
 This product includes software developed by Hibernate Validator
-Copyright 2022, The Hibernate Validator project
+Copyright: Red Hat Inc. and Hibernate Authors
 
 ==
 
@@ -161,11 +171,6 @@ Copyright 2020 Red Hat, Inc.
 
 This product includes software developed by JSpecify
 Copyright 2022 The JSpecify Authors.
-
-==
-
-This product includes software developed by LZ4 compression for Java.
-Copyright 2020 Adrien Grand and the lz4-java contributors.
 
 ==
 

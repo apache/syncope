@@ -14,6 +14,11 @@ Copyright (c) 2016 Daniel Eden
 
 ==
 
+This product includes software developed by LZ4 compression for Java.
+Copyright 2020 Adrien Grand and the lz4-java contributors.
+
+==
+
 This product includes software developed by base64-js
 Copyright (c) 2014 Jameson Little
 
@@ -104,6 +109,25 @@ Copyright (c) 2021 Ben Manes. All Rights Reserved.
 
 ==
 
+This product includes software developed by jai-imageio-core
+Copyright (c) 2005 Sun Microsystems, Inc.
+Copyright (c) 2010-2018 Stian Soiland-Reyes
+Copyright (c) 2015 Peter Hull
+Copyright (c) 2010-2018 University of Manchester
+Copyright (c) 2015 Yannick De Turck
+Copyright (c) 2015 Robin Stevens
+Copyright (c) 2015 Mark Carroll
+Copyright (c) 2015 Butch Howard
+Copyright (c) 2015-2016 Luca Bellonda
+Copyright (c) 2017 Ghislain Bonamy
+Copyright (c) 2017 Curtis Rueden
+Copyright (c) 2017 Roger Leigh
+Copyright (c) 2017 Mykola Pavluchynskyi
+Copyright (c) 2017 Sebastien Besson
+Copyright (c) 2018 Peter Jodeleit
+
+==
+
 This product includes software developed by Zstd-jni: JNI bindings to Zstd Library.
 Copyright (c) 2015-present, Luben Karavelov/ All rights reserved.
 
@@ -125,6 +149,11 @@ Copyright (c) 2010 Pablo Fernandez
 
 This product includes software developed by the Gson project.
 Copyright (c) 2008 Google Inc.
+
+==
+
+This product includes software developed by Tink Java
+Copyright 2017 Google Inc.
 
 ==
 
@@ -282,6 +311,16 @@ Copyright (c) 2008-present, SpryMedia Limited
 
 ==
 
+This product includes software developed by Time-based One Time Password (MFA) Library for Java
+Copyright (c) 2019 Sam Stevens
+
+==
+
+This product includes software developed by Dexie.js
+Copyright (c) 2014-2017 David Fahlander
+
+==
+
 This product includes software produced and maintained by Jakarta Activation project
 All content is the property of the respective authors or their employers.
 
@@ -314,12 +353,6 @@ Copyright (c) 2006 Google Inc.
 
 This product includes the Javascript syntax highlighter.
 Copyright (c) 2006, Ivan Sagalaev
-
-==
-
-This product includes software developed by gmetric4j
-Copyright (C) 2010-2015 Daniel Pocock <daniel@pocock.com.au>
-Copyright (c) 2008-2011 Jasper Humphrey <jasper521@gmail.com>
 
 ==
 
@@ -530,7 +563,7 @@ Copyright (c) 2025 Tirasa
 ==
 
 This product includes software developed by normalize.css
-Copyright © Nicolas Gallagher and Jonathan Neal
+Copyright (c) Nicolas Gallagher and Jonathan Neal
 
 ==
 
@@ -584,6 +617,11 @@ This product includes software developed by the Stax 2 Extension API Project.
 ==
 
 This product includes software developed by the Woodstox Project.
+
+==
+
+This product includes software developed by commonmark-java
+Copyright (c) 2015, Atlassian Pty Ltd. All rights reserved.
 
 ==
 
@@ -695,11 +733,6 @@ Copyright 2022 The JSpecify Authors.
 
 This product includes software developed by Ldaptive Java Library
 Copyright (C) 2003-2021 Virginia Tech. All Rights Reserved.
-
-==
-
-This product includes software developed by LZ4 compression for Java.
-Copyright 2020 Adrien Grand and the lz4-java contributors.
 
 ==
 
