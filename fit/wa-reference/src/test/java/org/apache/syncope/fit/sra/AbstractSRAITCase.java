@@ -58,6 +58,7 @@ import org.apache.syncope.common.lib.types.SRARoutePredicate;
 import org.apache.syncope.common.lib.types.SRARoutePredicateFactory;
 import org.apache.syncope.common.lib.types.SRARouteType;
 import org.apache.syncope.common.rest.api.RESTHeaders;
+import org.apache.syncope.common.rest.api.service.SRARouteService;
 import org.apache.syncope.fit.AbstractITCase;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -75,7 +76,8 @@ abstract class AbstractSRAITCase extends AbstractITCase {
 
     @BeforeAll
     public static void sraRouteSetup() {
-        SRA_ROUTE_SERVICE.list().forEach(route -> SRA_ROUTE_SERVICE.delete(route.getKey()));
+        CLIENT_FACTORY.createAnonymous(ANONYMOUS_USER, ANONYMOUS_KEY).getService(SRARouteService.class).list().
+                forEach(route -> SRA_ROUTE_SERVICE.delete(route.getKey()));
 
         SRARouteTO publicRoute = new SRARouteTO();
         publicRoute.setName("public");
@@ -216,8 +218,8 @@ abstract class AbstractSRAITCase extends AbstractITCase {
         return POLICY_SERVICE.list(PolicyType.AUTH).stream().
                 map(AuthPolicyTO.class::cast).
                 filter(policy -> description.equals(policy.getName())
-                && policy.getConf() instanceof DefaultAuthPolicyConf
-                && ((DefaultAuthPolicyConf) policy.getConf()).getAuthModules().contains(authModule)).
+                        && policy.getConf() instanceof DefaultAuthPolicyConf
+                        && ((DefaultAuthPolicyConf) policy.getConf()).getAuthModules().contains(authModule)).
                 findFirst().
                 orElseGet(() -> {
                     DefaultAuthPolicyConf policyConf = new DefaultAuthPolicyConf();

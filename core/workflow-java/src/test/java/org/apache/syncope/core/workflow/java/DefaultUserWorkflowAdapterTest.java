@@ -102,4 +102,20 @@ public class DefaultUserWorkflowAdapterTest extends AbstractTest {
         User user = userDAO.findById(result.getResult().getLeft()).orElseThrow();
         assertEquals(1, user.getPasswordHistory().size());
     }
+
+    @Test
+    public void createWithManagerFromDifferentRealm() {
+        User manager = userDAO.findByUsername("puccini").orElseThrow();
+
+        UserCR userCR = new UserCR();
+        userCR.setUsername("crossRealmManager");
+        userCR.setRealm("/even/two");
+        userCR.setPassword("password123");
+        userCR.setuManager(manager.getKey());
+
+        UserWorkflowResult<Pair<String, Boolean>> result = uwfAdapter.create(userCR, "admin", "test");
+
+        User user = userDAO.findById(result.getResult().getLeft()).orElseThrow();
+        assertEquals(userCR.getUsername(), user.getUsername());
+    }
 }

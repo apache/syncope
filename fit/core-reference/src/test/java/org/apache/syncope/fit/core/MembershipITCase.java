@@ -36,6 +36,7 @@ import org.apache.syncope.common.lib.request.AttrPatch;
 import org.apache.syncope.common.lib.request.GroupCR;
 import org.apache.syncope.common.lib.request.MembershipUR;
 import org.apache.syncope.common.lib.request.ResourceDR;
+import org.apache.syncope.common.lib.request.StringReplacePatchItem;
 import org.apache.syncope.common.lib.request.UserCR;
 import org.apache.syncope.common.lib.request.UserUR;
 import org.apache.syncope.common.lib.to.AnyObjectTO;
@@ -46,17 +47,20 @@ import org.apache.syncope.common.lib.to.MembershipTO;
 import org.apache.syncope.common.lib.to.PagedResult;
 import org.apache.syncope.common.lib.to.PullTaskTO;
 import org.apache.syncope.common.lib.to.ResourceTO;
+import org.apache.syncope.common.lib.to.RoleTO;
 import org.apache.syncope.common.lib.to.TypeExtensionTO;
 import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.ExecStatus;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.MappingPurpose;
 import org.apache.syncope.common.lib.types.PatchOperation;
 import org.apache.syncope.common.lib.types.ResourceDeassociationAction;
 import org.apache.syncope.common.lib.types.TaskType;
 import org.apache.syncope.common.rest.api.beans.AnyQuery;
 import org.apache.syncope.common.rest.api.service.TaskService;
+import org.apache.syncope.common.rest.api.service.UserService;
 import org.apache.syncope.fit.AbstractITCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -364,5 +368,97 @@ public class MembershipITCase extends AbstractITCase {
         assertEquals(
                 "Galilei, Galileo",
                 user.getMembership(group.getKey()).orElseThrow().getDerAttr("cn").orElseThrow().getValues().getFirst());
+    }
+
+    @Test
+    public void crossRealmMembershipDelegatedAdministration() {
+        RoleTO role = new RoleTO();
+        role.setKey("membershipAdmin_" + getUUIDString());
+        role.getEntitlements().add(IdRepoEntitlement.USER_CREATE);
+        role.getEntitlements().add(IdRepoEntitlement.USER_UPDATE);
+        role.getEntitlements().add(IdRepoEntitlement.USER_READ);
+        role.getEntitlements().add(IdRepoEntitlement.USER_SEARCH);
+        role.getRealms().add("/even");
+        role = createRole(role);
+
+        UserCR adminCR = UserITCase.getUniqueSample("membershipAdmin@syncope.apache.org");
+        adminCR.setRealm("/even");
+        adminCR.getRoles().add(role.getKey());
+        UserTO admin = createUser(adminCR).getEntity();
+
+        UserCR userCR = UserITCase.getUniqueSample("membershipTarget@syncope.apache.org");
+        userCR.setRealm("/even");
+        UserTO user = createUser(userCR).getEntity();
+
+        UserCR groupManagedUserCR = UserITCase.getUniqueSample("groupManaged@syncope.apache.org");
+        groupManagedUserCR.setRealm("/even");
+        UserTO groupManagedUser = createUser(groupManagedUserCR).getEntity();
+
+        GroupCR evenGroupCR = new GroupCR();
+        evenGroupCR.setName("evenGroup" + getUUIDString());
+        evenGroupCR.setRealm("/even");
+        GroupTO evenGroup = createGroup(evenGroupCR).getEntity();
+
+        GroupCR oddGroupCR = new GroupCR();
+        oddGroupCR.setName("oddGroup" + getUUIDString());
+        oddGroupCR.setRealm("/odd");
+        GroupTO oddGroup = createGroup(oddGroupCR).getEntity();
+
+        UserCR oddUserCR = UserITCase.getUniqueSample("oddManager@syncope.apache.org");
+        oddUserCR.setRealm("/odd");
+        UserTO oddUser = createUser(oddUserCR).getEntity();
+
+        try {
+            UserService service = CLIENT_FACTORY.create(admin.getUsername(), DEFAULT_PASSWORD).
+                    getService(UserService.class);
+
+            // group under the same realm as the user can be assigned
+            service.update(new UserUR.Builder(user.getKey()).
+                    membership(new MembershipUR.Builder(evenGroup.getKey()).build()).
+                    build());
+            assertTrue(USER_SERVICE.read(user.getKey()).getMembership(evenGroup.getKey()).isPresent());
+
+            // group under a realm where the delegated admin has no entitlement cannot be assigned
+            SyncopeClientException e = assertThrows(SyncopeClientException.class,
+                    () -> service.update(new UserUR.Builder(user.getKey()).
+                            membership(new MembershipUR.Builder(oddGroup.getKey()).build()).
+                            build()));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+            assertFalse(USER_SERVICE.read(user.getKey()).getMembership(oddGroup.getKey()).isPresent());
+
+            // manager under the same realm as the user can be assigned
+            service.update(new UserUR.Builder(user.getKey()).
+                    uManager(new StringReplacePatchItem.Builder().value(admin.getKey()).build()).
+                    build());
+            assertEquals(admin.getKey(), USER_SERVICE.read(user.getKey()).getuManager());
+
+            service.update(new UserUR.Builder(groupManagedUser.getKey()).
+                    gManager(new StringReplacePatchItem.Builder().value(evenGroup.getKey()).build()).
+                    build());
+            assertEquals(evenGroup.getKey(), USER_SERVICE.read(groupManagedUser.getKey()).getgManager());
+
+            // managers under a realm where the delegated admin has no entitlement cannot be assigned
+            e = assertThrows(SyncopeClientException.class,
+                    () -> service.update(new UserUR.Builder(user.getKey()).
+                            uManager(new StringReplacePatchItem.Builder().value(oddUser.getKey()).build()).
+                            build()));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+            assertEquals(admin.getKey(), USER_SERVICE.read(user.getKey()).getuManager());
+
+            e = assertThrows(SyncopeClientException.class,
+                    () -> service.update(new UserUR.Builder(groupManagedUser.getKey()).
+                            gManager(new StringReplacePatchItem.Builder().value(oddGroup.getKey()).build()).
+                            build()));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+            assertEquals(evenGroup.getKey(), USER_SERVICE.read(groupManagedUser.getKey()).getgManager());
+        } finally {
+            USER_SERVICE.delete(user.getKey());
+            USER_SERVICE.delete(groupManagedUser.getKey());
+            GROUP_SERVICE.delete(evenGroup.getKey());
+            GROUP_SERVICE.delete(oddGroup.getKey());
+            USER_SERVICE.delete(oddUser.getKey());
+            USER_SERVICE.delete(admin.getKey());
+            ROLE_SERVICE.delete(role.getKey());
+        }
     }
 }

@@ -67,8 +67,6 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
 
     protected final UserDataBinder dataBinder;
 
-    protected final UserDAO userDAO;
-
     protected final RealmDAO realmDAO;
 
     protected final SecurityProperties securityProperties;
@@ -88,10 +86,9 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
             final ApplicationEventPublisher publisher,
             final EncryptorManager encryptorManager) {
 
-        super(groupDAO, entityFactory, publisher);
+        super(userDAO, groupDAO, entityFactory, publisher);
 
         this.dataBinder = dataBinder;
-        this.userDAO = userDAO;
         this.realmDAO = realmDAO;
         this.securityProperties = securityProperties;
         this.ruleProvider = ruleEnforcer;
@@ -138,7 +135,7 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
                                 ? 0
                                 : pwdHistory.size() - policy.getHistoryLength(), pwdHistory.size()).stream().
                                 map(old -> encryptorManager.getInstance().
-                                verify(clearPassword, user.getCipherAlgorithm(), old)).
+                                        verify(clearPassword, user.getCipherAlgorithm(), old)).
                                 reduce(matching, (accumulator, item) -> accumulator | item);
                     }
                     if (matching) {
@@ -243,6 +240,14 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
             final String creator,
             final String context) {
 
+        // self-registration is subject to the configured approval workflow
+        if (!securityProperties.getAnonymousUser().equals(AuthContextUtils.getUsername())) {
+            securityChecksForCreate(
+                    IdRepoEntitlement.USER_CREATE,
+                    userCR.getMemberships(),
+                    userCR);
+        }
+
         UserWorkflowResult<Pair<String, Boolean>> result =
                 doCreate(userCR, disablePwdPolicyCheck, enabled, creator, context);
 
@@ -278,6 +283,13 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
         User user = Optional.ofNullable(userDAO.authFind(userUR.getKey())).
                 orElseThrow(() -> new IllegalStateException("Could not find the User to update"));
 
+        if (!AuthContextUtils.getUsername().equals(user.getUsername())) {
+            securityChecksForUpdate(
+                    IdRepoEntitlement.USER_UPDATE,
+                    userUR.getMemberships(),
+                    userUR);
+        }
+
         UserWorkflowResult<Pair<UserUR, Boolean>> result;
         // skip actual workflow operations in case only password change on resources was requested
         if (userUR.isEmptyButPassword() && !userUR.getPassword().isOnSyncope()) {
@@ -290,8 +302,8 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
             user.getLinkedAccounts().stream().
                     filter(account -> userUR.getPassword().getResources().contains(account.getResource().getKey())).
                     forEach(account -> propByLinkedAccount.add(
-                    ResourceOperation.UPDATE,
-                    Pair.of(account.getResource().getKey(), account.getConnObjectKeyValue())));
+                            ResourceOperation.UPDATE,
+                            Pair.of(account.getResource().getKey(), account.getConnObjectKeyValue())));
 
             result = new UserWorkflowResult<>(
                     Pair.of(userUR, !user.isSuspended()),
@@ -353,7 +365,7 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
         result.getResult().getLeft().getMemberships().stream().map(MembershipUR::getGroup).distinct().
                 map(groupDAO::findById).flatMap(Optional::stream).
                 forEach(group -> publisher.publishEvent(new EntityLifecycleEvent<>(
-                this, SyncDeltaType.UPDATE, group, AuthContextUtils.getDomain())));
+                        this, SyncDeltaType.UPDATE, group, AuthContextUtils.getDomain())));
 
         return result;
     }

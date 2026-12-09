@@ -35,6 +35,7 @@ import org.apache.syncope.common.lib.types.SRARouteFilter;
 import org.apache.syncope.common.lib.types.SRARouteFilterFactory;
 import org.apache.syncope.common.lib.types.SRARoutePredicate;
 import org.apache.syncope.common.lib.types.SRARoutePredicateFactory;
+import org.apache.syncope.common.rest.api.RESTHeaders;
 import org.apache.syncope.common.rest.api.service.SRARouteService;
 import org.apache.syncope.fit.AbstractITCase;
 import org.junit.jupiter.api.Test;
@@ -43,12 +44,13 @@ public class SRARouteITCase extends AbstractITCase {
 
     @Test
     public void read() {
-        SRARouteTO route = SRA_ROUTE_SERVICE.read("ec7bada2-3dd6-460c-8441-65521d005ffa");
+        SRARouteTO route = ANONYMOUS_CLIENT.getService(SRARouteService.class).
+                read("ec7bada2-3dd6-460c-8441-65521d005ffa");
         assertNotNull(route);
         assertEquals(1, route.getPredicates().size());
 
         try {
-            SRA_ROUTE_SERVICE.read(UUID.randomUUID().toString());
+            ANONYMOUS_CLIENT.getService(SRARouteService.class).read(UUID.randomUUID().toString());
             fail();
         } catch (SyncopeClientException e) {
             assertEquals(ClientExceptionType.NotFound, e.getType());
@@ -57,7 +59,7 @@ public class SRARouteITCase extends AbstractITCase {
 
     @Test
     public void findAll() {
-        List<SRARouteTO> routes = SRA_ROUTE_SERVICE.list();
+        List<SRARouteTO> routes = ANONYMOUS_CLIENT.getService(SRARouteService.class).list();
         assertNotNull(routes);
         assertFalse(routes.isEmpty());
     }
@@ -72,27 +74,27 @@ public class SRARouteITCase extends AbstractITCase {
         route.getFilters().add(new SRARouteFilter.Builder().
                 factory(SRARouteFilterFactory.ADD_REQUEST_HEADER).args("X-Request-Foo, Bar").build());
 
-        int beforeCount = SRA_ROUTE_SERVICE.list().size();
+        int beforeCount = ANONYMOUS_CLIENT.getService(SRARouteService.class).list().size();
 
         Response response = SRA_ROUTE_SERVICE.create(route);
         assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatusInfo().getStatusCode());
-        route = getObject(response.getLocation(), SRARouteService.class, SRARouteTO.class);
-        assertNotNull(route);
-        assertNotNull(route.getKey());
+        String routeKey = response.getHeaderString(RESTHeaders.RESOURCE_KEY);
+        assertNotNull(routeKey);
+        route.setKey(routeKey);
 
-        int afterCount = SRA_ROUTE_SERVICE.list().size();
+        int afterCount = ANONYMOUS_CLIENT.getService(SRARouteService.class).list().size();
         assertEquals(afterCount, beforeCount + 1);
 
         SRA_ROUTE_SERVICE.delete(route.getKey());
 
         try {
-            SRA_ROUTE_SERVICE.read(route.getKey());
+            ANONYMOUS_CLIENT.getService(SRARouteService.class).read(route.getKey());
             fail();
         } catch (SyncopeClientException e) {
             assertEquals(ClientExceptionType.NotFound, e.getType());
         }
 
-        int endCount = SRA_ROUTE_SERVICE.list().size();
+        int endCount = ANONYMOUS_CLIENT.getService(SRARouteService.class).list().size();
         assertEquals(endCount, beforeCount);
     }
 

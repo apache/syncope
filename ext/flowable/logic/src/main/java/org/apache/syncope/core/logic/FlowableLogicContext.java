@@ -23,6 +23,7 @@ import org.apache.syncope.core.flowable.api.UserRequestHandler;
 import org.apache.syncope.core.flowable.api.WorkflowTaskManager;
 import org.apache.syncope.core.flowable.support.DomainProcessEngine;
 import org.apache.syncope.core.logic.init.FlowableLoader;
+import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.provisioning.api.data.UserDataBinder;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationManager;
@@ -55,12 +56,13 @@ public class FlowableLogicContext {
     @ConditionalOnMissingBean
     @Bean
     public UserRequestLogic userRequestLogic(
-            final UserRequestHandler userRequestHandler,
-            final UserDataBinder binder,
             final BpmnProcessManager bpmnProcessManager,
+            final UserRequestHandler userRequestHandler,
+            final PropagationManager propagationManager,
             final PropagationTaskExecutor taskExecutor,
+            final UserDataBinder binder,
             final UserDAO userDAO,
-            final PropagationManager propagationManager) {
+            final GroupDAO groupDAO) {
 
         return new UserRequestLogic(
                 bpmnProcessManager,
@@ -68,7 +70,8 @@ public class FlowableLogicContext {
                 propagationManager,
                 taskExecutor,
                 binder,
-                userDAO);
+                userDAO,
+                groupDAO);
     }
 
     @ConditionalOnMissingBean

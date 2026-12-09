@@ -62,6 +62,7 @@ class ManagerTest extends AbstractTest {
         vivaldi = userDAO.save(vivaldi);
         assertEquals(rossini, vivaldi.getuManager());
         assertTrue(userDAO.isManager(rossini.getKey()));
+        assertFalse(userDAO.isManager(vivaldi.getKey()));
 
         List<User> managed = userDAO.findManagedUsers(rossini.getKey());
         assertEquals(List.of(vivaldi), managed);
@@ -146,6 +147,7 @@ class ManagerTest extends AbstractTest {
         otherchild = groupDAO.save(otherchild);
         assertEquals(managingDirector, otherchild.getgManager());
         assertTrue(groupDAO.isManager(managingDirector.getKey()));
+        assertFalse(groupDAO.isManager(otherchild.getKey()));
 
         List<User> managed = userDAO.findManagedUsers(bellini.getKey());
         assertEquals(List.of(rossini), managed);

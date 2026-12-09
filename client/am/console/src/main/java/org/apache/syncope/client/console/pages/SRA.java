@@ -90,15 +90,20 @@ public class SRA extends BasePage {
     private List<ITab> buildTabList(final List<NetworkService> instances) {
         List<ITab> tabs = new ArrayList<>();
 
-        tabs.add(new AbstractTab(new ResourceModel("routes")) {
+        if (SyncopeConsoleSession.get().owns(AMEntitlement.SRA_ROUTE_CREATE)
+                || SyncopeConsoleSession.get().owns(AMEntitlement.SRA_ROUTE_UPDATE)
+                || SyncopeConsoleSession.get().owns(AMEntitlement.SRA_ROUTE_DELETE)) {
 
-            private static final long serialVersionUID = 5211692813425391144L;
+            tabs.add(new AbstractTab(new ResourceModel("routes")) {
 
-            @Override
-            public Panel getPanel(final String panelId) {
-                return new SRARouteDirectoryPanel(panelId, sraRouteRestClient, getPageReference());
-            }
-        });
+                private static final long serialVersionUID = 5211692813425391144L;
+
+                @Override
+                public Panel getPanel(final String panelId) {
+                    return new SRARouteDirectoryPanel(panelId, sraRouteRestClient, getPageReference());
+                }
+            });
+        }
 
         if (!instances.isEmpty()) {
             tabs.add(new AbstractTab(new ResourceModel("metrics")) {

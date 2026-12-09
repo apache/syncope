@@ -19,12 +19,20 @@
 package org.apache.syncope.core.workflow.java;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
+import org.apache.syncope.common.lib.request.AnyCR;
+import org.apache.syncope.common.lib.request.AnyUR;
+import org.apache.syncope.common.lib.request.MembershipUR;
+import org.apache.syncope.common.lib.to.MembershipTO;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
+import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.Any;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.springframework.context.ApplicationEventPublisher;
 
 public abstract class AbstractWorkflowAdapter {
+
+    protected final UserDAO userDAO;
 
     protected final GroupDAO groupDAO;
 
@@ -33,13 +41,82 @@ public abstract class AbstractWorkflowAdapter {
     protected final ApplicationEventPublisher publisher;
 
     protected AbstractWorkflowAdapter(
+            final UserDAO userDAO,
             final GroupDAO groupDAO,
             final EntityFactory entityFactory,
             final ApplicationEventPublisher publisher) {
 
+        this.userDAO = userDAO;
         this.groupDAO = groupDAO;
         this.entityFactory = entityFactory;
         this.publisher = publisher;
+    }
+
+    /**
+     * Checks memberships and managers requested by a create operation against the full set of realms the caller is
+     * authorized for: they can belong to realms other than the one of the entity being created.
+     *
+     * @param entitlement entitlement to read the caller's authorized realms from
+     * @param memberships memberships requested for the entity being created
+     * @param anyCR create request providing the requested managers
+     */
+    protected void securityChecksForCreate(
+            final String entitlement,
+            final Collection<MembershipTO> memberships,
+            final AnyCR anyCR) {
+
+        WorkflowSecurityChecks.create(
+                userDAO, groupDAO, entitlement, memberships, anyCR.getuManager(), anyCR.getgManager());
+    }
+
+    /**
+     * Checks memberships and managers requested by an update operation against the full set of realms the caller is
+     * authorized for: they can belong to realms other than the one of the entity being updated.
+     *
+     * @param entitlement entitlement to read the caller's authorized realms from
+     * @param memberships memberships requested for the entity being updated
+     * @param anyUR update request providing the requested managers
+     */
+    protected void securityChecksForUpdate(
+            final String entitlement,
+            final Collection<MembershipUR> memberships,
+            final AnyUR anyUR) {
+
+        WorkflowSecurityChecks.update(
+                userDAO,
+                groupDAO,
+                entitlement,
+                memberships,
+                anyUR.getuManager() == null ? null : anyUR.getuManager().getValue(),
+                anyUR.getgManager() == null ? null : anyUR.getgManager().getValue());
+    }
+
+    /**
+     * Checks managers requested by a create operation against the full set of realms the caller is authorized for:
+     * they can belong to realms other than the one of the entity being created.
+     *
+     * @param entitlement entitlement to read the caller's authorized realms from
+     * @param anyCR create request providing the requested managers
+     */
+    protected void securityChecksForManagers(final String entitlement, final AnyCR anyCR) {
+        WorkflowSecurityChecks.managers(
+                userDAO, groupDAO, entitlement, anyCR.getuManager(), anyCR.getgManager());
+    }
+
+    /**
+     * Checks managers requested by an update operation against the full set of realms the caller is authorized for:
+     * they can belong to realms other than the one of the entity being updated.
+     *
+     * @param entitlement entitlement to read the caller's authorized realms from
+     * @param anyUR update request providing the requested managers
+     */
+    protected void securityChecksForManagers(final String entitlement, final AnyUR anyUR) {
+        WorkflowSecurityChecks.managers(
+                userDAO,
+                groupDAO,
+                entitlement,
+                anyUR.getuManager() == null ? null : anyUR.getuManager().getValue(),
+                anyUR.getgManager() == null ? null : anyUR.getgManager().getValue());
     }
 
     protected void metadata(final Any any, final String who, final String context) {

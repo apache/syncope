@@ -48,6 +48,7 @@ import org.apache.syncope.common.lib.auth.StaticAuthModuleConf;
 import org.apache.syncope.common.lib.auth.SyncopeAuthModuleConf;
 import org.apache.syncope.common.lib.to.AuthModuleTO;
 import org.apache.syncope.common.lib.to.Item;
+import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.rest.api.service.AuthModuleService;
 import org.apache.syncope.fit.AbstractITCase;
 import org.junit.jupiter.api.Test;
@@ -334,6 +335,30 @@ public class AuthModuleITCase extends AbstractITCase {
             assertTrue(authModuleTO.getDescription().contains("A test " + type + " Authentication Module"));
             assertEquals(2, authModuleTO.getItems().size());
         });
+    }
+
+    @Test
+    public void createWithExistingKey() {
+        AuthModuleTO authModuleTO = createAuthModule(buildAuthModuleTO(AuthModuleSupportedType.STATIC));
+
+        try {
+            AuthModuleTO replacement = buildAuthModuleTO(AuthModuleSupportedType.STATIC);
+            replacement.setKey(authModuleTO.getKey());
+            replacement.setDescription("replacement");
+
+            try {
+                createAuthModule(replacement);
+                fail("This should not happen");
+            } catch (SyncopeClientException e) {
+                assertEquals(ClientExceptionType.EntityExists, e.getType());
+            }
+
+            assertEquals(
+                    authModuleTO.getDescription(),
+                    AUTH_MODULE_SERVICE.read(authModuleTO.getKey()).getDescription());
+        } finally {
+            AUTH_MODULE_SERVICE.delete(authModuleTO.getKey());
+        }
     }
 
     @Test

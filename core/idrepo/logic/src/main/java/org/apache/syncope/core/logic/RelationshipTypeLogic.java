@@ -24,6 +24,7 @@ import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.common.lib.to.RelationshipTypeTO;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
+import org.apache.syncope.core.persistence.api.dao.DuplicateException;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.RelationshipTypeDAO;
 import org.apache.syncope.core.persistence.api.entity.RelationshipType;
@@ -70,6 +71,10 @@ public class RelationshipTypeLogic extends AbstractTransactionalLogic<Relationsh
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.RELATIONSHIPTYPE_CREATE + "')")
     public RelationshipTypeTO create(final RelationshipTypeTO relationshipTypeTO) {
+        if (relationshipTypeTO.getKey() != null && relationshipTypeDAO.existsById(relationshipTypeTO.getKey())) {
+            throw new DuplicateException("RelationshipType " + relationshipTypeTO.getKey());
+        }
+
         RelationshipType relationshipType = relationshipTypeDAO.save(binder.create(relationshipTypeTO));
 
         publisher.publishEvent(

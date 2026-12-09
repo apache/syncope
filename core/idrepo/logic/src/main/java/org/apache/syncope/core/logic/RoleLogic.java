@@ -24,6 +24,7 @@ import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.common.lib.to.RoleTO;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
+import org.apache.syncope.core.persistence.api.dao.DuplicateException;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.RoleDAO;
 import org.apache.syncope.core.persistence.api.entity.Role;
@@ -58,6 +59,10 @@ public class RoleLogic extends AbstractTransactionalLogic<RoleTO> {
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.ROLE_CREATE + "')")
     public RoleTO create(final RoleTO roleTO) {
+        if (roleTO.getKey() != null && roleDAO.existsById(roleTO.getKey())) {
+            throw new DuplicateException("Role " + roleTO.getKey());
+        }
+
         return binder.getRoleTO(binder.create(roleTO));
     }
 
