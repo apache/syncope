@@ -2100,7 +2100,6 @@ public class UserIssuesITCase extends AbstractITCase {
                 .filter(schema -> !minimalUser.getPlainSchemas().contains(schema))
                 .toList();
         List<Runnable> cleanup = new ArrayList<>();
-        Throwable failure = null;
         try {
             for (String schema : schemaByResource.values()) {
                 PlainSchemaTO plainSchema = new PlainSchemaTO();
@@ -2136,7 +2135,8 @@ public class UserIssuesITCase extends AbstractITCase {
 
             String username = "syncope2013-" + getUUIDString();
             UserCR userCR =
-                    new UserCR.Builder(SyncopeConstants.ROOT_REALM, username + "@test.com").password("Password123")
+                    new UserCR.Builder(SyncopeConstants.ROOT_REALM, username + "@test.com")
+                            .password("Password123")
                             .plainAttr(new Attr.Builder("firstname").value(username).build())
                             .plainAttr(new Attr.Builder("surname").value(username).build())
                             .plainAttr(new Attr.Builder("email").value(username + "@test.com").build())
@@ -2175,9 +2175,108 @@ public class UserIssuesITCase extends AbstractITCase {
                         .orElseThrow(() -> new AssertionError("Missing persisted " + schema))
                         .getValues(), schema);
             });
-        } catch (RuntimeException | Error e) {
-            failure = e;
-            throw e;
+        } finally {
+            assertAll("SYNCOPE-2013 cleanup", cleanup.reversed().stream().map(action -> action::run));
+        }
+    }
+
+    @Test
+    public void issueSYNCOPE2013WithPriority() {
+        String userType = AnyTypeKind.USER.name();
+        Map<String, String> schemaByResource = Map.of(
+                RESOURCE_NAME_REST, "syncope2013RestUid",
+                RESOURCE_NAME_LDAP, "syncope2013LdapUid",
+                RESOURCE_NAME_TESTDB, "syncope2013TestDbUid");
+        List<ResourceTO> resources = schemaByResource.keySet().stream().map(RESOURCE_SERVICE::read).toList();
+
+        AnyTypeClassTO minimalUser = ANY_TYPE_CLASS_SERVICE.read("minimal user");
+        List<String> schemasToAdd = schemaByResource.values().stream()
+                .filter(schema -> !minimalUser.getPlainSchemas().contains(schema))
+                .toList();
+        List<Runnable> cleanup = new ArrayList<>();
+        try {
+            for (String schema : schemaByResource.values()) {
+                PlainSchemaTO plainSchema = new PlainSchemaTO();
+                plainSchema.setKey(schema);
+                plainSchema.setType(AttrSchemaType.String);
+                plainSchema.setReadonly(true);
+                try (Response response = SCHEMA_SERVICE.create(SchemaType.PLAIN, plainSchema)) {
+                    assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus(), schema);
+                    cleanup.add(() -> SCHEMA_SERVICE.delete(SchemaType.PLAIN, schema));
+                }
+            }
+
+            cleanup.add(() -> {
+                minimalUser.getPlainSchemas().removeAll(schemasToAdd);
+                ANY_TYPE_CLASS_SERVICE.update(minimalUser);
+            });
+            minimalUser.getPlainSchemas().addAll(schemasToAdd);
+            ANY_TYPE_CLASS_SERVICE.update(minimalUser);
+
+            for (ResourceTO resource : resources) {
+                Provision provision = resource.getProvision(userType).orElseThrow();
+                Integer originalPriority = resource.getPropagationPriority();
+                String originalUidOnCreate = provision.getUidOnCreate();
+                cleanup.add(() -> {
+                    resource.setPropagationPriority(originalPriority);
+                    provision.setUidOnCreate(originalUidOnCreate);
+                    RESOURCE_SERVICE.update(resource);
+                });
+                resource.setPropagationPriority(RESOURCE_NAME_REST.equals(resource.getKey()) ? 0 : null);
+                provision.setUidOnCreate(schemaByResource.get(resource.getKey()));
+                RESOURCE_SERVICE.update(resource);
+            }
+
+            String username = "syncope2013-" + getUUIDString();
+            UserCR userCR =
+                    new UserCR.Builder(SyncopeConstants.ROOT_REALM, username + "@test.com")
+                            .password("Password123")
+                            .plainAttr(new Attr.Builder("firstname").value(username).build())
+                            .plainAttr(new Attr.Builder("surname").value(username).build())
+                            .plainAttr(new Attr.Builder("email").value(username + "@test.com").build())
+                            .plainAttr(new Attr.Builder("ctype").value("00e09000000iZP5AAM").build())
+                            .plainAttr(new Attr.Builder("fullname").value(username).build())
+                            .plainAttr(new Attr.Builder("aLong").value("10").build())
+                            .plainAttr(new Attr.Builder("userId").value(username + "@test.com").build())
+                            .resources(RESOURCE_NAME_REST)
+                            .resources(RESOURCE_NAME_LDAP)
+                            .resources(RESOURCE_NAME_TESTDB)
+                            .build();
+            ProvisioningResult<UserTO> result = createUser(userCR);
+            UserTO created = result.getEntity();
+            String userKey = created.getKey();
+            cleanup.add(() -> USER_SERVICE.delete(userKey).close());
+            ResourceTO rest = resources.stream()
+                    .filter(resource -> RESOURCE_NAME_REST.equals(resource.getKey()))
+                    .findFirst().orElseThrow();
+            cleanup.add(() -> {
+                // Delete with all resources at null priority.
+                rest.setPropagationPriority(null);
+                RESOURCE_SERVICE.update(rest);
+            });
+
+            assertEquals(3, result.getPropagationStatuses().size());
+            assertEquals(schemaByResource.keySet(), result.getPropagationStatuses().stream()
+                    .map(PropagationStatus::getResource)
+                    .collect(Collectors.toSet()));
+            result.getPropagationStatuses().forEach(status ->
+                    assertEquals(ExecStatus.SUCCESS, status.getStatus(), status.getResource()));
+
+            UserTO persisted = USER_SERVICE.read(userKey);
+            schemaByResource.forEach((resource, schema) -> {
+                ConnObject external = RESOURCE_SERVICE.readConnObject(resource, userType, userKey);
+                List<String> uids = external.getAttr(Uid.NAME)
+                        .orElseThrow(() -> new AssertionError("Missing external UID on " + resource))
+                        .getValues();
+                assertEquals(1, uids.size(), resource);
+                assertFalse(uids.getFirst().isBlank(), resource);
+                assertEquals(uids, created.getPlainAttr(schema)
+                        .orElseThrow(() -> new AssertionError("Missing " + schema + " in create response"))
+                        .getValues(), schema);
+                assertEquals(uids, persisted.getPlainAttr(schema)
+                        .orElseThrow(() -> new AssertionError("Missing persisted " + schema))
+                        .getValues(), schema);
+            });
         } finally {
             assertAll("SYNCOPE-2013 cleanup", cleanup.reversed().stream().map(action -> action::run));
         }

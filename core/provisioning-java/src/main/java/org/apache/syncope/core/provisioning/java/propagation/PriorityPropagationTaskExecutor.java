@@ -59,7 +59,7 @@ import org.springframework.core.task.AsyncTaskExecutor;
  * Sorts the tasks to be executed according to related
  * {@link org.apache.syncope.core.persistence.api.entity.ExternalResource}'s priority, then execute.
  * Tasks related to resources with NULL priority run after prioritized tasks. When the caller waits, tasks that may
- * write uidOnCreate run one at a time, while the other tasks can run concurrently.
+ * write uidOnCreate run sequentially in the caller's thread before the other tasks run concurrently.
  * Failure during execution of a task related to resource with non-NULL priority are treated as fatal and will interrupt
  * the whole process, resulting in a global failure.
  */
@@ -198,43 +198,58 @@ public class PriorityPropagationTaskExecutor extends AbstractPropagationTaskExec
                 }
             });
 
-            // tasks related to resources with uidOnCreate will be sequentially executed
-            // then process non-priority resources concurrently...
-            if (!concurrentTasks.isEmpty()) {
-                CompletionService<TaskExec<PropagationTask>> completionService =
-                        new ExecutorCompletionService<>(taskExecutor);
-                List<Future<TaskExec<PropagationTask>>> futures = new ArrayList<>();
+            if (!nullPriorityAsync) {
                 List<PropagationTaskInfo> uidOnCreateTasks = new ArrayList<>();
+                List<PropagationTaskInfo> remainingTasks = new ArrayList<>();
 
                 concurrentTasks.forEach(taskInfo -> {
-                    if (!nullPriorityAsync
-                            && (taskInfo.getOperation() == ResourceOperation.CREATE
+                    if ((taskInfo.getOperation() == ResourceOperation.CREATE
                             || taskInfo.getOperation() == ResourceOperation.UPDATE)
                             && taskInfo.getResource().getProvisionByAnyType(taskInfo.getAnyType())
                             .filter(provision -> StringUtils.isNotBlank(provision.getUidOnCreate()))
                             .isPresent()) {
                         uidOnCreateTasks.add(taskInfo);
                     } else {
-                        submitTask(completionService, taskInfo, reporter, executor, nullPriorityAsync)
-                                .ifPresent(futures::add);
+                        remainingTasks.add(taskInfo);
                     }
                 });
 
-                // ...waiting for all callables to complete, if async processing was not required
-                if (!nullPriorityAsync) {
-                    for (PropagationTaskInfo taskInfo : uidOnCreateTasks) {
-                        Optional<Future<TaskExec<PropagationTask>>> future =
-                                submitTask(completionService, taskInfo, reporter, executor, false);
-                        if (future.isPresent()) {
-                            try {
-                                future.get().get();
-                            } catch (Exception e) {
-                                LOG.error("While submitting task with uid on create sequential execution: {}", taskInfo,
-                                        e);
-                            }
-                        }
+                uidOnCreateTasks.forEach(taskInfo -> {
+                    try {
+                        newPropagationTaskCallable(taskInfo, reporter, executor).call();
+                    } catch (Exception e) {
+                        LOG.error("Unexpected exception", e);
+                        reporter.onSuccessOrNonPriorityResourceFailures(
+                                taskInfo, ExecStatus.FAILURE, e.getMessage(), null, null, null);
                     }
+                });
+                concurrentTasks = remainingTasks;
+            }
 
+            if (!concurrentTasks.isEmpty()) {
+                CompletionService<TaskExec<PropagationTask>> completionService =
+                        new ExecutorCompletionService<>(taskExecutor);
+                List<Future<TaskExec<PropagationTask>>> futures = new ArrayList<>();
+
+                concurrentTasks.forEach(taskInfo -> {
+                    String domain = AuthContextUtils.getDomain();
+                    Set<SyncopeGrantedAuthority> authorities = authDataAccessor.getAuthorities(executor, null);
+
+                    try {
+                        futures.add(completionService.submit(
+                                newPropagationTaskCallable(taskInfo, reporter, domain, executor, authorities)));
+
+                        if (nullPriorityAsync) {
+                            reporter.onSuccessOrNonPriorityResourceFailures(
+                                    taskInfo, ExecStatus.CREATED, null, null, null, null);
+                        }
+                    } catch (Exception e) {
+                        LOG.error("While submitting task for async execution: {}", taskInfo, e);
+                        rejected(taskInfo, e.getMessage(), reporter, executor);
+                    }
+                });
+
+                if (!nullPriorityAsync) {
                     futures.forEach(future -> {
                         try {
                             future.get();
@@ -250,30 +265,5 @@ public class PriorityPropagationTaskExecutor extends AbstractPropagationTaskExec
         }
 
         return reporter;
-    }
-
-    private Optional<Future<TaskExec<PropagationTask>>> submitTask(
-            final CompletionService<TaskExec<PropagationTask>> completionService,
-            final PropagationTaskInfo taskInfo,
-            final PropagationReporter reporter,
-            final String executor,
-            final boolean nullPriorityAsync) {
-
-        String domain = AuthContextUtils.getDomain();
-        Set<SyncopeGrantedAuthority> authorities = authDataAccessor.getAuthorities(executor, null);
-
-        try {
-            Future<TaskExec<PropagationTask>> future = completionService.submit(
-                    newPropagationTaskCallable(taskInfo, reporter, domain, executor, authorities));
-            if (nullPriorityAsync) {
-                reporter.onSuccessOrNonPriorityResourceFailures(
-                        taskInfo, ExecStatus.CREATED, null, null, null, null);
-            }
-            return Optional.of(future);
-        } catch (Exception e) {
-            LOG.error("While submitting task for async execution: {}", taskInfo, e);
-            rejected(taskInfo, e.getMessage(), reporter, executor);
-            return Optional.empty();
-        }
     }
 }
