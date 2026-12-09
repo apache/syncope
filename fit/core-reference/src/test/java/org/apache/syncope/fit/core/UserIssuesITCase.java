@@ -170,7 +170,7 @@ public class UserIssuesITCase extends AbstractITCase {
         UserUR userUR = new UserUR.Builder(userTO.getKey()).
                 password(new PasswordPatch.Builder().value("newPassword123").build()).
                 resource(new StringPatchItem.Builder().
-                operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_WS2).build()).
+                        operation(PatchOperation.ADD_REPLACE).value(RESOURCE_NAME_WS2).build()).
                 build();
 
         try {
@@ -339,7 +339,7 @@ public class UserIssuesITCase extends AbstractITCase {
         // -----------------------------------
         UserUR userUR = new UserUR.Builder(userTO.getKey()).
                 membership(new MembershipUR.Builder(userTO.getMemberships().getFirst().getGroupKey()).
-                operation(PatchOperation.DELETE).build()).
+                        operation(PatchOperation.DELETE).build()).
                 build();
 
         userTO = updateUser(userUR).getEntity();
@@ -373,7 +373,7 @@ public class UserIssuesITCase extends AbstractITCase {
         // -----------------------------------
         userUR = new UserUR.Builder(userTO.getKey()).
                 membership(new MembershipUR.Builder(userTO.getMemberships().getFirst().getGroupKey()).
-                operation(PatchOperation.DELETE).build()).
+                        operation(PatchOperation.DELETE).build()).
                 build();
 
         userTO = updateUser(userUR).getEntity();
@@ -610,11 +610,11 @@ public class UserIssuesITCase extends AbstractITCase {
     @Test
     public void issueSYNCOPE265() {
         String[] userKeys = {
-                "1417acbe-cbf6-4277-9372-e75e04f97000",
-                "74cd8ece-715a-44a4-a736-e17b46c4e7e6",
-                "b3cbc78d-32e6-4bd4-92e0-bbe07566a2ee",
-                "c9b2dec2-00a7-4855-97c0-d854842b4b24",
-                "823074dc-d280-436d-a7dd-07399fae48ec" };
+            "1417acbe-cbf6-4277-9372-e75e04f97000",
+            "74cd8ece-715a-44a4-a736-e17b46c4e7e6",
+            "b3cbc78d-32e6-4bd4-92e0-bbe07566a2ee",
+            "c9b2dec2-00a7-4855-97c0-d854842b4b24",
+            "823074dc-d280-436d-a7dd-07399fae48ec" };
 
         for (String userKey : userKeys) {
             UserUR userUR = new UserUR();
@@ -1702,7 +1702,7 @@ public class UserIssuesITCase extends AbstractITCase {
                         .toList();
                 return !deleteTasks.isEmpty();
             });
-
+            
             List<PropagationTaskTO> deleteTasks = TASK_SERVICE.search(
                             new TaskQuery.Builder(TaskType.PROPAGATION).resource(RESOURCE_NAME_REST)
                                     .anyTypeKind(AnyTypeKind.USER)
@@ -1713,7 +1713,7 @@ public class UserIssuesITCase extends AbstractITCase {
                     .map(PropagationTaskTO.class::cast)
                     .filter(task -> ResourceOperation.DELETE == task.getOperation())
                     .toList();
-
+            
             assertTrue(ExecStatus.SUCCESS.name().equals(deleteTasks.get(0).getLatestExecStatus()));
 
             // user has been remotely deleted
@@ -1820,11 +1820,11 @@ public class UserIssuesITCase extends AbstractITCase {
             // restore attributes and (if needed) status
             updateUser(new UserUR.Builder(rossini.getKey()).
                     plainAttrs(
-                    attrAddReplacePatch("surname", "Rossini"),
-                    new AttrPatch.Builder(
-                            new Attr.Builder("email").build()).operation(PatchOperation.DELETE).build()).
+                            attrAddReplacePatch("surname", "Rossini"),
+                            new AttrPatch.Builder(
+                                    new Attr.Builder("email").build()).operation(PatchOperation.DELETE).build()).
                     resource(new StringPatchItem.Builder().
-                    value(RESOURCE_NAME_DBPULL).operation(PatchOperation.DELETE).build()).
+                            value(RESOURCE_NAME_DBPULL).operation(PatchOperation.DELETE).build()).
                     build());
 
             if (USER_SERVICE.read("rossini").isSuspended()) {
@@ -1856,16 +1856,16 @@ public class UserIssuesITCase extends AbstractITCase {
 
         // 3. propagation tasks cleanup
         TASK_SERVICE.search(new TaskQuery.Builder(TaskType.PROPAGATION)
-                        .anyTypeKind(AnyTypeKind.USER)
-                        .resource(RESOURCE_NAME_LDAP)
-                        .entityKey("c9b2dec2-00a7-4855-97c0-d854842b4b24")
-                        .build()).getResult()
+                .anyTypeKind(AnyTypeKind.USER)
+                .resource(RESOURCE_NAME_LDAP)
+                .entityKey("c9b2dec2-00a7-4855-97c0-d854842b4b24")
+                .build()).getResult()
                 .forEach(pt -> TASK_SERVICE.delete(TaskType.PROPAGATION, pt.getKey()));
         TASK_SERVICE.search(new TaskQuery.Builder(TaskType.PROPAGATION)
-                        .anyTypeKind(AnyTypeKind.USER)
-                        .resource(RESOURCE_NAME_LDAP)
-                        .entityKey("b3cbc78d-32e6-4bd4-92e0-bbe07566a2ee")
-                        .build()).getResult()
+                .anyTypeKind(AnyTypeKind.USER)
+                .resource(RESOURCE_NAME_LDAP)
+                .entityKey("b3cbc78d-32e6-4bd4-92e0-bbe07566a2ee")
+                .build()).getResult()
                 .forEach(pt -> TASK_SERVICE.delete(TaskType.PROPAGATION, pt.getKey()));
 
         // 4. delete group cGroupForPropagation: no deprovision should be fired on bellini, since there is already
@@ -1873,21 +1873,21 @@ public class UserIssuesITCase extends AbstractITCase {
         GROUP_SERVICE.delete(cGroupForPropagation.getKey());
         await().during(5, TimeUnit.SECONDS).atMost(MAX_WAIT_SECONDS, TimeUnit.SECONDS).until(
                 () -> TASK_SERVICE.search(new TaskQuery.Builder(TaskType.PROPAGATION)
-                                .anyTypeKind(AnyTypeKind.USER)
-                                .resource(RESOURCE_NAME_LDAP)
-                                .entityKey("c9b2dec2-00a7-4855-97c0-d854842b4b24").build())
+                        .anyTypeKind(AnyTypeKind.USER)
+                        .resource(RESOURCE_NAME_LDAP)
+                        .entityKey("c9b2dec2-00a7-4855-97c0-d854842b4b24").build())
                         .getResult().stream().map(PropagationTaskTO.class::cast)
                         .toList().stream().noneMatch(pt -> ResourceOperation.DELETE == pt.
-                                getOperation()));
+                        getOperation()));
         GROUP_SERVICE.delete(dGroupForPropagation.getKey());
         await().atMost(MAX_WAIT_SECONDS, TimeUnit.SECONDS).until(
                 () -> TASK_SERVICE.search(new TaskQuery.Builder(TaskType.PROPAGATION)
-                                .anyTypeKind(AnyTypeKind.USER)
-                                .resource(RESOURCE_NAME_LDAP)
-                                .entityKey("b3cbc78d-32e6-4bd4-92e0-bbe07566a2ee").build())
+                        .anyTypeKind(AnyTypeKind.USER)
+                        .resource(RESOURCE_NAME_LDAP)
+                        .entityKey("b3cbc78d-32e6-4bd4-92e0-bbe07566a2ee").build())
                         .getResult().stream().map(PropagationTaskTO.class::cast)
                         .toList().stream().anyMatch(pt -> ResourceOperation.DELETE == pt.
-                                getOperation()));
+                        getOperation()));
     }
 
     @Test
@@ -1987,8 +1987,8 @@ public class UserIssuesITCase extends AbstractITCase {
         createUser(userCR);
         try {
             await().until(() -> USER_SERVICE.search(new AnyQuery.Builder().fiql(
-                            SyncopeClient.getUserSearchConditionBuilder().is("email").equalTo("*issuesyncope1906*")
-                                    .query())
+                    SyncopeClient.getUserSearchConditionBuilder().is("email").equalTo("*issuesyncope1906*")
+                            .query())
                     .size(0)
                     .page(1)
                     .build()).getTotalCount() == 5);
@@ -2027,7 +2027,7 @@ public class UserIssuesITCase extends AbstractITCase {
 
         } finally {
             USER_SERVICE.search(new AnyQuery.Builder().fiql(
-                            SyncopeClient.getUserSearchConditionBuilder().is("ctype").equalTo("aa*").query())
+                    SyncopeClient.getUserSearchConditionBuilder().is("ctype").equalTo("aa*").query())
                     .size(10)
                     .page(1)
                     .orderBy("ctype DESC")
