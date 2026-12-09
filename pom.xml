@@ -415,7 +415,7 @@ under the License.
     <project.build.outputTimestamp>2026-10-30T09:41:59Z</project.build.outputTimestamp>
     <syncope.version>${project.version}</syncope.version>
 
-    <connid.version>1.6.2.0-SNAPSHOT</connid.version>
+    <connid.version>1.6.2.0</connid.version>
     <connid.soap.version>1.5.0</connid.soap.version>
     <connid.rest.version>1.1.2</connid.rest.version>
     <connid.db.version>2.4.2</connid.db.version>
