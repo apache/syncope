@@ -100,6 +100,9 @@ class DefaultNotificationManagerTest {
     private Cache<String, Boolean> availabilityCache;
 
     @Mock
+    private Cache<String, List<String>> eventsCache;
+
+    @Mock
     private AnySearchDAO anySearchDAO;
 
     @Mock
@@ -169,7 +172,8 @@ class DefaultNotificationManagerTest {
                 intAttrNameParser,
                 searchCondVisitor,
                 jexlTools,
-                availabilityCache);
+                availabilityCache,
+                eventsCache);
     }
 
     @Test
@@ -200,6 +204,8 @@ class DefaultNotificationManagerTest {
 
         Notification notification = mock(Notification.class);
         doReturn(List.of(notification)).when(notificationDAO).findAll();
+        when(notification.getKey()).thenReturn("notification-key");
+        doReturn(Optional.of(notification)).when(notificationDAO).findById("notification-key");
         when(notification.isActive()).thenReturn(true);
         when(notification.getEvents()).thenReturn(List.of(DELETE_SUCCESS));
         when(notification.getRecipientsFIQL()).thenReturn(null);
@@ -248,6 +254,8 @@ class DefaultNotificationManagerTest {
     void nullBeforeWithMissingEntityDoesNotThrow() {
         Notification notification = mock(Notification.class);
         doReturn(List.of(notification)).when(notificationDAO).findAll();
+        when(notification.getKey()).thenReturn("notification-key");
+        doReturn(Optional.of(notification)).when(notificationDAO).findById("notification-key");
         when(notification.isActive()).thenReturn(true);
         when(notification.getEvents()).thenReturn(List.of(DELETE_SUCCESS));
         when(notification.getRecipientsFIQL()).thenReturn(null);

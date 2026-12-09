@@ -31,7 +31,9 @@ import org.apache.syncope.core.provisioning.api.event.AfterHandlingEvent;
  */
 public interface NotificationManager {
 
-    String CACHE = "NotificationAvailabilityCache";
+    String AVAILABILITY_CACHE = "NotificationAvailabilityCache";
+
+    String EVENTS_CACHE = "NotificationEventsCache";
 
     /**
      * Count the number of task executions of a given task with a given status.

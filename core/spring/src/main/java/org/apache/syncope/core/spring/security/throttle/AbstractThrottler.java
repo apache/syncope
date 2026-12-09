@@ -26,9 +26,17 @@ import org.apache.syncope.core.spring.security.SecurityProperties;
 
 abstract class AbstractThrottler {
 
+    /**
+     * Number of locks used to serialize the read-modify-write cycles on {@link #attempts}: a single monitor would
+     * serialize every authentication request of this node, while striping keeps unrelated keys independent.
+     */
+    private static final int LOCK_STRIPES = 64;
+
     protected final SecurityProperties.ThrottleProperties throttle;
 
     protected final Cache<String, ThrottlerAttempts> attempts;
+
+    private final Object[] locks = new Object[LOCK_STRIPES];
 
     protected AbstractThrottler(
             final SecurityProperties.ThrottleProperties throttle,
@@ -36,6 +44,20 @@ abstract class AbstractThrottler {
 
         this.throttle = throttle;
         this.attempts = attempts;
+
+        for (int i = 0; i < LOCK_STRIPES; i++) {
+            locks[i] = new Object();
+        }
+    }
+
+    /**
+     * Returns the lock to be held while reading and updating the attempts of the given key.
+     *
+     * @param key throttling key
+     * @return lock for the given key
+     */
+    protected Object lockFor(final String key) {
+        return locks[Math.floorMod(key.hashCode(), LOCK_STRIPES)];
     }
 
     protected boolean isEnabled() {

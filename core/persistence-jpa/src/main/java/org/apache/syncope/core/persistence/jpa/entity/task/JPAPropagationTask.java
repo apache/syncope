@@ -89,7 +89,7 @@ public class JPAPropagationTask extends AbstractTask<PropagationTask> implements
     @ManyToOne
     private JPAExternalResource resource;
 
-    @OneToMany(targetEntity = JPAPropagationTaskExec.class, fetch = FetchType.EAGER,
+    @OneToMany(targetEntity = JPAPropagationTaskExec.class, fetch = FetchType.LAZY,
             cascade = CascadeType.ALL, orphanRemoval = true, mappedBy = "task")
     private List<TaskExec<PropagationTask>> executions = new ArrayList<>();
 

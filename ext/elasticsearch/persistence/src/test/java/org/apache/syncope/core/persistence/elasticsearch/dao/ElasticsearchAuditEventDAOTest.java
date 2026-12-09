@@ -92,14 +92,15 @@ public class ElasticsearchAuditEventDAOTest {
     }
 
     @Test
-    public void saveFailure() throws Exception {
+    public void saveFailure() {
         AuditEvent auditEvent = mock(AuditEvent.class);
-        doThrow(new IOException("boom")).when(indexManager).audit(anyString(), any(AuditEvent.class));
+        doThrow(new IllegalArgumentException("boom")).
+                when(indexManager).audit(anyString(), any(AuditEvent.class));
 
         assertThatThrownBy(() -> auditEventDAO.save(auditEvent)).
                 isInstanceOf(IllegalStateException.class).
                 hasMessage("Could not index audit event").
-                hasCauseInstanceOf(IOException.class);
+                hasCauseInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

@@ -90,7 +90,7 @@ public class DefaultNotificationManager implements NotificationManager {
 
     protected static final Logger LOG = LoggerFactory.getLogger(NotificationManager.class);
 
-    protected static String cacheKey(
+    protected static String availabilityCacheKey(
             final String domain,
             final OpEvent.CategoryType type,
             final String category,
@@ -99,6 +99,10 @@ public class DefaultNotificationManager implements NotificationManager {
 
         return StringUtils.defaultString(domain) + '|' + type + '|' + StringUtils.defaultString(category)
                 + '|' + StringUtils.defaultString(subcategory) + '|' + StringUtils.defaultString(op);
+    }
+
+    protected static String eventsCacheKey(final String domain, final String event) {
+        return StringUtils.defaultString(domain) + '|' + event;
     }
 
     protected final DerSchemaDAO derSchemaDAO;
@@ -139,6 +143,8 @@ public class DefaultNotificationManager implements NotificationManager {
 
     protected final Cache<String, Boolean> availabilityCache;
 
+    protected final Cache<String, List<String>> eventsCache;
+
     protected Optional<RecipientsProvider> perContextRecipientsProvider = Optional.empty();
 
     public DefaultNotificationManager(
@@ -160,7 +166,8 @@ public class DefaultNotificationManager implements NotificationManager {
             final IntAttrNameParser intAttrNameParser,
             final AnySearchCondVisitor searchCondVisitor,
             final JexlTools jexlTools,
-            final Cache<String, Boolean> availabilityCache) {
+            final Cache<String, Boolean> availabilityCache,
+            final Cache<String, List<String>> eventsCache) {
 
         this.derSchemaDAO = derSchemaDAO;
         this.notificationDAO = notificationDAO;
@@ -181,6 +188,7 @@ public class DefaultNotificationManager implements NotificationManager {
         this.searchCondVisitor = searchCondVisitor;
         this.jexlTools = jexlTools;
         this.availabilityCache = availabilityCache;
+        this.eventsCache = eventsCache;
     }
 
     /**
@@ -271,7 +279,7 @@ public class DefaultNotificationManager implements NotificationManager {
             final String subcategory,
             final String op) {
 
-        String key = cacheKey(domain, type, category, subcategory, op);
+        String key = availabilityCacheKey(domain, type, category, subcategory, op);
 
         Boolean cached = availabilityCache.get(key);
         if (cached == null) {
@@ -280,10 +288,25 @@ public class DefaultNotificationManager implements NotificationManager {
                         type, category, subcategory, op, OpEvent.Outcome.SUCCESS);
                 String failureEvent = OpEvent.toString(
                         type, category, subcategory, op, OpEvent.Outcome.FAILURE);
-                return notificationDAO.findAll().stream().
-                        anyMatch(notification -> notification.isActive()
-                                && (notification.getEvents().contains(successEvent)
-                                || notification.getEvents().contains(failureEvent)));
+
+                // single scan filling both the availability and the events caches
+                List<String> successKeys = new ArrayList<>();
+                List<String> failureKeys = new ArrayList<>();
+                for (Notification notification : notificationDAO.findAll()) {
+                    if (notification.isActive()) {
+                        String notificationKey = notification.getKey();
+                        if (notification.getEvents().contains(successEvent)) {
+                            successKeys.add(notificationKey);
+                        }
+                        if (notification.getEvents().contains(failureEvent)) {
+                            failureKeys.add(notificationKey);
+                        }
+                    }
+                }
+                eventsCache.put(eventsCacheKey(domain, successEvent), successKeys);
+                eventsCache.put(eventsCacheKey(domain, failureEvent), failureKeys);
+
+                return !successKeys.isEmpty() || !failureKeys.isEmpty();
             });
             availabilityCache.put(key, cached);
         }
@@ -294,6 +317,7 @@ public class DefaultNotificationManager implements NotificationManager {
     @Override
     public void invalidateCache() {
         availabilityCache.clear();
+        eventsCache.clear();
     }
 
     @Override
@@ -308,6 +332,31 @@ public class DefaultNotificationManager implements NotificationManager {
                 event.getBefore(),
                 event.getOutput(),
                 event.getInput()));
+    }
+
+    /**
+     * Returns the active notifications matching the given event, looking them up in the events cache and falling
+     * back to a single database scan on cache miss.
+     *
+     * @param domain domain
+     * @param event event
+     * @return matching notifications
+     */
+    protected List<Notification> notificationsFor(final String domain, final String event) {
+        List<String> keys = eventsCache.get(eventsCacheKey(domain, event));
+        if (keys == null) {
+            keys = new ArrayList<>();
+            for (Notification notification : notificationDAO.findAll()) {
+                if (notification.isActive() && notification.getEvents().contains(event)) {
+                    keys.add(notification.getKey());
+                }
+            }
+            eventsCache.put(eventsCacheKey(domain, event), keys);
+        }
+
+        List<Notification> notifications = new ArrayList<>(keys.size());
+        keys.forEach(key -> notificationDAO.findById(key).ifPresent(notifications::add));
+        return notifications;
     }
 
     @Override
@@ -351,68 +400,63 @@ public class DefaultNotificationManager implements NotificationManager {
         AnyType anyType = any.map(Any::getType).orElse(null);
         LOG.debug("Search notification for [{}]{}", anyType, any);
 
+        String currentEvent = OpEvent.toString(type, category, subcategory, op, outcome);
+
         List<NotificationTask> notifications = new ArrayList<>();
-        for (Notification notification : notificationDAO.findAll()) {
+        for (Notification notification : notificationsFor(AuthContextUtils.getDomain(), currentEvent)) {
             if (LOG.isDebugEnabled()) {
                 notification.getAbouts().
                         forEach(a -> LOG.debug("Notification about {} defined: {}", a.getAnyType(), a.get()));
             }
 
-            if (notification.isActive()) {
-                String currentEvent = OpEvent.toString(type, category, subcategory, op, outcome);
+            if (anyType == null
+                    || any.isEmpty()
+                    || notification.getAbout(anyType).isEmpty()
+                    || anyMatchDAO.matches(any.get(), SearchCondConverter.convert(
+                            searchCondVisitor, notification.getAbout(anyType).get().get()))) {
 
-                if (!notification.getEvents().contains(currentEvent)) {
-                    LOG.debug("No events found about {}", any);
-                } else if (anyType == null || any.isEmpty()
-                        || notification.getAbout(anyType).isEmpty()
-                        || anyMatchDAO.matches(any.get(), SearchCondConverter.convert(
-                                searchCondVisitor, notification.getAbout(anyType).get().get()))) {
+                LOG.debug("Creating notification task for event {} about {}", currentEvent, any);
 
-                    LOG.debug("Creating notification task for event {} about {}", currentEvent, any);
+                Map<String, Object> jexlVars = new HashMap<>();
+                jexlVars.put("who", who);
+                jexlVars.put("type", type);
+                jexlVars.put("category", category);
+                jexlVars.put("subcategory", subcategory);
+                jexlVars.put("event", op);
+                jexlVars.put("condition", outcome);
+                jexlVars.put("before", before);
+                jexlVars.put("output", output);
+                jexlVars.put("input", input);
 
-                    Map<String, Object> jexlVars = new HashMap<>();
-                    jexlVars.put("who", who);
-                    jexlVars.put("type", type);
-                    jexlVars.put("category", category);
-                    jexlVars.put("subcategory", subcategory);
-                    jexlVars.put("event", op);
-                    jexlVars.put("condition", outcome);
-                    jexlVars.put("before", before);
-                    jexlVars.put("output", output);
-                    jexlVars.put("input", input);
-
-                    any.ifPresentOrElse(
-                            a -> {
-                                switch (a) {
-                                    case User user ->
-                                        jexlVars.put("user", userDataBinder.getUserTO(user, true));
-                                    case Group group ->
-                                        jexlVars.put("group", groupDataBinder.getGroupTO(group, true));
-                                    case AnyObject anyObject ->
-                                        jexlVars.put("anyObject", anyObjectDataBinder.getAnyObjectTO(anyObject, true));
-                                    default -> {
-                                    }
+                any.ifPresentOrElse(
+                        a -> {
+                            switch (a) {
+                                case User user ->
+                                    jexlVars.put("user", userDataBinder.getUserTO(user, true));
+                                case Group group ->
+                                    jexlVars.put("group", groupDataBinder.getGroupTO(group, true));
+                                case AnyObject anyObject ->
+                                    jexlVars.put("anyObject", anyObjectDataBinder.getAnyObjectTO(anyObject, true));
+                                default -> {
                                 }
-                            },
-                            () -> {
-                                switch (before) {
-                                    case UserTO userTO ->
-                                        jexlVars.put("user", userTO);
-                                    case GroupTO groupTO ->
-                                        jexlVars.put("group", groupTO);
-                                    case AnyObjectTO anyObjectTO ->
-                                        jexlVars.put("anyObject", anyObjectTO);
-                                    case null, default -> {
-                                    }
+                            }
+                        },
+                        () -> {
+                            switch (before) {
+                                case UserTO userTO ->
+                                    jexlVars.put("user", userTO);
+                                case GroupTO groupTO ->
+                                    jexlVars.put("group", groupTO);
+                                case AnyObjectTO anyObjectTO ->
+                                    jexlVars.put("anyObject", anyObjectTO);
+                                case null, default -> {
                                 }
-                            });
+                            }
+                        });
 
-                    NotificationTask notificationTask = getNotificationTask(notification, any.orElse(null), jexlVars);
-                    notificationTask = taskDAO.save(notificationTask);
-                    notifications.add(notificationTask);
-                }
-            } else {
-                LOG.debug("Notification {} is not active, task will not be created", notification.getKey());
+                NotificationTask notificationTask = getNotificationTask(notification, any.orElse(null), jexlVars);
+                notificationTask = taskDAO.save(notificationTask);
+                notifications.add(notificationTask);
             }
         }
         return notifications;

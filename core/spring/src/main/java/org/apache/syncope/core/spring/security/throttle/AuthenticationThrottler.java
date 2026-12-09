@@ -52,7 +52,7 @@ public class AuthenticationThrottler extends AbstractThrottler {
         long now = now();
 
         Long retryAfter = null;
-        synchronized (attempts) {
+        synchronized (lockFor(key)) {
             ThrottlerAttempts state = attempts.get(key);
             if (state == null) {
                 retryAfter = null;
@@ -87,7 +87,7 @@ public class AuthenticationThrottler extends AbstractThrottler {
         long now = now();
 
         Long retryAfter = null;
-        synchronized (attempts) {
+        synchronized (lockFor(key)) {
             ThrottlerAttempts state = attempts.get(key);
             if (state == null) {
                 state = new ThrottlerAttempts();

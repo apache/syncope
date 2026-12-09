@@ -26,10 +26,13 @@ import co.elastic.clients.elasticsearch._types.mapping.KeywordProperty;
 import co.elastic.clients.elasticsearch._types.mapping.Property;
 import co.elastic.clients.elasticsearch._types.mapping.TextProperty;
 import co.elastic.clients.elasticsearch._types.mapping.TypeMapping;
+import co.elastic.clients.elasticsearch.core.BulkRequest;
+import co.elastic.clients.elasticsearch.core.BulkResponse;
 import co.elastic.clients.elasticsearch.core.DeleteRequest;
 import co.elastic.clients.elasticsearch.core.DeleteResponse;
 import co.elastic.clients.elasticsearch.core.IndexRequest;
 import co.elastic.clients.elasticsearch.core.IndexResponse;
+import co.elastic.clients.elasticsearch.core.bulk.BulkOperation;
 import co.elastic.clients.elasticsearch.indices.CreateIndexRequest;
 import co.elastic.clients.elasticsearch.indices.CreateIndexResponse;
 import co.elastic.clients.elasticsearch.indices.DeleteIndexRequest;
@@ -39,8 +42,15 @@ import co.elastic.clients.elasticsearch.indices.IndexSettings;
 import co.elastic.clients.elasticsearch.indices.IndexSettingsAnalysis;
 import co.elastic.clients.util.NamedValue;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.core.persistence.api.entity.Any;
 import org.apache.syncope.core.persistence.api.entity.AuditEvent;
@@ -50,14 +60,36 @@ import org.apache.syncope.core.provisioning.api.event.EntityLifecycleEvent;
 import org.identityconnectors.framework.common.objects.SyncDeltaType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.DisposableBean;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * Listen to any create / update and delete in order to keep the Elasticsearch indexes consistent.
  */
-public class ElasticsearchIndexManager {
+public class ElasticsearchIndexManager implements InitializingBean, DisposableBean {
 
     private static final Logger LOG = LoggerFactory.getLogger(ElasticsearchIndexManager.class);
+
+    /**
+     * Number of index / delete operations to accumulate before sending a bulk request.
+     */
+    protected static final int BULK_SIZE = 100;
+
+    /**
+     * Delay of the periodic flush, in milliseconds: bounds the time a pending operation waits in the buffer.
+     */
+    protected static final long BULK_FLUSH_MILLIS = 500L;
+
+    protected final Queue<BulkOperation> bulkQueue = new ConcurrentLinkedQueue<>();
+
+    protected final AtomicInteger bulkQueueSize = new AtomicInteger();
+
+    protected final ScheduledExecutorService bulkFlusher = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "ElasticsearchBulkFlusher");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     protected final ElasticsearchClient client;
 
@@ -77,6 +109,65 @@ public class ElasticsearchIndexManager {
         this.elasticsearchUtils = elasticsearchUtils;
         this.numberOfShards = numberOfShards;
         this.numberOfReplicas = numberOfReplicas;
+    }
+
+    @Override
+    public void afterPropertiesSet() {
+        bulkFlusher.scheduleWithFixedDelay(
+                this::flushQuietly, BULK_FLUSH_MILLIS, BULK_FLUSH_MILLIS, TimeUnit.MILLISECONDS);
+    }
+
+    @Override
+    public void destroy() {
+        bulkFlusher.shutdownNow();
+        flushQuietly();
+    }
+
+    protected void enqueue(final BulkOperation operation) {
+        bulkQueue.add(operation);
+        if (bulkQueueSize.incrementAndGet() >= BULK_SIZE) {
+            flushQuietly();
+        }
+    }
+
+    protected void flushQuietly() {
+        try {
+            flush();
+        } catch (Exception e) {
+            LOG.error("While flushing pending index operations", e);
+        }
+    }
+
+    /**
+     * Sends all the pending index / delete operations in a single bulk request.
+     */
+    protected void flush() {
+        bulkQueueSize.set(0);
+
+        // drain the whole queue: operations enqueued while draining simply stay for the next flush, and must not
+        // be left behind because the counter was reset
+        List<BulkOperation> operations = new ArrayList<>();
+        for (BulkOperation operation = bulkQueue.poll(); operation != null; operation = bulkQueue.poll()) {
+            operations.add(operation);
+        }
+        if (operations.isEmpty()) {
+            return;
+        }
+
+        try {
+            BulkResponse response = client.bulk(new BulkRequest.Builder().
+                    operations(operations).
+                    // force the refresh, so that the bulk is immediately searchable once flushed
+                    refresh(Refresh.True).
+                    build());
+            if (response.errors()) {
+                response.items().stream().
+                        filter(item -> item.error() != null).
+                        forEach(item -> LOG.error("Could not index {}: {}", item.id(), item.error().reason()));
+            }
+        } catch (IOException | RuntimeException e) {
+            LOG.error("Could not send bulk request with {} operations", operations.size(), e);
+        }
     }
 
     public boolean existsAnyIndex(final String domain, final AnyTypeKind kind) throws IOException {
@@ -200,6 +291,8 @@ public class ElasticsearchIndexManager {
     }
 
     public void removeAnyIndex(final String domain, final AnyTypeKind kind) throws IOException {
+        flush();
+
         DeleteIndexResponse response = client.indices().delete(
                 new DeleteIndexRequest.Builder().index(ElasticsearchUtils.getAnyIndex(domain, kind)).build());
         LOG.debug("Successfully removed {}: {}", ElasticsearchUtils.getAnyIndex(domain, kind), response);
@@ -239,6 +332,8 @@ public class ElasticsearchIndexManager {
     }
 
     public void removeRealmIndex(final String domain) throws IOException {
+        flush();
+
         DeleteIndexResponse response = client.indices().delete(
                 new DeleteIndexRequest.Builder().index(ElasticsearchUtils.getRealmIndex(domain)).build());
         LOG.debug("Successfully removed {}: {}", ElasticsearchUtils.getRealmIndex(domain), response);
@@ -278,6 +373,8 @@ public class ElasticsearchIndexManager {
     }
 
     public void removeAuditIndex(final String domain) throws IOException {
+        flush();
+
         DeleteIndexResponse response = client.indices().delete(
                 new DeleteIndexRequest.Builder().index(ElasticsearchUtils.getAuditIndex(domain)).build());
         LOG.debug("Successfully removed {}: {}", ElasticsearchUtils.getAuditIndex(domain), response);
@@ -288,22 +385,17 @@ public class ElasticsearchIndexManager {
         LOG.debug("About to {} index for {}", event.getType().name(), event.getEntity());
 
         if (event.getEntity() instanceof final Any any) {
+            String index = ElasticsearchUtils.getAnyIndex(event.getDomain(), any.getType().getKind());
             if (event.getType() == SyncDeltaType.DELETE) {
-                DeleteRequest request = new DeleteRequest.Builder().index(
-                        ElasticsearchUtils.getAnyIndex(event.getDomain(), any.getType().getKind())).
-                        id(any.getKey()).
-                        build();
-                DeleteResponse response = client.delete(request);
-                LOG.debug("Index successfully deleted for {}[{}]: {}",
-                        any.getType().getKind(), any.getKey(), response);
+                enqueue(BulkOperation.of(op -> op.delete(delete -> delete.index(index).id(any.getKey()))));
+                LOG.debug("Scheduled index deletion for {}[{}]", any.getType().getKind(), any.getKey());
             } else {
-                IndexRequest<Map<String, Object>> request = new IndexRequest.Builder<Map<String, Object>>().
-                        index(ElasticsearchUtils.getAnyIndex(event.getDomain(), any.getType().getKind())).
+                Map<String, Object> document = elasticsearchUtils.document(any);
+                enqueue(BulkOperation.of(op -> op.index(indexRequest -> indexRequest.
+                        index(index).
                         id(any.getKey()).
-                        document(elasticsearchUtils.document(any)).
-                        build();
-                IndexResponse response = client.index(request);
-                LOG.debug("Index successfully created or updated for {}: {}", any, response);
+                        document(document))));
+                LOG.debug("Scheduled index creation or update for {}", any);
             }
         } else if (event.getEntity() instanceof Realm realm) {
             if (event.getType() == SyncDeltaType.DELETE) {
@@ -327,15 +419,13 @@ public class ElasticsearchIndexManager {
         }
     }
 
-    public void audit(final String domain, final AuditEvent auditEvent) throws IOException {
+    public void audit(final String domain, final AuditEvent auditEvent) {
         LOG.debug("About to audit");
 
-        IndexRequest<Map<String, Object>> request = new IndexRequest.Builder<Map<String, Object>>().
-                index(ElasticsearchUtils.getAuditIndex(domain)).
-                document(elasticsearchUtils.document(auditEvent)).
-                build();
-        IndexResponse response = client.index(request);
-
-        LOG.debug("Audit successfully created: {}", response);
+        String index = ElasticsearchUtils.getAuditIndex(domain);
+        Map<String, Object> document = elasticsearchUtils.document(auditEvent);
+        enqueue(BulkOperation.of(op -> op.index(indexRequest -> indexRequest.
+                index(index).
+                document(document))));
     }
 }

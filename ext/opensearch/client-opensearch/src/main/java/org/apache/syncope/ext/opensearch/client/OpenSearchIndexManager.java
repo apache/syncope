@@ -19,8 +19,15 @@
 package org.apache.syncope.ext.opensearch.client;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.core.persistence.api.entity.Any;
 import org.apache.syncope.core.persistence.api.entity.AuditEvent;
@@ -36,10 +43,13 @@ import org.opensearch.client.opensearch._types.mapping.KeywordProperty;
 import org.opensearch.client.opensearch._types.mapping.Property;
 import org.opensearch.client.opensearch._types.mapping.TextProperty;
 import org.opensearch.client.opensearch._types.mapping.TypeMapping;
+import org.opensearch.client.opensearch.core.BulkRequest;
+import org.opensearch.client.opensearch.core.BulkResponse;
 import org.opensearch.client.opensearch.core.DeleteRequest;
 import org.opensearch.client.opensearch.core.DeleteResponse;
 import org.opensearch.client.opensearch.core.IndexRequest;
 import org.opensearch.client.opensearch.core.IndexResponse;
+import org.opensearch.client.opensearch.core.bulk.BulkOperation;
 import org.opensearch.client.opensearch.indices.CreateIndexRequest;
 import org.opensearch.client.opensearch.indices.CreateIndexResponse;
 import org.opensearch.client.opensearch.indices.DeleteIndexRequest;
@@ -49,14 +59,36 @@ import org.opensearch.client.opensearch.indices.IndexSettings;
 import org.opensearch.client.opensearch.indices.IndexSettingsAnalysis;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.DisposableBean;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * Listen to any create / update and delete in order to keep the OpenSearch indexes consistent.
  */
-public class OpenSearchIndexManager {
+public class OpenSearchIndexManager implements InitializingBean, DisposableBean {
 
     private static final Logger LOG = LoggerFactory.getLogger(OpenSearchIndexManager.class);
+
+    /**
+     * Number of index / delete operations to accumulate before sending a bulk request.
+     */
+    protected static final int BULK_SIZE = 100;
+
+    /**
+     * Delay of the periodic flush, in milliseconds: bounds the time a pending operation waits in the buffer.
+     */
+    protected static final long BULK_FLUSH_MILLIS = 500L;
+
+    protected final Queue<BulkOperation> bulkQueue = new ConcurrentLinkedQueue<>();
+
+    protected final AtomicInteger bulkQueueSize = new AtomicInteger();
+
+    protected final ScheduledExecutorService bulkFlusher = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "OpenSearchBulkFlusher");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     protected final OpenSearchClient client;
 
@@ -76,6 +108,66 @@ public class OpenSearchIndexManager {
         this.openSearchUtils = ppenSearchUtils;
         this.numberOfShards = numberOfShards;
         this.numberOfReplicas = numberOfReplicas;
+    }
+
+    @Override
+    public void afterPropertiesSet() {
+        bulkFlusher.scheduleWithFixedDelay(
+                this::flushQuietly, BULK_FLUSH_MILLIS, BULK_FLUSH_MILLIS, TimeUnit.MILLISECONDS);
+    }
+
+    @Override
+    public void destroy() {
+        bulkFlusher.shutdownNow();
+        flushQuietly();
+    }
+
+    protected void enqueue(final BulkOperation operation) {
+        bulkQueue.add(operation);
+        if (bulkQueueSize.incrementAndGet() >= BULK_SIZE) {
+            flushQuietly();
+        }
+    }
+
+    protected void flushQuietly() {
+        try {
+            flush();
+        } catch (Exception e) {
+            LOG.error("While flushing pending index operations", e);
+        }
+    }
+
+    /**
+     * Sends all the pending index / delete operations in a single bulk request.
+     */
+    protected void flush() {
+        bulkQueueSize.set(0);
+
+        // drain the whole queue: operations enqueued while draining simply stay for the next flush, and must not
+        // be left behind because the counter was reset
+        List<BulkOperation> operations = new ArrayList<>();
+        for (BulkOperation operation = bulkQueue.poll(); operation != null; operation = bulkQueue.poll()) {
+            operations.add(operation);
+        }
+        if (operations.isEmpty()) {
+            return;
+        }
+
+        try {
+            BulkResponse response = client.bulk(new BulkRequest.Builder().
+                    operations(operations).
+                    // force the refresh, so that the bulk is immediately searchable once flushed
+                    refresh(Refresh.True).
+                    build());
+            if (response.errors()) {
+                response.items().stream().
+                        filter(item -> item.error() != null).
+                        forEach(item -> LOG.error("Could not index {}: {}",
+                                item.id(), item.error().reason()));
+            }
+        } catch (IOException | RuntimeException e) {
+            LOG.error("Could not send bulk request with {} operations", operations.size(), e);
+        }
     }
 
     public boolean existsAnyIndex(final String domain, final AnyTypeKind kind) throws IOException {
@@ -199,6 +291,8 @@ public class OpenSearchIndexManager {
     }
 
     public void removeAnyIndex(final String domain, final AnyTypeKind kind) throws IOException {
+        flush();
+
         DeleteIndexResponse response = client.indices().delete(
                 new DeleteIndexRequest.Builder().index(OpenSearchUtils.getAnyIndex(domain, kind)).build());
         LOG.debug("Successfully removed {}: {}", OpenSearchUtils.getAnyIndex(domain, kind), response);
@@ -238,6 +332,8 @@ public class OpenSearchIndexManager {
     }
 
     public void removeRealmIndex(final String domain) throws IOException {
+        flush();
+
         DeleteIndexResponse response = client.indices().delete(
                 new DeleteIndexRequest.Builder().index(OpenSearchUtils.getRealmIndex(domain)).build());
         LOG.debug("Successfully removed {}: {}", OpenSearchUtils.getRealmIndex(domain), response);
@@ -277,6 +373,8 @@ public class OpenSearchIndexManager {
     }
 
     public void removeAuditIndex(final String domain) throws IOException {
+        flush();
+
         DeleteIndexResponse response = client.indices().delete(
                 new DeleteIndexRequest.Builder().index(OpenSearchUtils.getAuditIndex(domain)).build());
         LOG.debug("Successfully removed {}: {}", OpenSearchUtils.getAuditIndex(domain), response);
@@ -287,22 +385,17 @@ public class OpenSearchIndexManager {
         LOG.debug("About to {} index for {}", event.getType().name(), event.getEntity());
 
         if (event.getEntity() instanceof final Any any) {
+            String index = OpenSearchUtils.getAnyIndex(event.getDomain(), any.getType().getKind());
             if (event.getType() == SyncDeltaType.DELETE) {
-                DeleteRequest request = new DeleteRequest.Builder().index(
-                        OpenSearchUtils.getAnyIndex(event.getDomain(), any.getType().getKind())).
-                        id(any.getKey()).
-                        build();
-                DeleteResponse response = client.delete(request);
-                LOG.debug("Index successfully deleted for {}[{}]: {}",
-                        any.getType().getKind(), any.getKey(), response);
+                enqueue(BulkOperation.of(op -> op.delete(delete -> delete.index(index).id(any.getKey()))));
+                LOG.debug("Scheduled index deletion for {}[{}]", any.getType().getKind(), any.getKey());
             } else {
-                IndexRequest<Map<String, Object>> request = new IndexRequest.Builder<Map<String, Object>>().
-                        index(OpenSearchUtils.getAnyIndex(event.getDomain(), any.getType().getKind())).
+                Map<String, Object> document = openSearchUtils.document(any);
+                enqueue(BulkOperation.of(op -> op.index(indexRequest -> indexRequest.
+                        index(index).
                         id(any.getKey()).
-                        document(openSearchUtils.document(any)).
-                        build();
-                IndexResponse response = client.index(request);
-                LOG.debug("Index successfully created or updated for {}: {}", any, response);
+                        document(document))));
+                LOG.debug("Scheduled index creation or update for {}", any);
             }
         } else if (event.getEntity() instanceof Realm realm) {
             if (event.getType() == SyncDeltaType.DELETE) {
@@ -326,15 +419,13 @@ public class OpenSearchIndexManager {
         }
     }
 
-    public void audit(final String domain, final AuditEvent auditEvent) throws IOException {
+    public void audit(final String domain, final AuditEvent auditEvent) {
         LOG.debug("About to audit");
 
-        IndexRequest<Map<String, Object>> request = new IndexRequest.Builder<Map<String, Object>>().
-                index(OpenSearchUtils.getAuditIndex(domain)).
-                document(openSearchUtils.document(auditEvent)).
-                build();
-        IndexResponse response = client.index(request);
-
-        LOG.debug("Audit successfully created: {}", response);
+        String index = OpenSearchUtils.getAuditIndex(domain);
+        Map<String, Object> document = openSearchUtils.document(auditEvent);
+        enqueue(BulkOperation.of(op -> op.index(indexRequest -> indexRequest.
+                index(index).
+                document(document))));
     }
 }

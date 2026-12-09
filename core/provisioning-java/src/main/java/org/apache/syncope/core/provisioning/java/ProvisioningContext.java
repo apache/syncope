@@ -578,12 +578,20 @@ public class ProvisioningContext {
                 anyObjectDAO);
     }
 
-    @ConditionalOnMissingBean(name = NotificationManager.CACHE)
-    @Bean(name = NotificationManager.CACHE)
+    @ConditionalOnMissingBean(name = NotificationManager.AVAILABILITY_CACHE)
+    @Bean(name = NotificationManager.AVAILABILITY_CACHE)
     public Cache<String, Boolean> notificationAvailabilityCache(final CacheManager cacheManager) {
-        return cacheManager.createCache(
-                NotificationManager.CACHE,
+        return cacheManager.createCache(NotificationManager.AVAILABILITY_CACHE,
                 new MutableConfiguration<String, Boolean>().
+                        setExpiryPolicyFactory(CreatedExpiryPolicy.factoryOf(Duration.ONE_MINUTE)));
+    }
+
+    @ConditionalOnMissingBean(name = NotificationManager.EVENTS_CACHE)
+    @Bean(name = NotificationManager.EVENTS_CACHE)
+    public Cache<String, List<String>> notificationEventsCache(final CacheManager cacheManager) {
+        return cacheManager.createCache(
+                NotificationManager.EVENTS_CACHE,
+                new MutableConfiguration<String, List<String>>().
                         setExpiryPolicyFactory(CreatedExpiryPolicy.factoryOf(Duration.ONE_MINUTE)));
     }
 
@@ -608,8 +616,10 @@ public class ProvisioningContext {
             final DerAttrHandler derAttrHandler,
             final IntAttrNameParser intAttrNameParser,
             final JexlTools jexlTools,
-            @Qualifier(NotificationManager.CACHE)
-            final Cache<String, Boolean> availabilityCache) {
+            @Qualifier(NotificationManager.AVAILABILITY_CACHE)
+            final Cache<String, Boolean> availabilityCache,
+            @Qualifier(NotificationManager.EVENTS_CACHE)
+            final Cache<String, List<String>> eventsCache) {
 
         return new DefaultNotificationManager(
                 derSchemaDAO,
@@ -630,7 +640,8 @@ public class ProvisioningContext {
                 intAttrNameParser,
                 searchCondVisitor,
                 jexlTools,
-                availabilityCache);
+                availabilityCache,
+                eventsCache);
     }
 
     /**
