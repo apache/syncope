@@ -33,6 +33,7 @@ import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.core.persistence.api.attrvalue.PlainAttrValidationManager;
+import org.apache.syncope.core.persistence.api.dao.AnyDAO;
 import org.apache.syncope.core.persistence.api.dao.AnyObjectDAO;
 import org.apache.syncope.core.persistence.api.dao.AnySearchDAO;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
@@ -259,7 +260,7 @@ public abstract class AbstractAnySearchDAO extends AbstractSearchDAO implements 
                 ? Set.of(cond.getMember())
                 : userDAO.findKey(cond.getMember()).map(Set::of).
                         orElseGet(() -> anyObjectDAO.findByName(cond.getMember()).stream().
-                        map(AnyObject::getKey).collect(Collectors.toSet()));
+                                map(AnyObject::getKey).collect(Collectors.toSet()));
 
         if (members.isEmpty()) {
             throw new IllegalArgumentException("Could not find user or any object for " + cond.getMember());
@@ -279,8 +280,14 @@ public abstract class AbstractAnySearchDAO extends AbstractSearchDAO implements 
             keyPositions.put(keys.get(i), i);
         }
 
-        // sort anys according to keys' sorting, as their ordering is same as raw, e.g. the actual query results
-        List<Any> anys = anyUtilsFactory.getInstance(kind).dao().findByKeys(keys).stream().
+        // sort anys according to keys' sorting, as their ordering is same as raw, e.g. the actual query results;
+        // fetch in chunks to avoid an unbounded IN clause
+        List<Any> found = new ArrayList<>(keys.size());
+        for (int i = 0; i < keys.size(); i += AnyDAO.IN_CLAUSE_MAX_SIZE) {
+            found.addAll(anyUtilsFactory.getInstance(kind).dao().findByKeys(
+                    keys.subList(i, Math.min(i + AnyDAO.IN_CLAUSE_MAX_SIZE, keys.size()))));
+        }
+        List<Any> anys = found.stream().
                 sorted(Comparator.comparingInt(any -> keyPositions.getOrDefault(any.getKey(), -1))).toList();
 
         Set<String> foundKeys = anys.stream().map(Any::getKey).collect(Collectors.toSet());

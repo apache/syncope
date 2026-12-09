@@ -597,7 +597,7 @@ public class UserDataBinderImpl extends AnyDataBinder implements UserDataBinder 
 
         if (details) {
             // roles
-            userTO.getRoles().addAll(user.getRoles().stream().map(Role::getKey).toList());
+            userTO.getRoles().addAll(user.getRoles().stream().map(Role::getKey).sorted().toList());
 
             // relationships
             userTO.getRelationships().addAll(user.getRelationships().stream().

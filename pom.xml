@@ -415,7 +415,7 @@ under the License.
     <project.build.outputTimestamp>2025-11-25T06:53:52Z</project.build.outputTimestamp>
     <syncope.version>${project.version}</syncope.version>
 
-    <connid.version>1.7.1.0-SNAPSHOT</connid.version>
+    <connid.version>1.7.1.0</connid.version>
     <connid.rest.version>1.2.0</connid.rest.version>
     <connid.db.version>2.5.0</connid.db.version>
     <connid.csvdir.version>1.0.0-SNAPSHOT</connid.csvdir.version>
@@ -917,7 +917,7 @@ under the License.
       <dependency>
         <groupId>org.apache.tika</groupId>
         <artifactId>tika-core</artifactId>
-        <version>4.2.0</version>
+        <version>4.3.0</version>
       </dependency>
 
       <dependency>
@@ -2154,7 +2154,7 @@ under the License.
             <link>https://nightlies.apache.org/wicket/apidocs/11.x/</link>
             <link>https://commons.apache.org/proper/commons-lang/javadocs/api-release/</link>
             <link>https://commons.apache.org/proper/commons-jexl/apidocs/</link>
-            <link>https://tika.apache.org/4.2.0/api/</link>
+            <link>https://tika.apache.org/4.3.0/api/</link>
             <link>https://docs.hibernate.org/orm/7.4/javadocs/</link>
             <link>https://docs.spring.io/spring-boot/4.2/api/java/</link>
             <link>https://docs.spring.io/spring-framework/docs/7.1.x/javadoc-api/</link>

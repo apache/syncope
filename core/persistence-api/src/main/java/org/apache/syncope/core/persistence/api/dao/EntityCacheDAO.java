@@ -18,6 +18,7 @@
  */
 package org.apache.syncope.core.persistence.api.dao;
 
+import java.util.Collection;
 import java.util.Map;
 import org.apache.syncope.core.persistence.api.entity.Entity;
 
@@ -32,6 +33,13 @@ public interface EntityCacheDAO {
     void resetStatistics();
 
     void evict(Class<? extends Entity> entityClass, String key);
+
+    /**
+     * Evict all entries of the caches associated with the given entity classes.
+     *
+     * @param entityClasses entity classes whose caches shall be emptied
+     */
+    void evictAll(Collection<Class<? extends Entity>> entityClasses);
 
     void clearCache();
 }

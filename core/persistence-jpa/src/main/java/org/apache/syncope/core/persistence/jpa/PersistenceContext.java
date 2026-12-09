@@ -230,6 +230,7 @@ public class PersistenceContext {
 
         jpaPropertyMap.put(AvailableSettings.USE_SECOND_LEVEL_CACHE, "true");
         jpaPropertyMap.put(AvailableSettings.USE_QUERY_CACHE, "true");
+        jpaPropertyMap.put(AvailableSettings.DEFAULT_BATCH_FETCH_SIZE, props.getFetchBatchSize());
         jpaPropertyMap.put(AvailableSettings.CACHE_REGION_FACTORY, DomainJCacheRegionFactory.class.getName());
         jpaPropertyMap.put(ConfigSettings.CACHE_MANAGER, cacheManager);
 

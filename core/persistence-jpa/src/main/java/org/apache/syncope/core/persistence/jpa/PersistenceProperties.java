@@ -34,6 +34,11 @@ public class PersistenceProperties extends AbstractPersistenceProperties<DomainP
 
     private Map<String, String> additionalJPAProperties = new HashMap<>();
 
+    /**
+     * Size of the batches used when fetching lazy collections; 0 disables batch fetching.
+     */
+    private int fetchBatchSize = 30;
+
     public String getViewsXML() {
         return viewsXML;
     }
@@ -48,5 +53,13 @@ public class PersistenceProperties extends AbstractPersistenceProperties<DomainP
 
     public void setAdditionalJPAProperties(final Map<String, String> additionalJPAProperties) {
         this.additionalJPAProperties = additionalJPAProperties;
+    }
+
+    public int getFetchBatchSize() {
+        return fetchBatchSize;
+    }
+
+    public void setFetchBatchSize(final int fetchBatchSize) {
+        this.fetchBatchSize = fetchBatchSize;
     }
 }

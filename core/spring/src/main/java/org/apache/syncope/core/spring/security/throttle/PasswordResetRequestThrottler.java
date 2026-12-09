@@ -65,7 +65,7 @@ public class PasswordResetRequestThrottler extends AbstractThrottler {
         long now = now();
 
         PasswordResetThrottleException blocked = null;
-        synchronized (attempts) {
+        synchronized (lockFor(attemptKey)) {
             ThrottlerAttempts state = attempts.get(attemptKey);
             if (state == null) {
                 state = new ThrottlerAttempts();

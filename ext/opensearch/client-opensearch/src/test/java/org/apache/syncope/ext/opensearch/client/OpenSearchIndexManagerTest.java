@@ -20,6 +20,7 @@ package org.apache.syncope.ext.opensearch.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -52,8 +53,11 @@ import org.opensearch.client.opensearch._types.Refresh;
 import org.opensearch.client.opensearch._types.mapping.DynamicTemplate;
 import org.opensearch.client.opensearch._types.mapping.Property;
 import org.opensearch.client.opensearch._types.mapping.TypeMapping;
+import org.opensearch.client.opensearch.core.BulkRequest;
+import org.opensearch.client.opensearch.core.BulkResponse;
 import org.opensearch.client.opensearch.core.DeleteRequest;
 import org.opensearch.client.opensearch.core.IndexRequest;
+import org.opensearch.client.opensearch.core.bulk.BulkOperation;
 import org.opensearch.client.opensearch.indices.CreateIndexRequest;
 import org.opensearch.client.opensearch.indices.DeleteIndexRequest;
 import org.opensearch.client.opensearch.indices.ExistsRequest;
@@ -76,8 +80,11 @@ public class OpenSearchIndexManagerTest {
     private OpenSearchIndexManager indexManager;
 
     @BeforeEach
-    public void setupIndexManager() {
+    public void setupIndexManager() throws Exception {
         indexManager = new OpenSearchIndexManager(client, openSearchUtils, 3, 2);
+
+        BulkResponse response = mock(BulkResponse.class);
+        lenient().when(client.bulk(any(BulkRequest.class))).thenReturn(response);
     }
 
     private static OpenSearchException indexAlreadyExists() {
@@ -217,11 +224,14 @@ public class OpenSearchIndexManagerTest {
         when(user.getType()).thenReturn(anyType);
 
         indexManager.entity(new EntityLifecycleEvent<>(this, SyncDeltaType.DELETE, user, "Master"));
+        indexManager.flush();
 
-        ArgumentCaptor<DeleteRequest> captor = ArgumentCaptor.forClass(DeleteRequest.class);
-        verify(client).delete(captor.capture());
-        assertThat(captor.getValue().index()).isEqualTo("master_user");
-        assertThat(captor.getValue().id()).isEqualTo("user-key");
+        ArgumentCaptor<BulkRequest> captor = ArgumentCaptor.forClass(BulkRequest.class);
+        verify(client).bulk(captor.capture());
+        assertThat(captor.getValue().operations()).hasSize(1);
+        assertThat(captor.getValue().operations().get(0).isDelete()).isTrue();
+        assertThat(captor.getValue().operations().get(0).delete().index()).isEqualTo("master_user");
+        assertThat(captor.getValue().operations().get(0).delete().id()).isEqualTo("user-key");
         verifyNoInteractions(openSearchUtils);
     }
 
@@ -235,12 +245,18 @@ public class OpenSearchIndexManagerTest {
         when(openSearchUtils.document(group)).thenReturn(Map.of("name", "citizens"));
 
         indexManager.entity(new EntityLifecycleEvent<>(this, SyncDeltaType.UPDATE, group, "Master"));
+        indexManager.flush();
 
-        verify(client).index(ArgumentMatchers.<IndexRequest<Map<String, Object>>>argThat(
-                request -> "master_group".equals(request.index())
-                && "group-key".equals(request.id())
-                && Map.of("name", "citizens").equals(request.document())));
+        ArgumentCaptor<BulkRequest> captor = ArgumentCaptor.forClass(BulkRequest.class);
+        verify(client).bulk(captor.capture());
+        assertThat(captor.getValue().operations()).hasSize(1);
+        BulkOperation operation = captor.getValue().operations().get(0);
+        assertThat(operation.isIndex()).isTrue();
+        assertThat(operation.index().index()).isEqualTo("master_group");
+        assertThat(operation.index().id()).isEqualTo("group-key");
+        assertThat(operation.index().document()).isEqualTo(Map.of("name", "citizens"));
         verify(client, never()).delete(any(DeleteRequest.class));
+        verify(client, never()).index(any(IndexRequest.class));
     }
 
     @Test
@@ -288,10 +304,15 @@ public class OpenSearchIndexManagerTest {
         when(openSearchUtils.document(auditEvent)).thenReturn(Map.of("who", "admin"));
 
         indexManager.audit("Master", auditEvent);
+        indexManager.flush();
 
-        verify(client).index(ArgumentMatchers.<IndexRequest<Map<String, Object>>>argThat(
-                request -> "master_audit".equals(request.index())
-                && request.id() == null
-                && Map.of("who", "admin").equals(request.document())));
+        ArgumentCaptor<BulkRequest> captor = ArgumentCaptor.forClass(BulkRequest.class);
+        verify(client).bulk(captor.capture());
+        assertThat(captor.getValue().operations()).hasSize(1);
+        BulkOperation operation = captor.getValue().operations().get(0);
+        assertThat(operation.isIndex()).isTrue();
+        assertThat(operation.index().index()).isEqualTo("master_audit");
+        assertThat(operation.index().id()).isNull();
+        assertThat(operation.index().document()).isEqualTo(Map.of("who", "admin"));
     }
 }

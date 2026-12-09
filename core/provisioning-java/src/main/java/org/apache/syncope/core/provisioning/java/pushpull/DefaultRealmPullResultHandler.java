@@ -91,8 +91,8 @@ public class DefaultRealmPullResultHandler
         try {
             OrgUnit orgUnit = Optional.ofNullable(profile.getTask().getResource().getOrgUnit()).
                     orElseThrow(() -> new JobExecutionException(
-                    "No orgUnit found on " + profile.getTask().getResource() + " for "
-                    + delta.getObject().getObjectClass()));
+                            "No orgUnit found on " + profile.getTask().getResource() + " for "
+                            + delta.getObject().getObjectClass()));
 
             OpEvent.Outcome latestResult = doHandle(delta, orgUnit);
 
@@ -784,27 +784,36 @@ public class DefaultRealmPullResultHandler
 
         key.ifPresent(realmDAO::evict);
 
-        notificationManager.createTasks(
-                AuthContextUtils.getWho(),
-                OpEvent.CategoryType.PULL,
-                SyncopeConstants.REALM_ANYTYPE.toLowerCase(),
-                profile.getTask().getResource().getKey(),
-                event,
-                result,
-                before,
-                output,
-                delta);
+        String domain = AuthContextUtils.getDomain();
+        String who = AuthContextUtils.getWho();
+        String anyType = SyncopeConstants.REALM_ANYTYPE.toLowerCase();
+        String resource = profile.getTask().getResource().getKey();
 
-        auditManager.audit(
-                AuthContextUtils.getDomain(),
-                AuthContextUtils.getWho(),
-                OpEvent.CategoryType.PULL,
-                SyncopeConstants.REALM_ANYTYPE.toLowerCase(),
-                profile.getTask().getResource().getKey(),
-                event,
-                result,
-                before,
-                output,
-                delta);
+        if (notificationManager.notificationsAvailable(domain, OpEvent.CategoryType.PULL, anyType, resource, event)) {
+            notificationManager.createTasks(
+                    who,
+                    OpEvent.CategoryType.PULL,
+                    anyType,
+                    resource,
+                    event,
+                    result,
+                    before,
+                    output,
+                    delta);
+        }
+
+        if (auditManager.auditRequested(domain, who, OpEvent.CategoryType.PULL, anyType, resource, event)) {
+            auditManager.audit(
+                    domain,
+                    who,
+                    OpEvent.CategoryType.PULL,
+                    anyType,
+                    resource,
+                    event,
+                    result,
+                    before,
+                    output,
+                    delta);
+        }
     }
 }

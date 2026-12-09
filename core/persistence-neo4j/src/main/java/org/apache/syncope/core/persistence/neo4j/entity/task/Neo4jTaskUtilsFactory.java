@@ -18,8 +18,8 @@
  */
 package org.apache.syncope.core.persistence.neo4j.entity.task;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import org.apache.syncope.common.lib.to.LiveSyncTaskTO;
 import org.apache.syncope.common.lib.to.MacroTaskTO;
 import org.apache.syncope.common.lib.to.NotificationTaskTO;
@@ -43,21 +43,15 @@ import org.apache.syncope.core.persistence.api.entity.task.TaskUtilsFactory;
 
 public class Neo4jTaskUtilsFactory implements TaskUtilsFactory {
 
-    protected final Map<TaskType, TaskUtils> instances = new HashMap<>(5);
+    protected final Map<TaskType, TaskUtils> instances = new ConcurrentHashMap<>(5);
 
     @Override
     public TaskUtils getInstance(final TaskType type) {
-        TaskUtils instance;
-        synchronized (instances) {
-            instance = instances.get(type);
-            if (instance == null) {
-                instance = new Neo4jTaskUtils(type);
-                ApplicationContextProvider.getBeanFactory().autowireBean(instance);
-                instances.put(type, instance);
-            }
-        }
-
-        return instance;
+        return instances.computeIfAbsent(type, taskType -> {
+            TaskUtils instance = new Neo4jTaskUtils(taskType);
+            ApplicationContextProvider.getBeanFactory().autowireBean(instance);
+            return instance;
+        });
     }
 
     @Override

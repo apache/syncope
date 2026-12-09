@@ -18,6 +18,7 @@
  */
 package org.apache.syncope.core.persistence.jpa.entity;
 
+import jakarta.persistence.Cacheable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
@@ -44,6 +45,7 @@ import org.apache.syncope.core.persistence.jpa.converters.ConnectorCapabilitySet
 @Entity
 @Table(name = JPAConnInstance.TABLE)
 @ConnInstanceCheck
+@Cacheable
 public class JPAConnInstance extends AbstractGeneratedKeyEntity implements ConnInstance {
 
     private static final long serialVersionUID = -2294708794497208872L;

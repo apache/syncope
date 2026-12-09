@@ -22,8 +22,11 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -134,6 +137,24 @@ public class JPATaskExecDAO implements TaskExecDAO {
     @Override
     public Optional<? extends TaskExec<?>> findLatestStarted(final TaskType type, final Task<?> task) {
         return findLatest(type, task, "start");
+    }
+
+    @SuppressWarnings("unchecked")
+    @Override
+    public Map<String, TaskExec<?>> findLatestStarted(final TaskType type, final Collection<? extends Task<?>> tasks) {
+        if (CollectionUtils.isEmpty(tasks)) {
+            return Map.of();
+        }
+
+        String entity = taskUtilsFactory.getInstance(type).getTaskExecEntity().getSimpleName();
+        Query query = entityManager.createQuery(
+                "SELECT e FROM " + entity + " e WHERE e.task IN :tasks AND e.start = "
+                + "(SELECT MAX(e2.start) FROM " + entity + " e2 WHERE e2.task = e.task)");
+        query.setParameter("tasks", tasks);
+
+        Map<String, TaskExec<?>> result = new HashMap<>();
+        ((List<TaskExec<?>>) query.getResultList()).forEach(exec -> result.putIfAbsent(exec.getTask().getKey(), exec));
+        return result;
     }
 
     @Override

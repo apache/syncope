@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import javax.cache.Cache;
 import org.apache.commons.jexl3.JexlBuilder;
 import org.apache.commons.jexl3.JexlEngine;
 import org.apache.commons.jexl3.MapContext;
@@ -94,6 +95,12 @@ class DefaultNotificationManagerTest {
 
     @Mock
     private GroupDAO groupDAO;
+
+    @Mock
+    private Cache<String, Boolean> availabilityCache;
+
+    @Mock
+    private Cache<String, List<String>> eventsCache;
 
     @Mock
     private AnySearchDAO anySearchDAO;
@@ -164,7 +171,9 @@ class DefaultNotificationManagerTest {
                 entityFactory,
                 intAttrNameParser,
                 searchCondVisitor,
-                jexlTools);
+                jexlTools,
+                availabilityCache,
+                eventsCache);
     }
 
     @Test
@@ -195,6 +204,8 @@ class DefaultNotificationManagerTest {
 
         Notification notification = mock(Notification.class);
         doReturn(List.of(notification)).when(notificationDAO).findAll();
+        when(notification.getKey()).thenReturn("notification-key");
+        doReturn(Optional.of(notification)).when(notificationDAO).findById("notification-key");
         when(notification.isActive()).thenReturn(true);
         when(notification.getEvents()).thenReturn(List.of(DELETE_SUCCESS));
         when(notification.getRecipientsFIQL()).thenReturn(null);
@@ -243,6 +254,8 @@ class DefaultNotificationManagerTest {
     void nullBeforeWithMissingEntityDoesNotThrow() {
         Notification notification = mock(Notification.class);
         doReturn(List.of(notification)).when(notificationDAO).findAll();
+        when(notification.getKey()).thenReturn("notification-key");
+        doReturn(Optional.of(notification)).when(notificationDAO).findById("notification-key");
         when(notification.isActive()).thenReturn(true);
         when(notification.getEvents()).thenReturn(List.of(DELETE_SUCCESS));
         when(notification.getRecipientsFIQL()).thenReturn(null);

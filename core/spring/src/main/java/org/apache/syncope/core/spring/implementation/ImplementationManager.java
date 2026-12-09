@@ -23,10 +23,9 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.apache.commons.lang3.tuple.Pair;
@@ -57,7 +56,7 @@ public final class ImplementationManager {
 
     private static final GroovyClassLoader GROOVY_CLASSLOADER;
 
-    private static final Map<Pair<String, String>, Class<?>> CLASS_CACHE = Collections.synchronizedMap(new HashMap<>());
+    private static final Map<Pair<String, String>, Class<?>> CLASS_CACHE = new ConcurrentHashMap<>();
 
     static {
         GROOVY_CLASSLOADER = new GroovyClassLoader(

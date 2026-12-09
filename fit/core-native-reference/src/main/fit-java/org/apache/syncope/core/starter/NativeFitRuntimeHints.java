@@ -19,8 +19,6 @@
 package org.apache.syncope.core.starter;
 
 import java.util.List;
-import org.apache.syncope.core.logic.NativeAuditLogic;
-import org.apache.syncope.core.provisioning.java.NativeAuditManager;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
@@ -72,20 +70,5 @@ public class NativeFitRuntimeHints implements RuntimeHintsRegistrar {
                 NativeImplementationServiceImpl.class,
                 MemberCategory.INVOKE_DECLARED_CONSTRUCTORS,
                 MemberCategory.INVOKE_PUBLIC_METHODS);
-        hints.reflection().registerType(
-                NativeAuditLogic.class,
-                MemberCategory.INVOKE_DECLARED_CONSTRUCTORS,
-                MemberCategory.INVOKE_PUBLIC_METHODS);
-        hints.reflection().registerType(
-                NativeAuditManager.class,
-                MemberCategory.INVOKE_DECLARED_CONSTRUCTORS,
-                MemberCategory.INVOKE_PUBLIC_METHODS);
-
-        // NativeAuditLogic enumerates the declared methods of the shared logic classes instead of
-        // scanning the classpath, which is not possible for classes bundled in a native image.
-        NativeAuditLogic.LOGIC_CLASS_NAMES.forEach(className -> hints.reflection().registerTypeIfPresent(
-                classLoader,
-                className,
-                MemberCategory.INVOKE_DECLARED_METHODS));
     }
 }

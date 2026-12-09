@@ -23,6 +23,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import javax.cache.Cache;
 import org.apache.syncope.common.keymaster.client.api.model.Domain;
 import org.apache.syncope.common.lib.request.UserCR;
 import org.apache.syncope.common.lib.request.UserUR;
@@ -54,9 +55,10 @@ public class NativeAuditManager extends DefaultAuditManager {
             final AuditEventDAO auditEventDAO,
             final EntityFactory entityFactory,
             final List<AuditEventProcessor> auditEventProcessors,
-            final AsyncTaskExecutor taskExecutor) {
+            final AsyncTaskExecutor taskExecutor,
+            final Cache<String, Boolean> availabilityCache) {
 
-        super(auditConfDAO, auditEventDAO, entityFactory, auditEventProcessors, taskExecutor);
+        super(auditConfDAO, auditEventDAO, entityFactory, auditEventProcessors, taskExecutor, availabilityCache);
     }
 
     private static <T> T clone(final T object, final Class<? extends T> type) {

@@ -537,10 +537,23 @@ public class TaskDataBinderImpl extends AbstractExecutableDatabinder implements 
 
     @Override
     public <T extends TaskTO> T getTaskTO(final Task<?> task, final TaskUtils taskUtils, final boolean details) {
+        return getTaskTO(task, taskUtils, details, null);
+    }
+
+    @Override
+    public <T extends TaskTO> T getTaskTO(
+            final Task<?> task,
+            final TaskUtils taskUtils,
+            final boolean details,
+            final Map<String, TaskExec<?>> latestStarted) {
+
         T taskTO = taskUtils.newTaskTO();
         taskTO.setKey(task.getKey());
 
-        taskExecDAO.findLatestStarted(taskUtils.getType(), task).ifPresentOrElse(
+        Optional<? extends TaskExec<?>> latest = latestStarted == null
+                ? taskExecDAO.findLatestStarted(taskUtils.getType(), task)
+                : Optional.ofNullable(latestStarted.get(task.getKey()));
+        latest.ifPresentOrElse(
                 latestExec -> {
                     taskTO.setLatestExecStatus(latestExec.getStatus());
                     taskTO.setStart(latestExec.getStart());

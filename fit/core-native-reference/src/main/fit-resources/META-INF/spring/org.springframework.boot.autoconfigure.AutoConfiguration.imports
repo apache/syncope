@@ -18,5 +18,7 @@ org.apache.syncope.core.starter.NativeMfaContext
 org.apache.syncope.core.starter.NativePersistenceContext
 org.apache.syncope.core.starter.NativeCXFContext
 org.apache.syncope.core.starter.NativeConnIdContext
+org.apache.syncope.core.starter.NativeLogicContext
+org.apache.syncope.core.starter.NativeProvisioningContext
 org.apache.syncope.fit.core.reference.NativeFitContext
 org.apache.syncope.fit.core.reference.CoreReferenceContext

@@ -20,12 +20,12 @@ package org.apache.syncope.core.persistence.neo4j;
 
 import jakarta.validation.Validator;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import javax.cache.Cache;
 import javax.cache.CacheManager;
 import javax.cache.configuration.MutableConfiguration;
 import javax.cache.expiry.CreatedExpiryPolicy;
 import javax.cache.expiry.Duration;
-import javax.cache.expiry.TouchedExpiryPolicy;
 import org.apache.syncope.common.keymaster.client.api.DomainOps;
 import org.apache.syncope.common.keymaster.client.api.model.Neo4jDomain;
 import org.apache.syncope.common.lib.SyncopeConstants;
@@ -243,6 +243,12 @@ import org.springframework.transaction.PlatformTransactionManager;
 @Import(CommonPersistenceContext.class)
 @Configuration(proxyBeanMethods = false)
 public class PersistenceContext {
+
+    /**
+     * Short TTL for the mutable entity caches (users, groups, any objects): long enough to help repeated reads
+     * within a request, short enough to keep the cluster's view fresh.
+     */
+    protected static final Duration ENTITY_CACHE_EXPIRY = new Duration(TimeUnit.SECONDS, 5);
 
     @ConditionalOnMissingBean
     @Bean
@@ -489,7 +495,7 @@ public class PersistenceContext {
                         setTypes(EntityCacheKey.class, Neo4jAnyObject.class).
                         setStoreByValue(false).
                         setReadThrough(false).
-                        setExpiryPolicyFactory(TouchedExpiryPolicy.factoryOf(Duration.ZERO)));
+                        setExpiryPolicyFactory(CreatedExpiryPolicy.factoryOf(ENTITY_CACHE_EXPIRY)));
     }
 
     @ConditionalOnMissingBean
@@ -840,6 +846,7 @@ public class PersistenceContext {
     @Bean
     public DerSchemaRepoExt derSchemaRepoExt(
             final @Lazy ExternalResourceDAO resourceDAO,
+            final EntityCacheDAO entityCacheDAO,
             final Neo4jTemplate neo4jTemplate,
             final Neo4jClient neo4jClient,
             final NodeValidator nodeValidator,
@@ -850,6 +857,7 @@ public class PersistenceContext {
                 neo4jTemplate,
                 neo4jClient,
                 nodeValidator,
+                entityCacheDAO,
                 derSchemaCache);
     }
 
@@ -919,7 +927,7 @@ public class PersistenceContext {
                         setTypes(EntityCacheKey.class, Neo4jGroup.class).
                         setStoreByValue(false).
                         setReadThrough(false).
-                        setExpiryPolicyFactory(TouchedExpiryPolicy.factoryOf(Duration.ZERO)));
+                        setExpiryPolicyFactory(CreatedExpiryPolicy.factoryOf(ENTITY_CACHE_EXPIRY)));
     }
 
     @ConditionalOnMissingBean
@@ -1082,6 +1090,7 @@ public class PersistenceContext {
     @Bean
     public PlainSchemaRepoExt plainSchemaRepoExt(
             final @Lazy ExternalResourceDAO resourceDAO,
+            final EntityCacheDAO entityCacheDAO,
             final Neo4jTemplate neo4jTemplate,
             final Neo4jClient neo4jClient,
             final NodeValidator nodeValidator,
@@ -1092,6 +1101,7 @@ public class PersistenceContext {
                 neo4jTemplate,
                 neo4jClient,
                 nodeValidator,
+                entityCacheDAO,
                 plainSchemaCache);
     }
 
@@ -1432,7 +1442,7 @@ public class PersistenceContext {
                         setTypes(EntityCacheKey.class, Neo4jUser.class).
                         setStoreByValue(false).
                         setReadThrough(false).
-                        setExpiryPolicyFactory(TouchedExpiryPolicy.factoryOf(Duration.ZERO)));
+                        setExpiryPolicyFactory(CreatedExpiryPolicy.factoryOf(ENTITY_CACHE_EXPIRY)));
     }
 
     @ConditionalOnMissingBean

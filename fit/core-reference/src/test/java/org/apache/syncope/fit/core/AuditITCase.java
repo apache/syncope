@@ -542,18 +542,17 @@ public class AuditITCase extends AbstractITCase {
         auditEvent.setOutput(UUID.randomUUID().toString());
         assertDoesNotThrow(() -> AUDIT_SERVICE.create(auditEvent));
 
-        awaitIfExtSearchEnabled();
-
-        PagedResult<AuditEventTO> events = AUDIT_SERVICE.search(new AuditQuery.Builder().
+        // audit events are persisted asynchronously: wait for the just created one to show up
+        List<AuditEventTO> events = query(new AuditQuery.Builder().
                 size(1).
+                who(auditEvent.getWho()).
                 type(auditEvent.getOpEvent().getType()).
                 category(auditEvent.getOpEvent().getCategory()).
                 subcategory(auditEvent.getOpEvent().getSubcategory()).
                 op(auditEvent.getOpEvent().getOp()).
                 outcome(auditEvent.getOpEvent().getOutcome()).
-                build());
-        assertNotNull(events);
-        assertEquals(1, events.getSize());
+                build(), MAX_WAIT_SECONDS);
+        assertEquals(1, events.size());
     }
 
     @Test
@@ -571,18 +570,17 @@ public class AuditITCase extends AbstractITCase {
         auditEvent.setOutput(UUID.randomUUID().toString());
         assertDoesNotThrow(() -> AUDIT_SERVICE.create(auditEvent));
 
-        awaitIfExtSearchEnabled();
-
-        PagedResult<AuditEventTO> events = AUDIT_SERVICE.search(new AuditQuery.Builder().
+        // audit events are persisted asynchronously: wait for the just created one to show up
+        List<AuditEventTO> events = query(new AuditQuery.Builder().
                 size(1).
+                who(auditEvent.getWho()).
                 type(auditEvent.getOpEvent().getType()).
                 category(auditEvent.getOpEvent().getCategory()).
                 subcategory(auditEvent.getOpEvent().getSubcategory()).
                 op(auditEvent.getOpEvent().getOp()).
                 outcome(auditEvent.getOpEvent().getOutcome()).
-                build());
-        assertNotNull(events);
-        assertEquals(1, events.getSize());
+                build(), MAX_WAIT_SECONDS);
+        assertEquals(1, events.size());
     }
 
     @Test
