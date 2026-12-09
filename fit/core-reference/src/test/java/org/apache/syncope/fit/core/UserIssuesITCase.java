@@ -19,6 +19,7 @@
 package org.apache.syncope.fit.core;
 
 import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -37,12 +38,16 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import org.apache.cxf.jaxrs.client.WebClient;
 import org.apache.syncope.client.lib.SyncopeClient;
 import org.apache.syncope.common.keymaster.client.api.StandardConfParams;
@@ -116,8 +121,10 @@ import org.apache.syncope.core.provisioning.java.propagation.LDAPPasswordPropaga
 import org.apache.syncope.fit.AbstractITCase;
 import org.identityconnectors.framework.common.objects.Name;
 import org.identityconnectors.framework.common.objects.OperationalAttributes;
+import org.identityconnectors.framework.common.objects.Uid;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -1637,7 +1644,8 @@ public class UserIssuesITCase extends AbstractITCase {
                     result.getEntity().getPlainAttr("externalKey").orElseThrow().getValues().getFirst());
             // 3. remove resource from the user
             result = updateUser(new UserUR.Builder(result.getEntity().getKey()).resource(
-                            new StringPatchItem.Builder().value(RESOURCE_NAME_REST).operation(PatchOperation.DELETE).build())
+                            new StringPatchItem.Builder().value(RESOURCE_NAME_REST)
+                                    .operation(PatchOperation.DELETE).build())
                     .build());
             assertEquals(ExecStatus.SUCCESS, result.getPropagationStatuses().getFirst().getStatus());
             // externalKey is going to be removed on resource unassignment
@@ -1766,47 +1774,56 @@ public class UserIssuesITCase extends AbstractITCase {
 
     @Test
     public void issueSYNCOPE2013() {
-        // 1. add two new schemas externalKey and anotherExternalKey and update provision accordingly
-        PlainSchemaTO externalKeySchemaTO = new PlainSchemaTO();
-        externalKeySchemaTO.setKey("externalKey");
-        externalKeySchemaTO.setType(AttrSchemaType.String);
-        externalKeySchemaTO.setReadonly(true);
-        SCHEMA_SERVICE.create(SchemaType.PLAIN, externalKeySchemaTO);
-        PlainSchemaTO anotherExternalKeySchemaTO = new PlainSchemaTO();
-        anotherExternalKeySchemaTO.setKey("anotherExternalKey");
-        anotherExternalKeySchemaTO.setType(AttrSchemaType.String);
-        anotherExternalKeySchemaTO.setReadonly(true);
-        SCHEMA_SERVICE.create(SchemaType.PLAIN, anotherExternalKeySchemaTO);
-        PlainSchemaTO anotherLDAPExternalKeySchemaTO = new PlainSchemaTO();
-        anotherLDAPExternalKeySchemaTO.setKey("anotherLDAPExternalKey");
-        anotherLDAPExternalKeySchemaTO.setType(AttrSchemaType.String);
-        anotherLDAPExternalKeySchemaTO.setReadonly(true);
-        SCHEMA_SERVICE.create(SchemaType.PLAIN, anotherLDAPExternalKeySchemaTO);
+        String userType = AnyTypeKind.USER.name();
+        Map<String, String> schemaByResource = Map.of(
+                RESOURCE_NAME_REST, "syncope2013RestUid",
+                RESOURCE_NAME_LDAP, "syncope2013LdapUid",
+                RESOURCE_NAME_TESTDB, "syncope2013TestDbUid");
+        List<ResourceTO> resources = schemaByResource.keySet().stream().map(RESOURCE_SERVICE::read).toList();
+        Map<String, Executable> restoreResources = new HashMap<>();
+        for (ResourceTO resource : resources) {
+            Provision provision = resource.getProvision(userType).orElseThrow();
+            Integer originalPriority = resource.getPropagationPriority();
+            String originalUidOnCreate = provision.getUidOnCreate();
+            restoreResources.put(resource.getKey(), () -> {
+                resource.setPropagationPriority(originalPriority);
+                provision.setUidOnCreate(originalUidOnCreate);
+                RESOURCE_SERVICE.update(resource);
+            });
+        }
+
         AnyTypeClassTO minimalUser = ANY_TYPE_CLASS_SERVICE.read("minimal user");
-        minimalUser.getPlainSchemas().add(externalKeySchemaTO.getKey());
-        minimalUser.getPlainSchemas().add(anotherExternalKeySchemaTO.getKey());
-        minimalUser.getPlainSchemas().add(anotherLDAPExternalKeySchemaTO.getKey());
-        ANY_TYPE_CLASS_SERVICE.update(minimalUser);
-        // 2. duplicate rest target resource to have another resource with uid on create
-        ResourceTO restResourceTO = RESOURCE_SERVICE.read(RESOURCE_NAME_REST);
-        restResourceTO.getProvision(AnyTypeKind.USER.name())
-                .ifPresent(p -> p.setUidOnCreate(externalKeySchemaTO.getKey()));
-        restResourceTO.setPropagationPriority(null);
-        RESOURCE_SERVICE.update(restResourceTO);
-
-        restResourceTO.setKey(RESOURCE_NAME_REST + "copy");
-        restResourceTO.getProvision(AnyTypeKind.USER.name()).get().setUidOnCreate(anotherExternalKeySchemaTO.getKey());
-        RESOURCE_SERVICE.create(restResourceTO);
-
-        ResourceTO secondRestResourceTO = RESOURCE_SERVICE.read(restResourceTO.getKey());
-
-        ResourceTO ldap = RESOURCE_SERVICE.read(RESOURCE_NAME_LDAP);
-        ldap.setPropagationPriority(null);
-        ldap.getProvision(AnyTypeKind.USER.name()).get().setUidOnCreate(anotherLDAPExternalKeySchemaTO.getKey());
-        RESOURCE_SERVICE.update(ldap);
+        List<String> schemasToAdd = schemaByResource.values().stream()
+                .filter(schema -> !minimalUser.getPlainSchemas().contains(schema))
+                .toList();
+        List<Executable> cleanup = new ArrayList<>();
         try {
-            // 3. check all uid on create have been populated on the user after successful propagation
-            String username = "testTicket5748" + UUID.randomUUID().toString().substring(0, 5);
+            for (String schema : schemaByResource.values()) {
+                PlainSchemaTO plainSchema = new PlainSchemaTO();
+                plainSchema.setKey(schema);
+                plainSchema.setType(AttrSchemaType.String);
+                plainSchema.setReadonly(true);
+                try (Response response = SCHEMA_SERVICE.create(SchemaType.PLAIN, plainSchema)) {
+                    assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus(), schema);
+                    cleanup.add(() -> SCHEMA_SERVICE.delete(SchemaType.PLAIN, schema));
+                }
+            }
+
+            cleanup.add(() -> {
+                minimalUser.getPlainSchemas().removeAll(schemasToAdd);
+                ANY_TYPE_CLASS_SERVICE.update(minimalUser);
+            });
+            minimalUser.getPlainSchemas().addAll(schemasToAdd);
+            ANY_TYPE_CLASS_SERVICE.update(minimalUser);
+
+            for (ResourceTO resource : resources) {
+                cleanup.add(restoreResources.get(resource.getKey()));
+                resource.setPropagationPriority(null);
+                resource.getProvision(userType).orElseThrow().setUidOnCreate(schemaByResource.get(resource.getKey()));
+                RESOURCE_SERVICE.update(resource);
+            }
+
+            String username = "syncope2013-" + getUUIDString();
             UserCR userCR =
                     new UserCR.Builder(SyncopeConstants.ROOT_REALM, username + "@test.com").password("Password123")
                             .plainAttr(new Attr.Builder("firstname").value(username).build())
@@ -1818,33 +1835,40 @@ public class UserIssuesITCase extends AbstractITCase {
                             .plainAttr(new Attr.Builder("userId").value(username + "@test.com").build())
                             .resources(RESOURCE_NAME_REST)
                             .resources(RESOURCE_NAME_LDAP)
-                            .resources(secondRestResourceTO.getKey())
+                            .resources(RESOURCE_NAME_TESTDB)
                             .build();
-            ProvisioningResult<UserTO> provisioningResult = null;
-            provisioningResult = createUser(userCR);
+            ProvisioningResult<UserTO> result = createUser(userCR);
+            UserTO created = result.getEntity();
+            String userKey = created.getKey();
+            cleanup.add(() -> USER_SERVICE.delete(userKey).close());
 
-            assertEquals(3, provisioningResult.getPropagationStatuses().size());
-            assertTrue(provisioningResult.getPropagationStatuses()
-                    .stream()
-                    .allMatch(pr -> pr.getStatus() == ExecStatus.SUCCESS));
+            assertEquals(3, result.getPropagationStatuses().size());
+            assertEquals(schemaByResource.keySet(), result.getPropagationStatuses().stream()
+                    .map(PropagationStatus::getResource)
+                    .collect(Collectors.toSet()));
+            result.getPropagationStatuses().forEach(status ->
+                    assertEquals(ExecStatus.SUCCESS, status.getStatus(), status.getResource()));
 
-            assertTrue(provisioningResult.getEntity().getPlainAttr(externalKeySchemaTO.getKey()).isPresent());
-            assertTrue(provisioningResult.getEntity().getPlainAttr(anotherExternalKeySchemaTO.getKey()).isPresent());
-            assertTrue(
-                    provisioningResult.getEntity().getPlainAttr(anotherLDAPExternalKeySchemaTO.getKey()).isPresent());
-        } catch (SyncopeClientException sce) {
-            fail("Unexpected exception: " + sce.getMessage());
+            UserTO persisted = USER_SERVICE.read(userKey);
+            schemaByResource.forEach((resource, schema) -> {
+                ConnObject external = RESOURCE_SERVICE.readConnObject(resource, userType, userKey);
+                List<String> uids = external.getAttr(Uid.NAME)
+                        .orElseThrow(() -> new AssertionError("Missing external UID on " + resource))
+                        .getValues();
+                assertEquals(1, uids.size(), resource);
+                assertFalse(uids.getFirst().isBlank(), resource);
+                assertEquals(uids, created.getPlainAttr(schema)
+                        .orElseThrow(() -> new AssertionError("Missing " + schema + " in create response"))
+                        .getValues(), schema);
+                assertEquals(uids, persisted.getPlainAttr(schema)
+                        .orElseThrow(() -> new AssertionError("Missing persisted " + schema))
+                        .getValues(), schema);
+            });
+        } catch (Exception e) {
+            throw e;
         } finally {
-
+            assertAll("SYNCOPE-2013 cleanup", cleanup.reversed());
         }
-        // restore priorities
-        ldap.setPropagationPriority(1);
-        ResourceTO restTargetResource = RESOURCE_SERVICE.read(RESOURCE_NAME_REST);
-        restTargetResource.setPropagationPriority(0);
-        RESOURCE_SERVICE.delete(secondRestResourceTO.getKey());
-        SCHEMA_SERVICE.delete(SchemaType.PLAIN, externalKeySchemaTO.getKey());
-        SCHEMA_SERVICE.delete(SchemaType.PLAIN, anotherExternalKeySchemaTO.getKey());
-        SCHEMA_SERVICE.delete(SchemaType.PLAIN, anotherLDAPExternalKeySchemaTO.getKey());
     }
 
     @Test
