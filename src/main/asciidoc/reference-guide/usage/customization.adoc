@@ -218,8 +218,11 @@ Apache Syncope needs three base directories to be defined:
 * conf - where configuration files are located.
 
 [WARNING]
-The `bundles` directory should only contain connector bundle JAR files. +
-The presence of any other file might cause the unavailability of any connector bundle in Apache Syncope.
+The `bundles` directory should only contain connector bundle JAR files, and only those effectively used by the
+provisioning flows handled by the given deployment. +
+The presence of any other file might cause the unavailability of any connector bundle in Apache Syncope. +
+For security reasons, remove any connector bundle which is not in use: each deployed bundle is loaded and made
+available to the application, thus unnecessary connector bundles only widen the attack surface.
 
 For reference, the suggested directory layout can be created as follows:
 
