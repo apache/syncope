@@ -47,7 +47,10 @@ Several Connector Bundles come included with Apache Syncope:
 * https://connid.atlassian.net/wiki/display/BASE/SCIM[SCIM^]
 * https://connid.atlassian.net/wiki/display/BASE/SOAP[SOAP^]
 
-More Connector Bundles can be <<install-connector-bundles,installed>>, if needed.
+More Connector Bundles can be <<install-connector-bundles,installed>>, if needed. For security reasons, only install
+the connector bundles that are effectively used by your provisioning flows, removing any unused bundle: each deployed
+bundle is loaded and made available to the application, thus unnecessary connector bundles only widen the attack
+surface.
 
 ==== Connector Instance details
 
