@@ -28,6 +28,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CompletionService;
 import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.Future;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.common.lib.types.ExecStatus;
 import org.apache.syncope.core.persistence.api.attrvalue.PlainAttrValidationManager;
 import org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO;
@@ -56,7 +57,9 @@ import org.springframework.core.task.AsyncTaskExecutor;
 /**
  * Sorts the tasks to be executed according to related
  * {@link org.apache.syncope.core.persistence.api.entity.ExternalResource}'s priority, then execute.
- * Tasks related to resources with NULL priority are executed after other tasks, concurrently.
+ * Tasks related to resources with NULL priority run after prioritized tasks. Tasks whose provision configures
+ * uidOnCreate run sequentially in the caller's thread, regardless of nullPriorityAsync. The remaining tasks
+ * run concurrently afterwards.
  * Failure during execution of a task related to resource with non-NULL priority are treated as fatal and will interrupt
  * the whole process, resulting in a global failure.
  */
@@ -195,7 +198,30 @@ public class PriorityPropagationTaskExecutor extends AbstractPropagationTaskExec
                 }
             });
 
-            // then process non-priority resources concurrently...
+            List<PropagationTaskInfo> uidOnCreateTasks = new ArrayList<>();
+            List<PropagationTaskInfo> remainingTasks = new ArrayList<>();
+
+            concurrentTasks.forEach(taskInfo -> {
+                taskInfo.getResource()
+                        .getProvisionByAnyType(taskInfo.getAnyType())
+                        .filter(provision -> StringUtils.isNotBlank(provision.getUidOnCreate()))
+                        .ifPresentOrElse(provision -> uidOnCreateTasks.add(taskInfo),
+                                () -> remainingTasks.add(taskInfo));
+            });
+
+            // then process tasks related to resources with uidOnCreate set
+            uidOnCreateTasks.forEach(taskInfo -> {
+                try {
+                    newPropagationTaskCallable(taskInfo, reporter, executor).call();
+                } catch (Exception e) {
+                    LOG.error("Unexpected exception", e);
+                    reporter.onSuccessOrNonPriorityResourceFailures(
+                            taskInfo, ExecStatus.FAILURE, e.getMessage(), null, null, null);
+                }
+            });
+            concurrentTasks = remainingTasks;
+
+            // finally process non-priority resources concurrently...
             if (!concurrentTasks.isEmpty()) {
                 CompletionService<TaskExec<PropagationTask>> completionService =
                         new ExecutorCompletionService<>(taskExecutor);

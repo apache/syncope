@@ -19,6 +19,7 @@
 package org.apache.syncope.fit.core;
 
 import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -37,12 +38,15 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import org.apache.cxf.jaxrs.client.WebClient;
 import org.apache.syncope.client.lib.SyncopeClient;
 import org.apache.syncope.common.keymaster.client.api.StandardConfParams;
@@ -104,6 +108,7 @@ import org.apache.syncope.common.lib.types.StatusRType;
 import org.apache.syncope.common.lib.types.TaskType;
 import org.apache.syncope.common.lib.types.UnmatchingRule;
 import org.apache.syncope.common.rest.api.RESTHeaders;
+import org.apache.syncope.common.rest.api.batch.BatchResponseItem;
 import org.apache.syncope.common.rest.api.beans.AnyQuery;
 import org.apache.syncope.common.rest.api.beans.RealmQuery;
 import org.apache.syncope.common.rest.api.beans.ReconQuery;
@@ -116,8 +121,11 @@ import org.apache.syncope.core.provisioning.java.propagation.LDAPPasswordPropaga
 import org.apache.syncope.fit.AbstractITCase;
 import org.identityconnectors.framework.common.objects.Name;
 import org.identityconnectors.framework.common.objects.OperationalAttributes;
+import org.identityconnectors.framework.common.objects.Uid;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -2079,5 +2087,142 @@ public class UserIssuesITCase extends AbstractITCase {
         GroupTO updatedGrp = GROUP_SERVICE.read(prGrp.getEntity().getKey());
         assertNotNull(updatedGrp.getgManager());
         assertEquals(GROUP_SERVICE.read("managingDirector").getKey(), updatedGrp.getgManager());
+    }
+
+    @ParameterizedTest(name = "REST priority {0}, nullPriorityAsync {1}")
+    @CsvSource(value = { "null, false", "null, true", "0, false", "0, true" }, nullValues = "null")
+    public void issueSYNCOPE2013(final Integer restPriority, final boolean nullPriorityAsync) throws IOException {
+        String userType = AnyTypeKind.USER.name();
+        Map<String, String> schemaByResource = Map.of(
+                RESOURCE_NAME_REST, "syncope2013RestUid",
+                RESOURCE_NAME_LDAP, "syncope2013LdapUid",
+                RESOURCE_NAME_TESTDB, "syncope2013TestDbUid");
+        List<ResourceTO> resources = schemaByResource.keySet().stream().map(RESOURCE_SERVICE::read).toList();
+
+        AnyTypeClassTO minimalUser = ANY_TYPE_CLASS_SERVICE.read("minimal user");
+        List<String> schemasToAdd = schemaByResource.values().stream()
+                .filter(schema -> !minimalUser.getPlainSchemas().contains(schema))
+                .toList();
+        List<Runnable> cleanup = new ArrayList<>();
+        try {
+            for (String schema : schemaByResource.values()) {
+                PlainSchemaTO plainSchema = new PlainSchemaTO();
+                plainSchema.setKey(schema);
+                plainSchema.setType(AttrSchemaType.String);
+                plainSchema.setReadonly(true);
+                try (Response response = SCHEMA_SERVICE.create(SchemaType.PLAIN, plainSchema)) {
+                    assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus(), schema);
+                    cleanup.add(() -> SCHEMA_SERVICE.delete(SchemaType.PLAIN, schema));
+                }
+            }
+
+            cleanup.add(() -> {
+                minimalUser.getPlainSchemas().removeAll(schemasToAdd);
+                ANY_TYPE_CLASS_SERVICE.update(minimalUser);
+            });
+            minimalUser.getPlainSchemas().addAll(schemasToAdd);
+            ANY_TYPE_CLASS_SERVICE.update(minimalUser);
+
+            for (ResourceTO resource : resources) {
+                Provision provision = resource.getProvision(userType).orElseThrow();
+                Integer originalPriority = resource.getPropagationPriority();
+                String originalUidOnCreate = provision.getUidOnCreate();
+                cleanup.add(() -> {
+                    resource.setPropagationPriority(originalPriority);
+                    provision.setUidOnCreate(originalUidOnCreate);
+                    RESOURCE_SERVICE.update(resource);
+                });
+                resource.setPropagationPriority(RESOURCE_NAME_REST.equals(resource.getKey()) ? restPriority : null);
+                provision.setUidOnCreate(schemaByResource.get(resource.getKey()));
+                RESOURCE_SERVICE.update(resource);
+            }
+
+            String username = "syncope2013-" + getUUIDString();
+            UserCR userCR =
+                    new UserCR.Builder(SyncopeConstants.ROOT_REALM, username + "@test.com")
+                            .password("Password123")
+                            .plainAttr(new Attr.Builder("firstname").value(username).build())
+                            .plainAttr(new Attr.Builder("surname").value(username).build())
+                            .plainAttr(new Attr.Builder("email").value(username + "@test.com").build())
+                            .plainAttr(new Attr.Builder("ctype").value("00e09000000iZP5AAM").build())
+                            .plainAttr(new Attr.Builder("fullname").value(username).build())
+                            .plainAttr(new Attr.Builder("aLong").value("10").build())
+                            .plainAttr(new Attr.Builder("userId").value(username + "@test.com").build())
+                            .resources(RESOURCE_NAME_REST)
+                            .resources(RESOURCE_NAME_LDAP)
+                            .resources(RESOURCE_NAME_TESTDB)
+                            .build();
+            UserService userService = USER_SERVICE;
+            ProvisioningResult<UserTO> result;
+            if (nullPriorityAsync) {
+                SyncopeClient asyncClient = CLIENT_FACTORY.create(ADMIN_UNAME, ADMIN_PWD);
+                userService = SyncopeClient.nullPriorityAsync(
+                        asyncClient.getService(UserService.class), true);
+                try (Response response = userService.create(userCR)) {
+                    result = response.readEntity(new GenericType<>() {
+                    });
+                }
+            } else {
+                result = createUser(userCR);
+            }
+            UserTO created = result.getEntity();
+            String userKey = created.getKey();
+            cleanup.add(() -> USER_SERVICE.delete(userKey).close());
+            if (restPriority != null) {
+                ResourceTO rest = resources.stream()
+                        .filter(resource -> RESOURCE_NAME_REST.equals(resource.getKey()))
+                        .findFirst().orElseThrow();
+                cleanup.add(() -> {
+                    // Delete with all resources at null priority.
+                    rest.setPropagationPriority(null);
+                    RESOURCE_SERVICE.update(rest);
+                });
+            }
+
+            assertEquals(3, result.getPropagationStatuses().size());
+            assertEquals(schemaByResource.keySet(), result.getPropagationStatuses().stream()
+                    .map(PropagationStatus::getResource)
+                    .collect(Collectors.toSet()));
+            result.getPropagationStatuses().forEach(status ->
+                    assertEquals(ExecStatus.SUCCESS, status.getStatus(), status.getResource()));
+
+            UserTO persisted = USER_SERVICE.read(userKey);
+            schemaByResource.forEach((resource, schema) -> {
+                ConnObject external = RESOURCE_SERVICE.readConnObject(resource, userType, userKey);
+                List<String> uids = external.getAttr(Uid.NAME)
+                        .orElseThrow(() -> new AssertionError("Missing external UID on " + resource))
+                        .getValues();
+                assertEquals(1, uids.size(), resource);
+                assertFalse(uids.getFirst().isBlank(), resource);
+                assertEquals(uids, created.getPlainAttr(schema)
+                        .orElseThrow(() -> new AssertionError("Missing " + schema + " in create response"))
+                        .getValues(), schema);
+                assertEquals(uids, persisted.getPlainAttr(schema)
+                        .orElseThrow(() -> new AssertionError("Missing persisted " + schema))
+                        .getValues(), schema);
+            });
+
+            List<BatchResponseItem> deleted;
+            try (Response response = userService.deassociate(new ResourceDR.Builder()
+                    .key(userKey)
+                    .action(ResourceDeassociationAction.DEPROVISION)
+                    .resources(schemaByResource.keySet())
+                    .build())) {
+                deleted = parseBatchResponse(response);
+            }
+            assertEquals(3, deleted.size());
+            assertEquals(schemaByResource.keySet(), deleted.stream()
+                    .map(item -> item.getHeaders().get(RESTHeaders.RESOURCE_KEY).getFirst())
+                    .collect(Collectors.toSet()));
+            deleted.forEach(item -> assertEquals(ExecStatus.SUCCESS.getHttpStatus(), item.getStatus(),
+                    () -> "DELETE on " + item.getHeaders().get(RESTHeaders.RESOURCE_KEY).getFirst()));
+
+            UserTO deprovisioned = USER_SERVICE.read(userKey);
+            assertEquals(userKey, deprovisioned.getKey());
+            schemaByResource.values().forEach(schema ->
+                    assertTrue(deprovisioned.getPlainAttr(schema).isEmpty(), schema));
+        } finally {
+            assertAll("SYNCOPE-2013 cleanup", cleanup.reversed().stream().map(action -> action::run));
+        }
     }
 }

@@ -258,6 +258,7 @@ User, either by their username or key.
 
 When set to `true`, this request header instructs the <<propagation,propagation process>> not to wait for completion
 when communicating with <<external-resource-details,External Resources>> with no priority set.
+Resources with `uidOnCreate` set ignore such configuration and propagations on them are always executed sequentially, waiting for the propagation outcome.
 
 ===== X-Syncope-Verfied
 
