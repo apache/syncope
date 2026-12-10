@@ -202,13 +202,11 @@ public class PriorityPropagationTaskExecutor extends AbstractPropagationTaskExec
             List<PropagationTaskInfo> remainingTasks = new ArrayList<>();
 
             concurrentTasks.forEach(taskInfo -> {
-                if (taskInfo.getResource().getProvisionByAnyType(taskInfo.getAnyType())
+                taskInfo.getResource()
+                        .getProvisionByAnyType(taskInfo.getAnyType())
                         .filter(provision -> StringUtils.isNotBlank(provision.getUidOnCreate()))
-                        .isPresent()) {
-                    uidOnCreateTasks.add(taskInfo);
-                } else {
-                    remainingTasks.add(taskInfo);
-                }
+                        .ifPresentOrElse(provision -> uidOnCreateTasks.add(taskInfo),
+                                () -> remainingTasks.add(taskInfo));
             });
 
             // then process tasks related to resources with uidOnCreate set

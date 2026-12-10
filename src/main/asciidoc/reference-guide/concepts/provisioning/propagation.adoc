@@ -79,8 +79,8 @@ endif::[]
 which implements the following logic:
 
 * sort the tasks according to the related resource's _priority_, then execute sequentially
+* tasks for resources with no priority and configured with `uidOnCreate` are executed afterwards, sequentially, in the thread serving the request
 * tasks for resources with no priority are executed afterwards, concurrently
-* tasks for resources with uidOnCreate set are executed sequentially
 * the execution of a given set of tasks is halted (and global failure is reported) whenever the first sequential task
 fails
 * status and eventual error message (in case of no resource priority) can be saved for reporting, in the case where the related
@@ -92,7 +92,7 @@ object corresponding to the internal entity and comparing with the modifications
 [NOTE]
 .Uid on create propagations
 ====
-Propagations on resources with uidOnCreate set are executed sequentially waiting for the result regardless of the value of X-Syncope-Null-Priority-Async header. This is needed to guarantee consistency among multiple propagations that populate the uidOnCreate attribute of the entities
+Propagations on resources with `uidOnCreate` set are executed sequentially waiting for the result regardless of the value of `X-Syncope-Null-Priority-Async` header. This is needed to guarantee consistency among multiple propagations that populate the `uidOnCreate` attribute of the entities
 ====
 
 [[propagation-createorupdate]]

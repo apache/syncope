@@ -125,7 +125,7 @@ import org.identityconnectors.framework.common.objects.Uid;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -2089,9 +2089,9 @@ public class UserIssuesITCase extends AbstractITCase {
         assertEquals(GROUP_SERVICE.read("managingDirector").getKey(), updatedGrp.getgManager());
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = { false, true })
-    public void issueSYNCOPE2013(final boolean nullPriorityAsync) throws IOException {
+    @ParameterizedTest(name = "REST priority {0}, nullPriorityAsync {1}")
+    @CsvSource(value = { "null, false", "null, true", "0, false", "0, true" }, nullValues = "null")
+    public void issueSYNCOPE2013(final Integer restPriority, final boolean nullPriorityAsync) throws IOException {
         String userType = AnyTypeKind.USER.name();
         Map<String, String> schemaByResource = Map.of(
                 RESOURCE_NAME_REST, "syncope2013RestUid",
@@ -2132,7 +2132,7 @@ public class UserIssuesITCase extends AbstractITCase {
                     provision.setUidOnCreate(originalUidOnCreate);
                     RESOURCE_SERVICE.update(resource);
                 });
-                resource.setPropagationPriority(null);
+                resource.setPropagationPriority(RESOURCE_NAME_REST.equals(resource.getKey()) ? restPriority : null);
                 provision.setUidOnCreate(schemaByResource.get(resource.getKey()));
                 RESOURCE_SERVICE.update(resource);
             }
@@ -2168,129 +2168,16 @@ public class UserIssuesITCase extends AbstractITCase {
             UserTO created = result.getEntity();
             String userKey = created.getKey();
             cleanup.add(() -> USER_SERVICE.delete(userKey).close());
-
-            assertEquals(3, result.getPropagationStatuses().size());
-            assertEquals(schemaByResource.keySet(), result.getPropagationStatuses().stream()
-                    .map(PropagationStatus::getResource)
-                    .collect(Collectors.toSet()));
-            result.getPropagationStatuses().forEach(status ->
-                    assertEquals(ExecStatus.SUCCESS, status.getStatus(), status.getResource()));
-
-            UserTO persisted = USER_SERVICE.read(userKey);
-            schemaByResource.forEach((resource, schema) -> {
-                ConnObject external = RESOURCE_SERVICE.readConnObject(resource, userType, userKey);
-                List<String> uids = external.getAttr(Uid.NAME)
-                        .orElseThrow(() -> new AssertionError("Missing external UID on " + resource))
-                        .getValues();
-                assertEquals(1, uids.size(), resource);
-                assertFalse(uids.getFirst().isBlank(), resource);
-                assertEquals(uids, created.getPlainAttr(schema)
-                        .orElseThrow(() -> new AssertionError("Missing " + schema + " in create response"))
-                        .getValues(), schema);
-                assertEquals(uids, persisted.getPlainAttr(schema)
-                        .orElseThrow(() -> new AssertionError("Missing persisted " + schema))
-                        .getValues(), schema);
-            });
-
-            List<BatchResponseItem> deleted;
-            try (Response response = userService.deassociate(new ResourceDR.Builder()
-                    .key(userKey)
-                    .action(ResourceDeassociationAction.DEPROVISION)
-                    .resources(schemaByResource.keySet())
-                    .build())) {
-                deleted = parseBatchResponse(response);
-            }
-            assertEquals(3, deleted.size());
-            assertEquals(schemaByResource.keySet(), deleted.stream()
-                    .map(item -> item.getHeaders().get(RESTHeaders.RESOURCE_KEY).getFirst())
-                    .collect(Collectors.toSet()));
-            deleted.forEach(item -> assertEquals(ExecStatus.SUCCESS.getHttpStatus(), item.getStatus(),
-                    () -> "DELETE on " + item.getHeaders().get(RESTHeaders.RESOURCE_KEY).getFirst()));
-
-            UserTO deprovisioned = USER_SERVICE.read(userKey);
-            assertEquals(userKey, deprovisioned.getKey());
-            schemaByResource.values().forEach(schema ->
-                    assertTrue(deprovisioned.getPlainAttr(schema).isEmpty(), schema));
-        } finally {
-            assertAll("SYNCOPE-2013 cleanup", cleanup.reversed().stream().map(action -> action::run));
-        }
-    }
-
-    @ParameterizedTest
-    @ValueSource(booleans = { false, true })
-    public void issueSYNCOPE2013WithPriority(final boolean nullPriorityAsync) throws IOException {
-        String userType = AnyTypeKind.USER.name();
-        Map<String, String> schemaByResource = Map.of(
-                RESOURCE_NAME_REST, "syncope2013RestUid",
-                RESOURCE_NAME_LDAP, "syncope2013LdapUid",
-                RESOURCE_NAME_TESTDB, "syncope2013TestDbUid");
-        List<ResourceTO> resources = schemaByResource.keySet().stream().map(RESOURCE_SERVICE::read).toList();
-
-        AnyTypeClassTO minimalUser = ANY_TYPE_CLASS_SERVICE.read("minimal user");
-        List<String> schemasToAdd = schemaByResource.values().stream()
-                .filter(schema -> !minimalUser.getPlainSchemas().contains(schema))
-                .toList();
-        List<Runnable> cleanup = new ArrayList<>();
-        try {
-            for (String schema : schemaByResource.values()) {
-                PlainSchemaTO plainSchema = new PlainSchemaTO();
-                plainSchema.setKey(schema);
-                plainSchema.setType(AttrSchemaType.String);
-                plainSchema.setReadonly(true);
-                try (Response response = SCHEMA_SERVICE.create(SchemaType.PLAIN, plainSchema)) {
-                    assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus(), schema);
-                    cleanup.add(() -> SCHEMA_SERVICE.delete(SchemaType.PLAIN, schema));
-                }
-            }
-
-            cleanup.add(() -> {
-                minimalUser.getPlainSchemas().removeAll(schemasToAdd);
-                ANY_TYPE_CLASS_SERVICE.update(minimalUser);
-            });
-            minimalUser.getPlainSchemas().addAll(schemasToAdd);
-            ANY_TYPE_CLASS_SERVICE.update(minimalUser);
-
-            for (ResourceTO resource : resources) {
-                Provision provision = resource.getProvision(userType).orElseThrow();
-                Integer originalPriority = resource.getPropagationPriority();
-                String originalUidOnCreate = provision.getUidOnCreate();
+            if (restPriority != null) {
+                ResourceTO rest = resources.stream()
+                        .filter(resource -> RESOURCE_NAME_REST.equals(resource.getKey()))
+                        .findFirst().orElseThrow();
                 cleanup.add(() -> {
-                    resource.setPropagationPriority(originalPriority);
-                    provision.setUidOnCreate(originalUidOnCreate);
-                    RESOURCE_SERVICE.update(resource);
+                    // Delete with all resources at null priority.
+                    rest.setPropagationPriority(null);
+                    RESOURCE_SERVICE.update(rest);
                 });
-                resource.setPropagationPriority(RESOURCE_NAME_REST.equals(resource.getKey()) ? 0 : null);
-                provision.setUidOnCreate(schemaByResource.get(resource.getKey()));
-                RESOURCE_SERVICE.update(resource);
             }
-
-            String username = "syncope2013-" + getUUIDString();
-            UserCR userCR =
-                    new UserCR.Builder(SyncopeConstants.ROOT_REALM, username + "@test.com")
-                            .password("Password123")
-                            .plainAttr(new Attr.Builder("firstname").value(username).build())
-                            .plainAttr(new Attr.Builder("surname").value(username).build())
-                            .plainAttr(new Attr.Builder("email").value(username + "@test.com").build())
-                            .plainAttr(new Attr.Builder("ctype").value("00e09000000iZP5AAM").build())
-                            .plainAttr(new Attr.Builder("fullname").value(username).build())
-                            .plainAttr(new Attr.Builder("aLong").value("10").build())
-                            .plainAttr(new Attr.Builder("userId").value(username + "@test.com").build())
-                            .resources(RESOURCE_NAME_REST)
-                            .resources(RESOURCE_NAME_LDAP)
-                            .resources(RESOURCE_NAME_TESTDB)
-                            .build();
-            ProvisioningResult<UserTO> result = createUser(userCR);
-            UserTO created = result.getEntity();
-            String userKey = created.getKey();
-            cleanup.add(() -> USER_SERVICE.delete(userKey).close());
-            ResourceTO rest = resources.stream()
-                    .filter(resource -> RESOURCE_NAME_REST.equals(resource.getKey()))
-                    .findFirst().orElseThrow();
-            cleanup.add(() -> {
-                // Delete with all resources at null priority.
-                rest.setPropagationPriority(null);
-                RESOURCE_SERVICE.update(rest);
-            });
 
             assertEquals(3, result.getPropagationStatuses().size());
             assertEquals(schemaByResource.keySet(), result.getPropagationStatuses().stream()
@@ -2315,10 +2202,6 @@ public class UserIssuesITCase extends AbstractITCase {
                         .getValues(), schema);
             });
 
-            UserService userService = nullPriorityAsync
-                    ? SyncopeClient.nullPriorityAsync(
-                            CLIENT_FACTORY.create(ADMIN_UNAME, ADMIN_PWD).getService(UserService.class), true)
-                    : USER_SERVICE;
             List<BatchResponseItem> deleted;
             try (Response response = userService.deassociate(new ResourceDR.Builder()
                     .key(userKey)
