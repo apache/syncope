@@ -426,7 +426,6 @@ under the License.
     <connid.scim.version>1.1.0-SNAPSHOT</connid.scim.version>
     <connid.servicenow.version>1.0.4</connid.servicenow.version>
     <connid.okta.version>4.0.0-SNAPSHOT</connid.okta.version>
-    <connid.cmd.version>0.5</connid.cmd.version>
     <connid.kafka.version>1.0.0</connid.kafka.version>
     <connid.ldup.version>0.1.0</connid.ldup.version>
 
@@ -1662,12 +1661,6 @@ under the License.
                 <groupId>net.tirasa.connid.bundles.okta</groupId>
                 <artifactId>net.tirasa.connid.bundles.okta</artifactId>
                 <version>${connid.okta.version}</version>
-                <classifier>bundle</classifier>
-              </artifactItem>
-              <artifactItem>
-                <groupId>net.tirasa.connid.bundles</groupId>
-                <artifactId>net.tirasa.connid.bundles.cmd</artifactId>
-                <version>${connid.cmd.version}</version>
                 <classifier>bundle</classifier>
               </artifactItem>
               <artifactItem>
