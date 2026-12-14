@@ -20,8 +20,13 @@ under the License.
 # Fluxnova Modeler
 
 Browser-based BPMN modeler used by the Apache Syncope Console to edit Fluxnova process definitions, built on
-[bpmn-js](https://github.com/bpmn-io/bpmn-js) (with the Camunda 7 properties panel and moddle descriptor, matching
-Fluxnova's BPMN model).
+[bpmn-js](https://github.com/bpmn-io/bpmn-js) with the same Camunda 7-compatible moddle/properties-panel stack used by
+the [Fluxnova Modeler](https://github.com/finos/fluxnova-modeler) desktop application (Fluxnova 3.1.1 is a fork of
+Camunda 7 and keeps the `http://camunda.org/schema/1.0/bpmn` extension namespace).
+
+The `fluxnova-bpmn-moddle.json` and `fluxnova-bpmn-modeler-moddle.json` descriptors are adapted from the Fluxnova
+Modeler project (MIT license) so that saved definitions carry the Fluxnova modeler metadata
+(`modeler:executionPlatform`, `modeler:executionPlatformVersion`).
 
 The bundled assets live in `../resources/META-INF/resources/fluxnova-modeler/vendor` and are generated offline
 from `app.js` with the pinned dependency versions below:

@@ -20,10 +20,16 @@ import BpmnModeler from 'bpmn-js/lib/Modeler';
 import {
   BpmnPropertiesPanelModule,
   BpmnPropertiesProviderModule,
-  CamundaPlatformPropertiesProviderModule
+  CamundaPlatformPropertiesProviderModule as FluxnovaPlatformPropertiesProviderModule
 } from 'bpmn-js-properties-panel';
 import camundaPlatformBehaviors from 'camunda-bpmn-js-behaviors/lib/camunda-platform';
 import camundaModdleDescriptor from 'camunda-bpmn-moddle/resources/camunda.json';
+import fluxnovaBpmnModdleDescriptor from './fluxnova-bpmn-moddle.json';
+import fluxnovaModelerModdleDescriptor from './fluxnova-bpmn-modeler-moddle.json';
+
+const FLUXNOVA_VERSION = '3.1.1';
+const FLUXNOVA_NS = 'http://fluxnova.finos.org/schema/1.0/bpmn';
+const MODELER_NS = 'http://fluxnova.finos.org/schema/modeler/1.0';
 
 const params = new URLSearchParams(window.location.search);
 const processKey = params.get('key');
@@ -52,11 +58,13 @@ if (!processKey) {
     additionalModules: [
       BpmnPropertiesPanelModule,
       BpmnPropertiesProviderModule,
-      CamundaPlatformPropertiesProviderModule,
+      FluxnovaPlatformPropertiesProviderModule,
       camundaPlatformBehaviors
     ],
     moddleExtensions: {
-      camunda: camundaModdleDescriptor
+      camunda: camundaModdleDescriptor,
+      fluxnova: fluxnovaBpmnModdleDescriptor,
+      modeler: fluxnovaModelerModdleDescriptor
     }
   });
 
@@ -77,7 +85,22 @@ if (!processKey) {
     setDirty(true);
   });
 
+  const markFluxnova = function () {
+    const root = modeler.get('canvas').getRootElement();
+    if (!root || !root.businessObject) {
+      return;
+    }
+
+    const definitions = root.businessObject;
+    definitions.$attrs = definitions.$attrs || {};
+    definitions.$attrs['xmlns:fluxnova'] = FLUXNOVA_NS;
+    definitions.$attrs['xmlns:modeler'] = MODELER_NS;
+    definitions.set('modeler:executionPlatform', 'Fluxnova Platform');
+    definitions.set('modeler:executionPlatformVersion', FLUXNOVA_VERSION);
+  };
+
   const currentXml = async function () {
+    markFluxnova();
     const result = await modeler.saveXML({ format: true });
     return result.xml;
   };

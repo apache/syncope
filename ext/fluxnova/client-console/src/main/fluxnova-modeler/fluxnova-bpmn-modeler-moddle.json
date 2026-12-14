@@ -1,0 +1,21 @@
+{
+  "name": "Modeler",
+  "uri": "http://fluxnova.finos.org/schema/modeler/1.0",
+  "prefix": "modeler",
+  "xml": {
+    "tagAlias": "lowerCase"
+  },
+  "associations": [],
+  "types": [
+    {
+      "name": "Definitions",
+      "isAbstract": true,
+      "extends": ["bpmn:Definitions"],
+      "properties": [
+        { "name": "executionPlatform", "isAttr": true, "type": "String" },
+        { "name": "executionPlatformVersion", "isAttr": true, "type": "String" }
+      ]
+    }
+  ],
+  "enumerations": []
+}
