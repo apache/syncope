@@ -60,8 +60,9 @@ import org.springframework.core.task.AsyncTaskExecutor;
  * Tasks related to resources with NULL priority run after prioritized tasks. Tasks whose provision configures
  * uidOnCreate run sequentially in the caller's thread, regardless of nullPriorityAsync. The remaining tasks
  * run concurrently afterwards.
- * Failure during execution of a task related to resource with non-NULL priority are treated as fatal and will interrupt
- * the whole process, resulting in a global failure.
+ * Failure during execution of a task related to resource with non-NULL priority is treated as fatal and will interrupt
+ * the whole process, resulting in a global failure; failures of the tasks related to resources with NULL priority,
+ * including the uidOnCreate ones, are just reported.
  */
 public class PriorityPropagationTaskExecutor extends AbstractPropagationTaskExecutor {
 
@@ -175,10 +176,10 @@ public class PriorityPropagationTaskExecutor extends AbstractPropagationTaskExec
                 if (taskInfo.getResource().getPropagationPriority() != null) {
                     prioritizedTasks.add(taskInfo);
                 } else {
-                    taskInfo.getResource()
-                            .getProvisionByAnyType(taskInfo.getAnyType())
-                            .filter(provision -> StringUtils.isNotBlank(provision.getUidOnCreate()))
-                            .ifPresentOrElse(provision -> uidOnCreateTasks.add(taskInfo),
+                    taskInfo.getResource().getProvisionByAnyType(taskInfo.getAnyType()).
+                            filter(provision -> StringUtils.isNotBlank(provision.getUidOnCreate())).
+                            ifPresentOrElse(
+                                    provision -> uidOnCreateTasks.add(taskInfo),
                                     () -> concurrentTasks.add(taskInfo));
                 }
             }
@@ -212,7 +213,8 @@ public class PriorityPropagationTaskExecutor extends AbstractPropagationTaskExec
                 try {
                     newPropagationTaskCallable(taskInfo, reporter, executor).call();
                 } catch (Exception e) {
-                    LOG.error("Unexpected exception", e);
+                    LOG.error("Unexpected exception while executing propagation task on {}",
+                            taskInfo.getResource().getKey(), e);
                     reporter.onSuccessOrNonPriorityResourceFailures(
                             taskInfo, ExecStatus.FAILURE, e.getMessage(), null, null, null);
                 }

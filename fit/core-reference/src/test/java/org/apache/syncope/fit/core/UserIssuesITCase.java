@@ -2103,14 +2103,22 @@ public class UserIssuesITCase extends AbstractITCase {
         String firstUserKey;
         try {
             for (String schema : schemaByResource.values()) {
-                PlainSchemaTO plainSchema = new PlainSchemaTO();
-                plainSchema.setKey(schema);
-                plainSchema.setType(AttrSchemaType.String);
-                plainSchema.setReadonly(true);
-                try (Response response = SCHEMA_SERVICE.create(SchemaType.PLAIN, plainSchema)) {
-                    assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus(), schema);
-                    cleanup.add(() -> SCHEMA_SERVICE.delete(SchemaType.PLAIN, schema));
+                try {
+                    SCHEMA_SERVICE.read(SchemaType.PLAIN, schema);
+                } catch (SyncopeClientException e) {
+                    if (e.getType() != ClientExceptionType.NotFound) {
+                        throw e;
+                    }
+
+                    PlainSchemaTO plainSchema = new PlainSchemaTO();
+                    plainSchema.setKey(schema);
+                    plainSchema.setType(AttrSchemaType.String);
+                    plainSchema.setReadonly(true);
+                    try (Response response = SCHEMA_SERVICE.create(SchemaType.PLAIN, plainSchema)) {
+                        assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus(), schema);
+                    }
                 }
+                cleanup.add(() -> SCHEMA_SERVICE.delete(SchemaType.PLAIN, schema));
             }
 
             cleanup.add(() -> {
@@ -2159,6 +2167,8 @@ public class UserIssuesITCase extends AbstractITCase {
             firstUserKey = created.getKey();
             cleanup.add(() -> USER_SERVICE.delete(firstUserKey).close());
             if (restPriority != null) {
+                // set REST back to null priority, so that the cleanup deletion of the first user runs entirely
+                // in the non-fatal phase, as the deletion tested below
                 ResourceTO rest = resources.stream()
                         .filter(resource -> RESOURCE_NAME_REST.equals(resource.getKey()))
                         .findFirst().orElseThrow();
@@ -2208,12 +2218,27 @@ public class UserIssuesITCase extends AbstractITCase {
                         .getValues(), schema);
             });
 
+            // 2. deprovision from a single resource: uidOnCreate attribute is removed from the existing user
+            assertNotNull(parseBatchResponse(USER_SERVICE.deassociate(new ResourceDR.Builder().key(firstUserKey)
+                    .action(ResourceDeassociationAction.DEPROVISION).resource(RESOURCE_NAME_TESTDB).build())));
+            assertTrue(USER_SERVICE.read(firstUserKey).
+                    getPlainAttr(schemaByResource.get(RESOURCE_NAME_TESTDB)).isEmpty());
+
             UserCR secondUser = UserITCase.getUniqueSample("syncope2013@test.com");
             secondUser.getPlainAttrs().add(attr("aLong", "10"));
             secondUser.getResources().addAll(schemaByResource.keySet());
             String secondUserKey = createUser(secondUser).getEntity().getKey();
+            cleanup.add(() -> {
+                try {
+                    USER_SERVICE.delete(secondUserKey).close();
+                } catch (SyncopeClientException e) {
+                    if (e.getType() != ClientExceptionType.NotFound) {
+                        throw e;
+                    }
+                }
+            });
 
-            // 2. delete user from the resources, propagations on uidOnCreate resources are run subsequently
+            // 3. delete user from the resources, propagations on uidOnCreate resources are run subsequently
             if (nullPriorityAsync) {
                 SyncopeClient.nullPriorityAsync(
                                 CLIENT_FACTORY.create(ADMIN_UNAME, ADMIN_PWD).getService(UserService.class), true)
