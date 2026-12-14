@@ -30,7 +30,6 @@ import org.apache.syncope.core.provisioning.api.event.EntityLifecycleEvent;
 import org.flowable.engine.runtime.ProcessInstance;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 public interface UserRequestHandler {
 
@@ -81,8 +80,15 @@ public interface UserRequestHandler {
      *
      * @param event delete event
      */
-    @TransactionalEventListener
     void cancelByUser(EntityLifecycleEvent<Entity> event);
+
+    /**
+     * Get the username owning the process instance for the provided task id.
+     *
+     * @param taskId task id
+     * @return username owning the task's user request
+     */
+    String getUsername(String taskId);
 
     /**
      * Get the form matching the provided task id.
