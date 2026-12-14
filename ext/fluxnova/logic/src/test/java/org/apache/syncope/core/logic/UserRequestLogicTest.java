@@ -201,6 +201,7 @@ class UserRequestLogicTest {
     void claimFormDenied() {
         UserRequestForm form = new UserRequestForm();
         form.setUsername("user");
+        when(userRequestHandler.getUsername("task")).thenReturn("user");
         when(userRequestHandler.claimForm("task")).thenReturn(form);
 
         SyncopeClientException exception = assertThrows(
@@ -236,6 +237,8 @@ class UserRequestLogicTest {
     void submitFormWithoutPropagation() {
         UserRequestForm form = new UserRequestForm();
         form.setUsername("user");
+        form.setTaskId("task");
+        when(userRequestHandler.getUsername("task")).thenReturn("user");
 
         UserUR userUR = new UserUR.Builder("userKey").build();
         UserWorkflowResult<UserUR> wfResult = new UserWorkflowResult<>(
@@ -261,6 +264,8 @@ class UserRequestLogicTest {
     void submitFormWithPropagation() {
         UserRequestForm form = new UserRequestForm();
         form.setUsername("user");
+        form.setTaskId("task");
+        when(userRequestHandler.getUsername("task")).thenReturn("user");
 
         UserUR userUR = new UserUR.Builder("userKey").build();
         PropagationByResource<String> propByRes = new PropagationByResource<>();
@@ -274,6 +279,7 @@ class UserRequestLogicTest {
         UserTO userTO = new UserTO();
         userTO.setKey("userKey");
         User user = mock(User.class);
+        when(user.getUsername()).thenReturn("user");
         doReturn(Optional.of(user)).when(userDAO).findById("userKey");
         when(binder.getUserTO("userKey")).thenReturn(userTO);
         when(propagationManager.getUserUpdateTasks(any())).thenReturn(List.of());
