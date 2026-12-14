@@ -160,20 +160,18 @@ public class UserRequestLogic extends AbstractTransactionalLogic<EntityTO> {
 
     @PreAuthorize("isAuthenticated()")
     public UserRequestForm claimForm(final String taskId) {
-        UserRequestForm form = userRequestHandler.claimForm(taskId);
-        securityChecks(form.getUsername(),
+        securityChecks(userRequestHandler.getUsername(taskId),
                 FluxnovaEntitlement.USER_REQUEST_FORM_CLAIM,
                 "Claiming form " + taskId + " not allowed");
-        return form;
+        return userRequestHandler.claimForm(taskId);
     }
 
     @PreAuthorize("isAuthenticated()")
     public UserRequestForm unclaimForm(final String taskId) {
-        UserRequestForm form = userRequestHandler.unclaimForm(taskId);
-        securityChecks(form.getUsername(),
+        securityChecks(userRequestHandler.getUsername(taskId),
                 FluxnovaEntitlement.USER_REQUEST_FORM_UNCLAIM,
                 "Unclaiming form " + taskId + " not allowed");
-        return form;
+        return userRequestHandler.unclaimForm(taskId);
     }
 
     protected void evaluateKey(final String userKey) {
@@ -229,22 +227,18 @@ public class UserRequestLogic extends AbstractTransactionalLogic<EntityTO> {
 
     @PreAuthorize("isAuthenticated()")
     public ProvisioningResult<UserTO> submitForm(final UserRequestForm form, final boolean nullPriorityAsync) {
-        if (form.getUsername() == null) {
-            securityChecks(null,
-                    FluxnovaEntitlement.USER_REQUEST_FORM_SUBMIT,
-                    "Submitting forms not allowed");
-        } else {
-            securityChecks(form.getUsername(),
-                    FluxnovaEntitlement.USER_REQUEST_FORM_SUBMIT,
-                    "Submitting forms for user" + form.getUsername() + " not allowed");
-        }
+        String username = userRequestHandler.getUsername(form.getTaskId());
+        securityChecks(
+                username,
+                FluxnovaEntitlement.USER_REQUEST_FORM_SUBMIT,
+                "Submitting forms for user " + username + " not allowed");
 
         ProvisioningResult<UserTO> result = new ProvisioningResult<>();
 
         UserWorkflowResult<UserUR> wfResult = userRequestHandler.submitForm(form);
 
         // checked after form submission, so that the workflow can rely on loading the user itself
-        securityChecks(form.getUserUR());
+        securityChecks(wfResult.getResult());
 
         // propByRes can be made empty by the workflow definition if no propagation should occur 
         // (for example, with rejected users)

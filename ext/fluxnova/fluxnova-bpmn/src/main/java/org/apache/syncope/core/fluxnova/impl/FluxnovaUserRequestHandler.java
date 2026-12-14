@@ -75,8 +75,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionalEventListener;
 
-@Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = { Throwable.class })
 public class FluxnovaUserRequestHandler implements UserRequestHandler {
 
     protected static final Logger LOG = LoggerFactory.getLogger(UserRequestHandler.class);
@@ -207,6 +207,7 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
     }
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRED, rollbackFor = { Throwable.class })
     public UserRequest start(final String bpmnProcess, final User user, final WorkflowTaskExecInput inputVariables) {
         Map<String, Object> variables = new HashMap<>();
         variables.put(FluxnovaRuntimeUtils.WF_EXECUTOR, AuthContextUtils.getUsername());
@@ -231,6 +232,7 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
     }
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRED, rollbackFor = { Throwable.class })
     public Pair<ProcessInstance, String> parse(final String executionId) {
         ProcessInstance procInst = null;
         try {
@@ -248,6 +250,7 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
     }
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRED, rollbackFor = { Throwable.class })
     public void cancel(final ProcessInstance procInst, final String reason) {
         if (FluxnovaRuntimeUtils.WF_PROCESS_ID.equals(procInst.getProcessDefinitionKey())) {
             throw new WorkflowException(new IllegalArgumentException(
@@ -258,6 +261,7 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
     }
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRED, rollbackFor = { Throwable.class })
     public void cancelByProcessDefinition(final String processDefinitionId) {
         engine.getRuntimeService().
                 createProcessInstanceQuery().processDefinitionId(processDefinitionId).list().
@@ -266,6 +270,8 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
     }
 
     @Override
+    @TransactionalEventListener
+    @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = { Throwable.class })
     public void cancelByUser(final EntityLifecycleEvent<Entity> event) {
         if (AuthContextUtils.getDomain().equals(event.getDomain())
                 && event.getType() == SyncDeltaType.DELETE
@@ -340,6 +346,15 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
                 processInstanceId(procInstId).singleResult().getBusinessKey();
 
         return StringUtils.substringAfter(procBusinessKey, ":");
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, rollbackFor = { Throwable.class })
+    public String getUsername(final String taskId) {
+        Task task = getTask(taskId);
+
+        return userDAO.findUsername(getUserKey(task.getProcessInstanceId())).
+                orElseThrow(() -> new NotFoundException("User for task " + taskId));
     }
 
     protected void maskPasswords(final UserRequestForm formTO) {
@@ -427,6 +442,7 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
     }
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRED, rollbackFor = { Throwable.class })
     public UserRequestForm getForm(final String userKey, final String taskId) {
         TaskQuery query = engine.getTaskService().createTaskQuery().initializeFormKeys().taskId(taskId);
         if (userKey != null) {
@@ -533,6 +549,7 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
     }
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRED, rollbackFor = { Throwable.class })
     public UserRequestForm claimForm(final String taskId) {
         Pair<Task, TaskFormData> parsed = parseTask(taskId);
 
@@ -569,6 +586,7 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
     }
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRED, rollbackFor = { Throwable.class })
     public UserRequestForm unclaimForm(final String taskId) {
         Pair<Task, TaskFormData> parsed = parseTask(taskId);
 
@@ -603,6 +621,7 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
     }
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRED, rollbackFor = { Throwable.class })
     @SuppressWarnings("unchecked")
     public UserWorkflowResult<UserUR> submitForm(final UserRequestForm form) {
         Pair<Task, TaskFormData> parsed = parseTask(form.getTaskId());
