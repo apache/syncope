@@ -25,6 +25,7 @@ import java.util.List;
 import org.apache.syncope.common.lib.to.BpmnProcess;
 import org.apache.syncope.core.fluxnova.api.BpmnProcessManager;
 import org.apache.syncope.core.fluxnova.support.DomainProcessEngine;
+import org.apache.syncope.core.fluxnova.support.FluxnovaDiagramRenderer;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.workflow.api.WorkflowException;
 import org.finos.fluxnova.bpm.engine.ProcessEngineException;
@@ -88,9 +89,24 @@ public class FluxnovaBpmnProcessManager implements BpmnProcessManager {
     public void exportDiagram(final String key, final OutputStream os) {
         ProcessDefinition procDef = getLatestProcDef(key);
         try (InputStream diagramIS = engine.getRepositoryService().getProcessDiagram(procDef.getId())) {
-            diagramIS.transferTo(os);
+            if (diagramIS != null) {
+                diagramIS.transferTo(os);
+                return;
+            }
         } catch (IOException e) {
             LOG.error("While exporting diagram of process definition {}", procDef.getId(), e);
+            return;
+        }
+
+        // Fluxnova does not generate diagram resources on deployment: render from the BPMN DI information
+        try (InputStream procDefIS = engine.getRepositoryService().
+                getResourceAsStream(procDef.getDeploymentId(), procDef.getResourceName())) {
+            if (procDefIS == null) {
+                throw new NotFoundException("Process definition resource for " + key);
+            }
+            FluxnovaDiagramRenderer.render(procDefIS, os);
+        } catch (IOException e) {
+            throw new WorkflowException("While exporting diagram of process definition " + procDef.getId(), e);
         }
     }
 

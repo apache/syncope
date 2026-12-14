@@ -135,6 +135,55 @@ class FluxnovaBpmnProcessManagerTest {
     }
 
     @Test
+    void exportDiagramRenderedFromDefinition() throws IOException {
+        ProcessDefinition procDef = mock(ProcessDefinition.class);
+        when(procDef.getId()).thenReturn("procDefId");
+        when(procDef.getDeploymentId()).thenReturn("deployment");
+        when(procDef.getResourceName()).thenReturn("process.bpmn20.xml");
+        when(processDefinitionQuery.singleResult()).thenReturn(procDef);
+
+        String bpmn = """
+                <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                             xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC"
+                             xmlns:omgdi="http://www.omg.org/spec/DD/20100524/DI"
+                             targetNamespace="http://syncope.apache.org/processdef">
+                  <process id="p" isExecutable="true">
+                    <startEvent id="start" name="Start"/>
+                    <sequenceFlow id="flow" sourceRef="start" targetRef="end"/>
+                    <endEvent id="end" name="End"/>
+                  </process>
+                  <bpmndi:BPMNDiagram id="diagram">
+                    <bpmndi:BPMNPlane id="plane" bpmnElement="p">
+                      <bpmndi:BPMNShape id="start_shape" bpmnElement="start">
+                        <omgdc:Bounds x="10" y="10" width="36" height="36"/>
+                      </bpmndi:BPMNShape>
+                      <bpmndi:BPMNShape id="end_shape" bpmnElement="end">
+                        <omgdc:Bounds x="150" y="10" width="36" height="36"/>
+                      </bpmndi:BPMNShape>
+                      <bpmndi:BPMNEdge id="flow_edge" bpmnElement="flow">
+                        <omgdi:waypoint x="46" y="28"/>
+                        <omgdi:waypoint x="150" y="28"/>
+                      </bpmndi:BPMNEdge>
+                    </bpmndi:BPMNPlane>
+                  </bpmndi:BPMNDiagram>
+                </definitions>
+                """;
+        when(repositoryService.getResourceAsStream("deployment", "process.bpmn20.xml")).
+                thenReturn(new ByteArrayInputStream(bpmn.getBytes(StandardCharsets.UTF_8)));
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        manager.exportDiagram(FluxnovaRuntimeUtils.WF_PROCESS_ID, out);
+
+        byte[] png = out.toByteArray();
+        assertTrue(png.length > 8);
+        assertEquals((byte) 0x89, png[0]);
+        assertEquals('P', png[1]);
+        assertEquals('N', png[2]);
+        assertEquals('G', png[3]);
+    }
+
+    @Test
     void importProcess() {
         ProcessDefinition procDef = mock(ProcessDefinition.class);
         when(procDef.getKey()).thenReturn("process");

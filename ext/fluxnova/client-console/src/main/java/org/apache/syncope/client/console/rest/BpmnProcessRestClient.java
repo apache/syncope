@@ -67,7 +67,7 @@ public class BpmnProcessRestClient extends BaseRestClient {
 
         byte[] diagram;
         try {
-            diagram = response.readEntity(String.class).getBytes();
+            diagram = response.readEntity(byte[].class);
         } catch (Exception e) {
             LOG.error("Could not get workflow diagram", e);
             diagram = new byte[0];

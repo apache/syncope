@@ -46,4 +46,5 @@ npm install --no-audit --no-fund \
 ```
 
 The static CSS and BPMN icon font assets are copied from `bpmn-js/dist/assets` and
-`@bpmn-io/properties-panel/assets`.
+`@bpmn-io/properties-panel/dist/assets` (the `assets/properties-panel.css` entry is only a compatibility
+`@import` shim).

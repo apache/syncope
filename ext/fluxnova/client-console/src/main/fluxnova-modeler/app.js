@@ -178,7 +178,7 @@ if (!processKey) {
     }
   });
 
-  window.addEventListener('unload', function () {
+  window.addEventListener('pagehide', function () {
     if (window.opener && !window.opener.closed) {
       window.opener.location.reload();
     }
