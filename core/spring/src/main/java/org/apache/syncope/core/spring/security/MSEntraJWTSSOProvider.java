@@ -28,6 +28,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
@@ -113,22 +115,32 @@ public class MSEntraJWTSSOProvider implements JWTSSOProvider {
     @Override
     public Optional<ResolvedClaims> resolve(final JWTClaimsSet jwtClaims) {
         User authUser = userDAO.findByUsername(authUsername).orElse(null);
-        Set<SyncopeGrantedAuthority> authorities = Set.of();
-
-        Instant now = OffsetDateTime.now(ZoneOffset.UTC).toInstant();
-        Instant issued = jwtClaims.getIssueTime().toInstant();
-        Instant notBefore = jwtClaims.getNotBeforeTime().toInstant();
-        Instant expired = jwtClaims.getExpirationTime().toInstant();
-
-        if (authUser != null
-                && jwtClaims.getAudience().contains(appId)
-                && now.isAfter(issued.minus(clockSkew))
-                && now.isAfter(notBefore.minus(clockSkew))
-                && now.isBefore(expired.plus(clockSkew))) {
-
-            authorities = authDataAccessor.getAuthorities(authUser.getUsername(), null);
+        if (authUser == null) {
+            return Optional.empty();
         }
 
-        return authUser == null ? Optional.empty() : Optional.of(new ResolvedClaims(authUser, authorities));
+        List<String> audience = jwtClaims.getAudience();
+        Date issuedDate = jwtClaims.getIssueTime();
+        Date notBeforeDate = jwtClaims.getNotBeforeTime();
+        Date expiredDate = jwtClaims.getExpirationTime();
+        if (audience == null || !audience.contains(appId)
+                || issuedDate == null || notBeforeDate == null || expiredDate == null) {
+
+            return Optional.empty();
+        }
+
+        Instant now = OffsetDateTime.now(ZoneOffset.UTC).toInstant();
+        Instant issued = issuedDate.toInstant();
+        Instant notBefore = notBeforeDate.toInstant();
+        Instant expired = expiredDate.toInstant();
+        if (!now.isAfter(issued.minus(clockSkew))
+                || !now.isAfter(notBefore.minus(clockSkew))
+                || !now.isBefore(expired.plus(clockSkew))) {
+
+            return Optional.empty();
+        }
+
+        Set<SyncopeGrantedAuthority> authorities = authDataAccessor.getAuthorities(authUser.getUsername(), null);
+        return Optional.of(new ResolvedClaims(authUser, authorities));
     }
 }

@@ -19,7 +19,6 @@
 package org.apache.syncope.core.spring.security;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -122,7 +121,29 @@ public class MSEntraJWTSSOProviderTest {
                 .audience(APP_ID)
                 .build();
 
-        assertThrows(Exception.class, () -> provider.resolve(payload).orElseThrow());
+        assertTrue(provider.resolve(payload).isEmpty());
+    }
+
+    @Test
+    void resolveMissingAudience() {
+        MSEntraJWTSSOProvider provider = new MSEntraJWTSSOProvider(
+                userDAO, authDataAccessor, TENANT_ID, APP_ID, AUTH_USERNAME, Duration.ofMinutes(5), verifier());
+
+        when(userDAO.findByUsername(anyString())).thenAnswer(ic -> Optional.of(user));
+
+        Instant now = OffsetDateTime.now(ZoneOffset.UTC).toInstant();
+        Instant issued = now.minus(1, ChronoUnit.MINUTES);
+        Instant notBefore = now.minus(1, ChronoUnit.SECONDS);
+        Instant expiration = now.plus(59, ChronoUnit.MINUTES);
+
+        JWTClaimsSet payload = new JWTClaimsSet.Builder()
+                .issuer(TENANT_ID)
+                .issueTime(Date.from(issued))
+                .notBeforeTime(Date.from(notBefore))
+                .expirationTime(Date.from(expiration))
+                .build();
+
+        assertTrue(provider.resolve(payload).isEmpty());
     }
 
     @Test
@@ -168,7 +189,7 @@ public class MSEntraJWTSSOProviderTest {
                 .expirationTime(Date.from(expiration))
                 .build();
 
-        assertTrue(provider.resolve(payload).orElseThrow().authorities().isEmpty());
+        assertTrue(provider.resolve(payload).isEmpty());
     }
 
     @Test
@@ -191,7 +212,7 @@ public class MSEntraJWTSSOProviderTest {
                 .expirationTime(Date.from(expiration))
                 .build();
 
-        assertTrue(provider.resolve(payload).orElseThrow().authorities().isEmpty());
+        assertTrue(provider.resolve(payload).isEmpty());
     }
 
     @Test
@@ -240,7 +261,7 @@ public class MSEntraJWTSSOProviderTest {
                 .expirationTime(Date.from(expiration))
                 .build();
 
-        assertTrue(provider.resolve(payload).orElseThrow().authorities().isEmpty());
+        assertTrue(provider.resolve(payload).isEmpty());
     }
 
     @Test
@@ -289,7 +310,7 @@ public class MSEntraJWTSSOProviderTest {
                 .expirationTime(Date.from(expiration))
                 .build();
 
-        assertTrue(provider.resolve(payload).orElseThrow().authorities().isEmpty());
+        assertTrue(provider.resolve(payload).isEmpty());
     }
 
     @Test
