@@ -522,8 +522,8 @@ public abstract class AbstractITCase {
         }, Objects::nonNull);
         JsonNode beans = MAPPER.readTree(beansJSON);
 
-        JsonNode uwfAdapter = beans.findValues("uwfAdapter").getFirst();
-        IS_FLUXNOVA_ENABLED = uwfAdapter.get("resource").asString().contains("Fluxnova");
+        JsonNode uwfAdapter = beans.findValues("uwfAdapter").stream().findFirst().orElse(null);
+        IS_FLUXNOVA_ENABLED = beanDescription(uwfAdapter).contains("Fluxnova");
 
         JsonNode anySearchDAO = beans.findValues("anySearchDAO").stream().findFirst().orElse(null);
         String anySearchDAODescription = beanDescription(anySearchDAO);
