@@ -36,7 +36,7 @@ public class BpmnProcessITCase extends AbstractITCase {
 
     @BeforeAll
     public static void findDefault() {
-        assumeTrue(IS_WORKFLOW_ENABLED);
+        assumeTrue(IS_FLUXNOVA_ENABLED);
 
         BPMN_PROCESS_SERVICE.list().stream().
                 filter(BpmnProcess::isUserWorkflow).findAny().
@@ -46,7 +46,7 @@ public class BpmnProcessITCase extends AbstractITCase {
 
     @BeforeEach
     public void check() {
-        assumeTrue(IS_WORKFLOW_ENABLED);
+        assumeTrue(IS_FLUXNOVA_ENABLED);
     }
 
     @Test

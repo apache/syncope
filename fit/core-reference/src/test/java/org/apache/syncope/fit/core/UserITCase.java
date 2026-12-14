@@ -728,7 +728,7 @@ public class UserITCase extends AbstractITCase {
 
     @Test
     public void createActivate() {
-        assumeTrue(IS_WORKFLOW_ENABLED);
+        assumeTrue(IS_FLUXNOVA_ENABLED);
 
         UserCR userCR = getUniqueSample("createActivate@syncope.apache.org");
         userCR.getMemberships().add(new MembershipTO.Builder("268fed79-f440-4390-9435-b273768eb5d6").build());
@@ -761,7 +761,7 @@ public class UserITCase extends AbstractITCase {
 
         UserTO userTO = createUser(userCR).getEntity();
         assertNotNull(userTO);
-        assertEquals(IS_WORKFLOW_ENABLED
+        assertEquals(IS_FLUXNOVA_ENABLED
                 ? "active"
                 : "created", userTO.getStatus());
 
@@ -799,7 +799,7 @@ public class UserITCase extends AbstractITCase {
         userCR.getResources().add(RESOURCE_NAME_LDAP);
         UserTO userTO = createUser(userCR).getEntity();
         assertNotNull(userTO);
-        assertEquals(IS_WORKFLOW_ENABLED
+        assertEquals(IS_FLUXNOVA_ENABLED
                 ? "active"
                 : "created", userTO.getStatus());
         String userKey = userTO.getKey();

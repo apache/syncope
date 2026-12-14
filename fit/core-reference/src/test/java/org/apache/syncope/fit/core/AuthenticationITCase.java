@@ -577,7 +577,7 @@ public class AuthenticationITCase extends AbstractITCase {
 
     @Test
     public void issueSYNCOPE434() {
-        assumeTrue(IS_WORKFLOW_ENABLED);
+        assumeTrue(IS_FLUXNOVA_ENABLED);
 
         // 1. create user with group 'groupForWorkflowApproval' 
         // (users with group groupForWorkflowApproval are defined in workflow as subject to approval)
