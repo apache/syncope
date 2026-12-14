@@ -29,6 +29,11 @@ are particularly useful when it is needed to deal with architectural security co
 requires to run on a specific platform OS (say MS Windows) while Apache Syncope is deployed on another platform OS
 (say GNU/Linux).
 
+[NOTE]
+Regardless of the chosen location, only make available the connector bundles that are effectively used by the
+provisioning flows handled by the given deployment, removing any unused bundle: for security reasons, the fewer
+connector bundles are deployed, the smaller the attack surface.
+
 The `core.properties` file holds the configuration for defining which ConnId locations (either local or remote)
 will be considered.
 

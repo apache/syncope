@@ -23,6 +23,15 @@
 * for Maven project, in local sources;
 * for all distributions, at run-time.
 
+[WARNING]
+====
+For security reasons, deploy in the configured `bundles` directory (see <<connid-locations,ConnId locations>>) only
+the connector bundles that are effectively used by the provisioning flows handled by the given deployment, removing
+all the connector bundles which are not in use. +
+Each deployed bundle is loaded and made available to the application: unnecessary connector bundles only widen the
+attack surface.
+====
+
 ==== Local sources
 
 ===== Different version of predefined connector bundle
