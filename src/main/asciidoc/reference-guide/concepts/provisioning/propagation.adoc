@@ -79,13 +79,26 @@ endif::[]
 which implements the following logic:
 
 * sort the tasks according to the related resource's _priority_, then execute sequentially
-* tasks for resources with no priority are executed afterwards, concurrently
+* tasks for resources with no priority and configured with `uidOnCreate` are executed afterwards, sequentially, in the
+thread serving the request
+* all remaining tasks for resources with no priority are executed afterwards, concurrently
 * the execution of a given set of tasks is halted (and global failure is reported) whenever the first sequential task
 fails
-* status and eventual error message (in case of no resource priority) can be saved for reporting, in the case where the related
-external resource was configured with adequate tracing
+* status and eventual error message (in case of no resource priority) can be saved for reporting, in the case where the
+related external resource was configured with adequate tracing
 * minimize the set of operations to be actually performed onto the Identity Store by attempting to read the external
 object corresponding to the internal entity and comparing with the modifications provided
+
+[[propagation-uidoncreate]]
+[NOTE]
+.UID on create propagations
+====
+Propagations towards resources with `uidOnCreate` set - for create, update and delete tasks - are executed
+sequentially, in the thread serving the request, regardless of the value of the `X-Syncope-Null-Priority-Async` header:
+their outcome is awaited before proceeding.
+This is needed to guarantee consistency among multiple propagations that populate the `uidOnCreate` attribute of
+the same entity.
+====
 
 [[propagation-createorupdate]]
 [WARNING]
