@@ -111,13 +111,13 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
         // from the history service when the user request is built).
         StringBuilder query = new StringBuilder().
                 append("SELECT DISTINCT E.ID_,E.BUSINESS_KEY_,E.PROC_DEF_ID_,E.PROC_INST_ID_,HI.START_TIME_ FROM ")
-                        .append(engine.getManagementService().getTableName(ExecutionEntity.class))
-                        .append(" E LEFT JOIN ")
-                        .append(engine.getManagementService().getTableName(HistoricProcessInstanceEntity.class))
-                        .append(" HI ON HI.PROC_INST_ID_ = E.PROC_INST_ID_")
-                        .append(" WHERE E.BUSINESS_KEY_ NOT LIKE '")
-                        .append(FluxnovaRuntimeUtils.getProcBusinessKey(FluxnovaRuntimeUtils.WF_PROCESS_ID, "%"))
-                        .append('\'');
+                .append(engine.getManagementService().getTableName(ExecutionEntity.class))
+                .append(" E LEFT JOIN ")
+                .append(engine.getManagementService().getTableName(HistoricProcessInstanceEntity.class))
+                .append(" HI ON HI.PROC_INST_ID_ = E.PROC_INST_ID_")
+                .append(" WHERE E.BUSINESS_KEY_ NOT LIKE '")
+                .append(FluxnovaRuntimeUtils.getProcBusinessKey(FluxnovaRuntimeUtils.WF_PROCESS_ID, "%"))
+                .append('\'');
         if (userKey != null) {
             query.append(" AND E.BUSINESS_KEY_ LIKE '").
                     append(FluxnovaRuntimeUtils.getProcBusinessKey("%", userKey)).
@@ -465,44 +465,45 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
         Comparator<UserRequestForm> comparator = pageable.getSort().stream().map(clause -> {
             Comparator<UserRequestForm> order = null;
             switch (clause.getProperty().trim()) {
-                case "bpmnProcess" -> order =
-                        Comparator.comparing(UserRequestForm::getBpmnProcess,
-                                Comparator.nullsLast(Comparator.naturalOrder()));
+                case "bpmnProcess" ->
+                    order = Comparator.comparing(UserRequestForm::getBpmnProcess,
+                            Comparator.nullsLast(Comparator.naturalOrder()));
 
-                case "executionId" -> order =
-                        Comparator.comparing(UserRequestForm::getExecutionId,
-                                Comparator.nullsLast(Comparator.naturalOrder()));
+                case "executionId" ->
+                    order = Comparator.comparing(UserRequestForm::getExecutionId,
+                            Comparator.nullsLast(Comparator.naturalOrder()));
 
-                case "taskId" -> order =
-                        Comparator.comparing(UserRequestForm::getTaskId,
-                                Comparator.nullsLast(Comparator.naturalOrder()));
+                case "taskId" ->
+                    order = Comparator.comparing(UserRequestForm::getTaskId,
+                            Comparator.nullsLast(Comparator.naturalOrder()));
 
-                case "createTime" -> order =
-                        Comparator.comparing(UserRequestForm::getCreateTime,
-                                Comparator.nullsLast(Comparator.naturalOrder()));
+                case "createTime" ->
+                    order = Comparator.comparing(UserRequestForm::getCreateTime,
+                            Comparator.nullsLast(Comparator.naturalOrder()));
 
-                case "dueDate" -> order =
-                        Comparator.comparing(UserRequestForm::getDueDate,
-                                Comparator.nullsLast(Comparator.naturalOrder()));
+                case "dueDate" ->
+                    order = Comparator.comparing(UserRequestForm::getDueDate,
+                            Comparator.nullsLast(Comparator.naturalOrder()));
 
-                case "assignee" -> order =
-                        Comparator.comparing(UserRequestForm::getAssignee,
-                                Comparator.nullsLast(Comparator.naturalOrder()));
+                case "assignee" ->
+                    order = Comparator.comparing(UserRequestForm::getAssignee,
+                            Comparator.nullsLast(Comparator.naturalOrder()));
 
-                default -> LOG.warn("Form sort request by {}: unsupported, ignoring", clause.getProperty().trim());
+                default ->
+                    LOG.warn("Form sort request by {}: unsupported, ignoring", clause.getProperty().trim());
+            }
+            if (order == null) {
+                return null;
             }
             return clause.getDirection() == Sort.Direction.DESC ? order.reversed() : order;
         }).filter(Objects::nonNull).reduce((first, second) -> first.thenComparing(second)).orElse(null);
 
-        if (comparator != null) {
-            forms.sort(comparator);
-        }
+        Optional.ofNullable(comparator).ifPresent(forms::sort);
 
         int offset = pageable.getPageSize() * pageable.getPageNumber();
-        List<UserRequestForm> result = forms.stream().
-                skip(offset).limit(pageable.getPageSize()).toList();
+        List<UserRequestForm> result = forms.stream().skip(offset).limit(pageable.getPageSize()).toList();
 
-        return new SyncopePage<>(result, pageable, (long) forms.size());
+        return new SyncopePage<>(result, pageable, forms.size());
     }
 
     protected Pair<Task, TaskFormData> parseTask(final String taskId) {
@@ -627,13 +628,13 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
             Optional.ofNullable(FluxnovaRuntimeUtils.getVariable(
                     engine, procInstId, FluxnovaRuntimeUtils.USER_UR, UserUR.class)).ifPresent(stored -> {
 
-                stored.setPassword(form.getUserUR().getPassword());
-                engine.getRuntimeService().setVariable(procInstId, FluxnovaRuntimeUtils.USER_UR, stored);
-                engine.getRuntimeService().setVariable(
-                        procInstId,
-                        FluxnovaRuntimeUtils.ENCRYPTED_PWD,
-                        FluxnovaRuntimeUtils.encrypt(form.getUserUR().getPassword().getValue()));
-            });
+                        stored.setPassword(form.getUserUR().getPassword());
+                        engine.getRuntimeService().setVariable(procInstId, FluxnovaRuntimeUtils.USER_UR, stored);
+                        engine.getRuntimeService().setVariable(
+                                procInstId,
+                                FluxnovaRuntimeUtils.ENCRYPTED_PWD,
+                                FluxnovaRuntimeUtils.encrypt(form.getUserUR().getPassword().getValue()));
+                    });
         }
 
         engine.getRuntimeService().setVariable(procInstId, FluxnovaRuntimeUtils.TASK, "submit");

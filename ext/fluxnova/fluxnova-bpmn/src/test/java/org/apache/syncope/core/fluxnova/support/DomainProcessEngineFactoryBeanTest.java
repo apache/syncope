@@ -40,11 +40,18 @@ import org.springframework.transaction.PlatformTransactionManager;
 class DomainProcessEngineFactoryBeanTest {
 
     private final ApplicationContext ctx = mock(ApplicationContext.class);
+
     private final DataSource dataSource = mock(DataSource.class);
+
     private final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
+
     private final SpringProcessEngineConfiguration conf = mock(SpringProcessEngineConfiguration.class);
+
     private final ProcessEngine processEngine = mock(ProcessEngine.class);
+
+    @SuppressWarnings("unchecked")
     private final DomainHolder<DataSource> domainHolder = mock(DomainHolder.class);
+
     private final DomainProcessEngineFactoryBean factoryBean = new DomainProcessEngineFactoryBean(ctx);
 
     private void givenContext() {
@@ -97,7 +104,7 @@ class DomainProcessEngineFactoryBeanTest {
         when(domainHolder.getDomains()).thenReturn(Map.of("idm", dataSource, "am", dataSource));
         when(ctx.getBean(DomainHolder.class)).thenReturn(domainHolder);
 
-        DomainProcessEngine engine = factoryBean.getObject();
+        factoryBean.getObject();
         factoryBean.preDestroy();
 
         verify(processEngine, times(2)).close();
