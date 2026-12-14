@@ -33,6 +33,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.apache.syncope.common.lib.request.MembershipUR;
 import org.apache.syncope.common.lib.to.MembershipTO;
+import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.PatchOperation;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
@@ -168,7 +169,7 @@ class WorkflowSecurityChecksTest {
         when(manager.getRealm()).thenReturn(realm);
         doReturn(Optional.of(manager)).when(userDAO).findById("managerKey");
 
-        doThrow(new DelegatedAdministrationException("/odd", "USER", "managerKey")).
+        doThrow(new DelegatedAdministrationException("/odd", AnyTypeKind.USER.name(), "managerKey")).
                 when(userDAO).securityChecks(any(), anyString(), anyString(), any());
 
         assertThrows(

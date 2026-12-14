@@ -37,12 +37,15 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import org.apache.cxf.jaxrs.client.WebClient;
 import org.apache.syncope.client.lib.SyncopeClient;
 import org.apache.syncope.common.keymaster.client.api.StandardConfParams;
@@ -116,8 +119,11 @@ import org.apache.syncope.core.provisioning.java.propagation.LDAPPasswordPropaga
 import org.apache.syncope.fit.AbstractITCase;
 import org.identityconnectors.framework.common.objects.Name;
 import org.identityconnectors.framework.common.objects.OperationalAttributes;
+import org.identityconnectors.framework.common.objects.Uid;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -2079,5 +2085,192 @@ public class UserIssuesITCase extends AbstractITCase {
         GroupTO updatedGrp = GROUP_SERVICE.read(prGrp.getEntity().getKey());
         assertNotNull(updatedGrp.getgManager());
         assertEquals(GROUP_SERVICE.read("managingDirector").getKey(), updatedGrp.getgManager());
+    }
+
+    @ParameterizedTest(name = "REST priority {0}, nullPriorityAsync {1}")
+    @CsvSource(value = { "null, false", "null, true", "0, false", "0, true" }, nullValues = "null")
+    public void issueSYNCOPE2013(final Integer restPriority, final boolean nullPriorityAsync) throws IOException {
+        Map<String, String> schemaByResource =
+                Map.of(RESOURCE_NAME_REST, "syncope2013RestUid", RESOURCE_NAME_LDAP, "syncope2013LdapUid",
+                        RESOURCE_NAME_TESTDB, "syncope2013TestDbUid");
+        List<ResourceTO> resources = schemaByResource.keySet().stream().map(RESOURCE_SERVICE::read).toList();
+
+        AnyTypeClassTO minimalUser = ANY_TYPE_CLASS_SERVICE.read("minimal user");
+        List<String> schemasToAdd = schemaByResource.values().stream()
+                .filter(schema -> !minimalUser.getPlainSchemas().contains(schema))
+                .toList();
+        List<Runnable> cleanup = new ArrayList<>();
+        String firstUserKey;
+        try {
+            for (String schema : schemaByResource.values()) {
+                try {
+                    SCHEMA_SERVICE.read(SchemaType.PLAIN, schema);
+                } catch (SyncopeClientException e) {
+                    if (e.getType() != ClientExceptionType.NotFound) {
+                        throw e;
+                    }
+
+                    PlainSchemaTO plainSchema = new PlainSchemaTO();
+                    plainSchema.setKey(schema);
+                    plainSchema.setType(AttrSchemaType.String);
+                    plainSchema.setReadonly(true);
+                    try (Response response = SCHEMA_SERVICE.create(SchemaType.PLAIN, plainSchema)) {
+                        assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus(), schema);
+                    }
+                }
+                cleanup.add(() -> SCHEMA_SERVICE.delete(SchemaType.PLAIN, schema));
+            }
+
+            cleanup.add(() -> {
+                minimalUser.getPlainSchemas().removeAll(schemasToAdd);
+                ANY_TYPE_CLASS_SERVICE.update(minimalUser);
+            });
+            minimalUser.getPlainSchemas().addAll(schemasToAdd);
+            ANY_TYPE_CLASS_SERVICE.update(minimalUser);
+
+            for (ResourceTO resource : resources) {
+                Provision provision = resource.getProvision(AnyTypeKind.USER.name()).orElseThrow();
+                Integer originalPriority = resource.getPropagationPriority();
+                String originalUidOnCreate = provision.getUidOnCreate();
+                cleanup.add(() -> {
+                    resource.setPropagationPriority(originalPriority);
+                    provision.setUidOnCreate(originalUidOnCreate);
+                    RESOURCE_SERVICE.update(resource);
+                });
+                resource.setPropagationPriority(RESOURCE_NAME_REST.equals(resource.getKey()) ? restPriority : null);
+                provision.setUidOnCreate(schemaByResource.get(resource.getKey()));
+                RESOURCE_SERVICE.update(resource);
+            }
+
+            // 1. provision user with and without null-priority-async header, propagations on uidOnCreate resources
+            // are run subsequently
+            String username = "syncope2013-" + getUUIDString();
+            UserCR userCR =
+                    new UserCR.Builder(SyncopeConstants.ROOT_REALM, username + "@test.com").password("Password123")
+                            .plainAttr(new Attr.Builder("firstname").value(username).build())
+                            .plainAttr(new Attr.Builder("surname").value(username).build())
+                            .plainAttr(new Attr.Builder("email").value(username + "@test.com").build())
+                            .plainAttr(new Attr.Builder("ctype").value("00e09000000iZP5AAM").build())
+                            .plainAttr(new Attr.Builder("fullname").value(username).build())
+                            .plainAttr(new Attr.Builder("aLong").value("10").build())
+                            .plainAttr(new Attr.Builder("userId").value(username + "@test.com").build())
+                            .resources(RESOURCE_NAME_REST)
+                            .resources(RESOURCE_NAME_LDAP)
+                            .resources(RESOURCE_NAME_TESTDB)
+                            .build();
+            ProvisioningResult<UserTO> result = nullPriorityAsync ? SyncopeClient.nullPriorityAsync(
+                            CLIENT_FACTORY.create(ADMIN_UNAME, ADMIN_PWD).getService(UserService.class), true)
+                    .create(userCR)
+                    .readEntity(new GenericType<>() {
+                    }) : createUser(userCR);
+            UserTO created = result.getEntity();
+            firstUserKey = created.getKey();
+            cleanup.add(() -> USER_SERVICE.delete(firstUserKey).close());
+            if (restPriority != null) {
+                // set REST back to null priority, so that the cleanup deletion of the first user runs entirely
+                // in the non-fatal phase, as the deletion tested below
+                ResourceTO rest = resources.stream()
+                        .filter(resource -> RESOURCE_NAME_REST.equals(resource.getKey()))
+                        .findFirst().orElseThrow();
+                cleanup.add(() -> {
+                    rest.setPropagationPriority(null);
+                    RESOURCE_SERVICE.update(rest);
+                });
+            }
+
+            assertEquals(3, result.getPropagationStatuses().size());
+            assertEquals(schemaByResource.keySet(), result.getPropagationStatuses().stream()
+                    .map(PropagationStatus::getResource)
+                    .collect(Collectors.toSet()));
+            result.getPropagationStatuses()
+                    .forEach(status -> assertEquals(ExecStatus.SUCCESS, status.getStatus(), status.getResource()));
+
+            List<PropagationTaskTO> createTasks = await().atMost(MAX_WAIT_SECONDS, TimeUnit.SECONDS)
+                    .pollInterval(5, TimeUnit.SECONDS)
+                    .until(() -> TASK_SERVICE.search(
+                                    new TaskQuery.Builder(TaskType.PROPAGATION).anyTypeKind(AnyTypeKind.USER)
+                                            .entityKey(firstUserKey)
+                                            .build())
+                            .getResult()
+                            .stream()
+                            .map(PropagationTaskTO.class::cast)
+                            .toList(), tasks -> tasks.size() == 3);
+            assertEquals(3, createTasks.size());
+            assertEquals(schemaByResource.keySet(),
+                    createTasks.stream().map(PropagationTaskTO::getResource).collect(Collectors.toSet()));
+            createTasks.forEach(
+                    task -> assertEquals(ExecStatus.SUCCESS.name(), task.getLatestExecStatus(), task.getResource()));
+
+            // check that uidOnCreate attribute has been correctly set
+            UserTO persisted = USER_SERVICE.read(firstUserKey);
+            schemaByResource.forEach((resource, schema) -> {
+                ConnObject external = RESOURCE_SERVICE.readConnObject(resource, AnyTypeKind.USER.name(), firstUserKey);
+                List<String> uids = external.getAttr(Uid.NAME)
+                        .orElseThrow(() -> new AssertionError("Missing external UID on " + resource))
+                        .getValues();
+                assertEquals(1, uids.size(), resource);
+                assertFalse(uids.getFirst().isBlank(), resource);
+                assertEquals(uids, created.getPlainAttr(schema)
+                        .orElseThrow(() -> new AssertionError("Missing " + schema + " in create response"))
+                        .getValues(), schema);
+                assertEquals(uids, persisted.getPlainAttr(schema)
+                        .orElseThrow(() -> new AssertionError("Missing persisted " + schema))
+                        .getValues(), schema);
+            });
+
+            // 2. deprovision from a single resource: uidOnCreate attribute is removed from the existing user
+            assertNotNull(parseBatchResponse(USER_SERVICE.deassociate(new ResourceDR.Builder().key(firstUserKey)
+                    .action(ResourceDeassociationAction.DEPROVISION).resource(RESOURCE_NAME_TESTDB).build())));
+            assertTrue(USER_SERVICE.read(firstUserKey).
+                    getPlainAttr(schemaByResource.get(RESOURCE_NAME_TESTDB)).isEmpty());
+
+            UserCR secondUser = UserITCase.getUniqueSample("syncope2013@test.com");
+            secondUser.getPlainAttrs().add(attr("aLong", "10"));
+            secondUser.getResources().addAll(schemaByResource.keySet());
+            String secondUserKey = createUser(secondUser).getEntity().getKey();
+            cleanup.add(() -> {
+                try {
+                    USER_SERVICE.delete(secondUserKey).close();
+                } catch (SyncopeClientException e) {
+                    if (e.getType() != ClientExceptionType.NotFound) {
+                        throw e;
+                    }
+                }
+            });
+
+            // 3. delete user from the resources, propagations on uidOnCreate resources are run subsequently
+            if (nullPriorityAsync) {
+                SyncopeClient.nullPriorityAsync(
+                                CLIENT_FACTORY.create(ADMIN_UNAME, ADMIN_PWD).getService(UserService.class), true)
+                        .delete(secondUserKey);
+            } else {
+                USER_SERVICE.delete(secondUserKey);
+            }
+
+            List<PropagationTaskTO> deleteTasks = await().atMost(MAX_WAIT_SECONDS, TimeUnit.SECONDS)
+                    .pollInterval(5, TimeUnit.SECONDS)
+                    .until(() -> TASK_SERVICE.search(
+                                    new TaskQuery.Builder(TaskType.PROPAGATION).anyTypeKind(AnyTypeKind.USER)
+                                            .entityKey(secondUserKey)
+                                            .build())
+                            .getResult()
+                            .stream()
+                            .map(PropagationTaskTO.class::cast)
+                            .filter(task -> task.getOperation() == ResourceOperation.DELETE)
+                            .toList(), tasks -> tasks.size() >= 3);
+            assertEquals(3, deleteTasks.size());
+            assertEquals(schemaByResource.keySet(),
+                    deleteTasks.stream().map(PropagationTaskTO::getResource).collect(Collectors.toSet()));
+            deleteTasks.forEach(
+                    task -> assertEquals(ExecStatus.SUCCESS.name(), task.getLatestExecStatus(), task.getResource()));
+        } finally {
+            for (Runnable action : cleanup.reversed()) {
+                try {
+                    action.run();
+                } catch (Exception e) {
+                    LOG.error("SYNCOPE-2013 cleanup failed", e);
+                }
+            }
+        }
     }
 }
