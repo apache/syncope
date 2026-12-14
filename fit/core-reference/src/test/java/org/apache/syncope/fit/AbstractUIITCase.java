@@ -76,7 +76,7 @@ public abstract class AbstractUIITCase {
 
     protected static SyncopeService SYNCOPE_SERVICE;
 
-    protected static boolean IS_WORKFLOW_ENABLED = false;
+    protected static boolean IS_FLUXNOVA_ENABLED = false;
 
     protected static boolean IS_EXT_SEARCH_ENABLED = false;
 
@@ -110,9 +110,8 @@ public abstract class AbstractUIITCase {
         }, Objects::nonNull);
         JsonNode beans = JSON_MAPPER.readTree(beansJSON);
 
-        // The "uwfAdapter" bean is registered by the Fluxnova workflow engine
-        // is present in the deployed Core
-        IS_WORKFLOW_ENABLED = beans.findValues("uwfAdapter").stream().findFirst().isPresent();
+        JsonNode uwfAdapter = beans.findValues("uwfAdapter").getFirst();
+        IS_FLUXNOVA_ENABLED = uwfAdapter.get("resource").asString().contains("Fluxnova");
 
         JsonNode anySearchDAO = beans.findValues("anySearchDAO").getFirst();
         IS_EXT_SEARCH_ENABLED = anySearchDAO.get("type").asString().contains("Elasticsearch")

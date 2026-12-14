@@ -114,7 +114,7 @@ public class AuthenticatedITCase extends AbstractEnduserITCase {
 
         TESTER.assertRenderedPage(SelfResult.class);
 
-        assertEquals(IS_WORKFLOW_ENABLED ? "active" : "created", USER_SERVICE.read(username).getStatus());
+        assertEquals(IS_FLUXNOVA_ENABLED ? "active" : "created", USER_SERVICE.read(username).getStatus());
         assertEquals(newEmail, USER_SERVICE.read(username).getPlainAttr("email").orElseThrow().getValues().getFirst());
 
         TESTER.cleanupFeedbackMessages();
