@@ -165,17 +165,26 @@ public class PriorityPropagationTaskExecutor extends AbstractPropagationTaskExec
             final boolean nullPriorityAsync,
             final String executor) {
 
+        List<PropagationTaskInfo> prioritizedTasks = new ArrayList<>();
+        List<PropagationTaskInfo> uidOnCreateTasks = new ArrayList<>();
+        List<PropagationTaskInfo> concurrentTasks = new ArrayList<>();
+
         PropagationReporter reporter = new DefaultPropagationReporter();
         try {
-            List<PropagationTaskInfo> prioritizedTasks = taskInfos.stream().
-                    filter(task -> task.getResource().getPropagationPriority() != null).
-                    sorted(Comparator.comparing(task -> task.getResource().getPropagationPriority())).
-                    toList();
+            for (PropagationTaskInfo taskInfo : taskInfos) {
+                if (taskInfo.getResource().getPropagationPriority() != null) {
+                    prioritizedTasks.add(taskInfo);
+                } else {
+                    taskInfo.getResource()
+                            .getProvisionByAnyType(taskInfo.getAnyType())
+                            .filter(provision -> StringUtils.isNotBlank(provision.getUidOnCreate()))
+                            .ifPresentOrElse(provision -> uidOnCreateTasks.add(taskInfo),
+                                    () -> concurrentTasks.add(taskInfo));
+                }
+            }
+            prioritizedTasks.sort(Comparator.comparing(task -> task.getResource().getPropagationPriority()));
             LOG.debug("Propagation tasks sorted by priority, for serial execution: {}", prioritizedTasks);
-
-            List<PropagationTaskInfo> concurrentTasks = taskInfos.stream().
-                    filter(task -> !prioritizedTasks.contains(task)).
-                    toList();
+            LOG.debug("Propagation tasks uidOnCreate, for serial execution: {}", uidOnCreateTasks);
             LOG.debug("Propagation tasks for concurrent execution: {}", concurrentTasks);
 
             // first process priority resources sequentially and fail as soon as any propagation failure is reported
@@ -198,17 +207,6 @@ public class PriorityPropagationTaskExecutor extends AbstractPropagationTaskExec
                 }
             });
 
-            List<PropagationTaskInfo> uidOnCreateTasks = new ArrayList<>();
-            List<PropagationTaskInfo> remainingTasks = new ArrayList<>();
-
-            concurrentTasks.forEach(taskInfo -> {
-                taskInfo.getResource()
-                        .getProvisionByAnyType(taskInfo.getAnyType())
-                        .filter(provision -> StringUtils.isNotBlank(provision.getUidOnCreate()))
-                        .ifPresentOrElse(provision -> uidOnCreateTasks.add(taskInfo),
-                                () -> remainingTasks.add(taskInfo));
-            });
-
             // then process tasks related to resources with uidOnCreate set
             uidOnCreateTasks.forEach(taskInfo -> {
                 try {
@@ -219,8 +217,6 @@ public class PriorityPropagationTaskExecutor extends AbstractPropagationTaskExec
                             taskInfo, ExecStatus.FAILURE, e.getMessage(), null, null, null);
                 }
             });
-            concurrentTasks = remainingTasks;
-
             // finally process non-priority resources concurrently...
             if (!concurrentTasks.isEmpty()) {
                 CompletionService<TaskExec<PropagationTask>> completionService =
