@@ -517,12 +517,6 @@ Copyright 2011-2016 Tirasa S.r.l. All rights reserved.
 
 ==
 
-This product includes software developed by Flowable Leftovers.
-Copyright 2023 Tirasa
-Copyright 2017 Flowable
-
-==
-
 This product includes software developed by Groovy Security Sandbox
 Copyright (c) 2012-2020 Kohsuke Kawaguchi, CloudBees, Inc., other contributors
 Copyright (c) 2025 Tirasa
@@ -617,7 +611,7 @@ Copyright (c) 1997, 2024 Oracle and/or its affiliates. All rights reserved.
 
 ==
 
-This product includes software developed by the Flowable project.
+This product includes software developed by the Fluxnova project.
 
 ==
 
@@ -854,3 +848,12 @@ Copyright (c) 2014-2016 GitHub, Inc.
 This product includes software developed by the Web Services Description Language for Java project.
 Copyright (c) Dice.
 All Rights Reserved.
+==
+
+This product includes software developed by the bpmn.io project (bpmn-js, diagram-js, bpmn-moddle, moddle, moddle-xml, bpmn-js-properties-panel, @bpmn-io/properties-panel).
+Copyright (c) 2014-present Camunda Services GmbH
+
+==
+
+This product includes software developed by Camunda (camunda-bpmn-moddle, camunda-bpmn-js-behaviors).
+Copyright (c) Camunda Services GmbH

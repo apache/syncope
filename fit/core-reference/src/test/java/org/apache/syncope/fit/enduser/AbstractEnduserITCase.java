@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 import org.apache.syncope.client.enduser.EnduserProperties;
-import org.apache.syncope.client.enduser.FlowableEnduserContext;
+import org.apache.syncope.client.enduser.FluxnovaEnduserContext;
 import org.apache.syncope.client.enduser.IdRepoEnduserContext;
 import org.apache.syncope.client.enduser.OIDCC4UIEnduserContext;
 import org.apache.syncope.client.enduser.SAML2SP4UIEnduserContext;
@@ -71,7 +71,7 @@ public abstract class AbstractEnduserITCase extends AbstractUIITCase {
         SelfKeymasterClientContext.class,
         ZookeeperKeymasterClientContext.class,
         IdRepoEnduserContext.class,
-        FlowableEnduserContext.class,
+        FluxnovaEnduserContext.class,
         SAML2SP4UIEnduserContext.class,
         OIDCC4UIEnduserContext.class })
     @Configuration(proxyBeanMethods = false)

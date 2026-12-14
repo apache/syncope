@@ -19,21 +19,21 @@ under the License.
 -->
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" 
              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
-             xmlns:flowable="http://flowable.org/bpmn"
+             xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
              xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" 
              xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC" 
              xmlns:omgdi="http://www.omg.org/spec/DD/20100524/DI" 
              typeLanguage="http://www.w3.org/2001/XMLSchema" 
              expressionLanguage="http://www.w3.org/1999/XPath" 
-             targetNamespace="http://www.flowable.org/processdef">
+             targetNamespace="http://syncope.apache.org/processdef">
 
   <process id="verifyAddedVariables" name="Verify Added Variables" isExecutable="true">
-    <startEvent id="startevent1" name="Start" flowable:formFieldValidation="true"/>
-    <userTask id="testForm" name="Test Form" flowable:formKey="approval" flowable:formFieldValidation="true">
+    <startEvent id="startevent1" name="Start" camunda:formFieldValidation="true"/>
+    <userTask id="testForm" name="Test Form" camunda:formKey="approval" camunda:formFieldValidation="true">
       <extensionElements>
-        <flowable:formProperty id="approve" name="Approve?" type="boolean" variable="approve" required="true"/>
-        <flowable:formProperty id="providedVariable" name="Provided Variable" type="string" expression="${providedVariable}" writable="false"/>
-        <flowable:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
+        <camunda:formProperty id="approve" name="Approve?" type="boolean" variable="approve" required="true"/>
+        <camunda:formProperty id="providedVariable" name="Provided Variable" type="string" expression="${providedVariable}" writable="false"/>
+        <camunda:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
       </extensionElements>
     </userTask>
     <sequenceFlow id="sid-27C1484D-96E9-4B39-A129-F4AB14ABDF13" sourceRef="testForm" targetRef="endevent1"/>

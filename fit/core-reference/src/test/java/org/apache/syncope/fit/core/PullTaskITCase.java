@@ -306,7 +306,7 @@ public class PullTaskITCase extends AbstractTaskITCase {
             UserTO userTO = USER_SERVICE.read(inUserTO.getKey());
             assertNotNull(userTO);
             assertEquals(userName, userTO.getUsername());
-            assertEquals(IS_FLOWABLE_ENABLED
+            assertEquals(IS_WORKFLOW_ENABLED
                     ? "active" : "created", userTO.getStatus());
             assertEquals("test9@syncope.apache.org", userTO.getPlainAttr("email").
                     orElseThrow().getValues().getFirst());

@@ -79,7 +79,7 @@ https://camunda.org/[Camunda^] or http://jbpm.jboss.org/[jBPM^].
 [TIP]
 .Which workflow adapter for users?
 ====
-. Do you need <<approval,approval>> management? <<flowable-user-workflow-adapter,Flowable>>
+. Do you need <<approval,approval>> management? <<fluxnova-user-workflow-adapter,Fluxnova>>
 . If approval management is not needed, do you want to customize the internal user processing, or attach custom logic
 to it? Provide a Java class with your customizations, extending
 ifeval::["{snapshotOrRelease}" == "release"]
@@ -97,48 +97,49 @@ https://github.com/apache/syncope/tree/master/core/workflow-java/src/main/java/o
 endif::[]
 ====
 
-==== Flowable User Workflow Adapter
+==== Fluxnova User Workflow Adapter
 
-An advanced adapter is provided for Users, based on https://www.flowable.org/[Flowable^], one of reference open
+An advanced adapter is provided for Users, based on https://fluxnova.finos.org/[Fluxnova^], one of reference open
 source http://www.bpmn.org/[BPMN 2.0^] implementations.
 
 The
 ifeval::["{snapshotOrRelease}" == "release"]
-https://github.com/apache/syncope/blob/syncope-{docVersion}/ext/flowable/flowable-bpmn/src/main/java/org/apache/syncope/core/flowable/impl/FlowableUserWorkflowAdapter.java[FlowableUserWorkflowAdapter^]
+https://github.com/apache/syncope/blob/syncope-{docVersion}/ext/fluxnova/fluxnova-bpmn/src/main/java/org/apache/syncope/core/fluxnova/impl/FluxnovaUserWorkflowAdapter.java[FluxnovaUserWorkflowAdapter^]
 endif::[]
 ifeval::["{snapshotOrRelease}" == "snapshot"]
-https://github.com/apache/syncope/blob/master/ext/flowable/flowable-bpmn/src/main/java/org/apache/syncope/core/flowable/impl/FlowableUserWorkflowAdapter.java[FlowableUserWorkflowAdapter^]
+https://github.com/apache/syncope/blob/master/ext/fluxnova/fluxnova-bpmn/src/main/java/org/apache/syncope/core/fluxnova/impl/FluxnovaUserWorkflowAdapter.java[FluxnovaUserWorkflowAdapter^]
 endif::[]
 is bootstrapped from
 ifeval::["{snapshotOrRelease}" == "release"]
-https://github.com/apache/syncope/blob/syncope-{docVersion}/ext/flowable/flowable-bpmn/src/main/resources/userWorkflow.bpmn20.xml[userWorkflow.bpmn20.xml^]
+https://github.com/apache/syncope/blob/syncope-{docVersion}/ext/fluxnova/fluxnova-bpmn/src/main/resources/userWorkflow.bpmn20.xml[userWorkflow.bpmn20.xml^]
 endif::[]
 ifeval::["{snapshotOrRelease}" == "snapshot"]
-https://github.com/apache/syncope/blob/master/ext/flowable/flowable-bpmn/src/main/resources/userWorkflow.bpmn20.xml[userWorkflow.bpmn20.xml^]
+https://github.com/apache/syncope/blob/master/ext/fluxnova/fluxnova-bpmn/src/main/resources/userWorkflow.bpmn20.xml[userWorkflow.bpmn20.xml^]
 endif::[]
 and presents several advantages and more features, if compared to the default user adapter:
 
 . Besides mandatory statuses, which are modeled as BPMN `userTask` instances, more can be freely added
 at runtime, provided that adequate transitions and conditions are also inserted; more details about available BPMN
-constructs are available in the https://www.flowable.com/open-source/docs/bpmn/ch07b-BPMN-Constructs[Flowable User Guide^]. +
+constructs are available in the https://docs.fluxnova.finos.org/[Fluxnova Manual^]. +
 Additional statuses and transitions allow the internal processes of Apache Syncope to better adapt to suit organizational flows.
 . Custom logic can be injected into the workflow process by providing BPMN `serviceTask` instances.
-. Flowable forms are used for implementing <<approval,approval>>.
-. <<admin-console,admin console>> supports web-based graphical modeling of the workflow definition.
+. Fluxnova forms are used for implementing <<approval,approval>>.
+. <<admin-console,admin console>> provides a browser-based graphical BPMN modeler, based on
+https://bpmn.io/[bpmn.io^], to edit the workflow definition.
 
 [.text-center]
-image::userWorkflow.png[title="Default Flowable user workflow",alt="Default Flowable user workflow"] 
+image::userWorkflow.png[title="Default Fluxnova user workflow",alt="Default Fluxnova user workflow"] 
 
 ===== Approval
 
-Every transition in the Flowable user workflow definition can be subjected to approval.
+Every transition in the Fluxnova user workflow definition can be subjected to approval.
 
 The underlying idea is that some kind of self-modifications (group memberships, external resource assignments, ...)
 might not be allowed to 'plain' Users, as there could be conditions which require management approval.
 Managers could also be asked to complete the information provided before the requested operation is finished.
 
 In order to define an approval form, a dedicated BPMN `userTask` needs to be defined, following the rules established
-for Flowable forms.
+for Fluxnova forms.
 
 [NOTE]
 .What is required for administrators to manage approval?
@@ -152,7 +153,7 @@ The following conditions must be met, for an User `U` to act as administrator fo
 .. `USER_READ`
 . The BPMN `userTask` must either indicate `U` among `candidateUsers` or at least one of the groups assigned to `U`
 among `candidateGroups`, as required by
-https://www.flowable.com/open-source/docs/bpmn/ch07b-BPMN-Constructs#flowable-extensions-for-task-assignment[Flowable's task assignment rules^]
+https://fluxnova.finos.org/[Fluxnova's task assignment rules^]
 
 The special super-user `admin` is entitled to manage all approvals, even those not specifying any
 `candidateUsers` or `candidateGroups`.
@@ -161,20 +162,20 @@ The special super-user `admin` is entitled to manage all approvals, even those n
 [[sample-selfreg-approval]]
 .Approving self-registration
 ====
-The snippet below shows how to define an approval form in XML; the same operation can be performed via the GUI editor
-provided by <<admin-console,admin console>>.
+The snippet below shows how to define an approval form in XML; the same operation can be performed via the graphical
+modeler (or its XML editor) provided by <<admin-console,admin console>>.
 
 [source,xml]
 ----
 <userTask id="createApproval" name="Create approval"
-          flowable:candidateGroups="managingDirector"
-          flowable:formKey="createApproval"> // <1>
+          camunda:candidateGroups="managingDirector"
+          camunda:formKey="createApproval"> // <1>
   <extensionElements>
-    <flowable:formProperty id="username" name="Username" type="string"
+    <camunda:formProperty id="username" name="Username" type="string"
                            expression="${userTO.username}" writable="false"/> // <2>
-    <flowable:formProperty id="approve" name="Approve?" type="boolean"
+    <camunda:formProperty id="approve" name="Approve?" type="boolean"
                            variable="approve" required="true"/> // <3>
-    <flowable:formProperty id="rejectReason" name="Reason for rejecting" type="string"
+    <camunda:formProperty id="rejectReason" name="Reason for rejecting" type="string"
                            variable="rejectReason"/>
   </extensionElements>
 </userTask>
@@ -223,33 +224,33 @@ In this user request definition:
   <startEvent id="startevent1" name="Start"/>
   <endEvent id="endevent1" name="End"/>
   <sequenceFlow id="flow1" sourceRef="startevent1" targetRef="selectPrinter"/>
-  <userTask id="selectPrinter" name="Select printer" flowable:formKey="selectPrinter"
-            flowable:assignee="${wfExecutor}"> // <1>
+  <userTask id="selectPrinter" name="Select printer" camunda:formKey="selectPrinter"
+            camunda:assignee="${wfExecutor}"> // <1>
     <extensionElements>
-      <flowable:formProperty id="printer" name="Printer"
+      <camunda:formProperty id="printer" name="Printer"
                              variable="printer" type="dropdown" required="true"> // <2>
-        <flowable:value id="dropdownValueProvider" name="printersValueProvider"/>
-      </flowable:formProperty>
-      <flowable:formProperty id="printMode" name="Preferred print mode?" type="enum">
-        <flowable:value id="bw" name="Black / White"/>
-        <flowable:value id="color" name="Color"/>
-      </flowable:formProperty>
+        <camunda:value id="dropdownValueProvider" name="printersValueProvider"/>
+      </camunda:formProperty>
+      <camunda:formProperty id="printMode" name="Preferred print mode?" type="enum">
+        <camunda:value id="bw" name="Black / White"/>
+        <camunda:value id="color" name="Color"/>
+      </camunda:formProperty>
     </extensionElements>
   </userTask>
-  <userTask id="approvePrinter" name="Approve printer" flowable:formKey="approvePrinter"> // <3>
+  <userTask id="approvePrinter" name="Approve printer" camunda:formKey="approvePrinter"> // <3>
     <extensionElements>
-      <flowable:formProperty id="username" name="Username" type="string" 
+      <camunda:formProperty id="username" name="Username" type="string" 
                              expression="${userTO.username}" writable="false"/>
-      <flowable:formProperty id="printer" name="Selected printer" type="string" 
+      <camunda:formProperty id="printer" name="Selected printer" type="string" 
                              expression="${printer}" writable="false"/>
-      <flowable:formProperty id="approve" name="Approve?" type="boolean"
+      <camunda:formProperty id="approve" name="Approve?" type="boolean"
                              variable="approve" required="true"/>
     </extensionElements>
   </userTask>
   <sequenceFlow id="sid-D7047714-8E57-46B8-B6D4-4844DE330329"
                 sourceRef="selectPrinter" targetRef="approvePrinter"/>
   <serviceTask id="createARelationship" name="Create ARelationship"
-               flowable:delegateExpression="${createARelationship}"/> // <4>
+               camunda:delegateExpression="${createARelationship}"/> // <4>
   <sequenceFlow id="sid-33880AE7-35C6-4A39-8E5B-12D8BA53F042"
                 sourceRef="approvePrinter" targetRef="createARelationship"/>
   <sequenceFlow id="sid-831E1896-EDF9-4F7D-AA42-E86CC1F8C5D3"
@@ -257,23 +258,23 @@ In this user request definition:
 </process>
 ----
 <1> the first form defined is self-assigned to the user which has started this request
-<2> the `dropdown` type is a Syncope extension of the form property types supported by Flowable
+<2> the `dropdown` type is a Syncope extension of the form property types supported by Fluxnova
 and allows to inject a list of elements via the `dropdownValueProvider` value (with name `printersValueProvider` in this
 sample), which must be a Spring bean implementing the
 ifeval::["{snapshotOrRelease}" == "release"]
-https://github.com/apache/syncope/blob/syncope-{docVersion}/ext/flowable/flowable-bpmn/src/main/java/org/apache/syncope/core/flowable/api/DropdownValueProvider.java[DropdownValueProvider^]
+https://github.com/apache/syncope/blob/syncope-{docVersion}/ext/fluxnova/fluxnova-bpmn/src/main/java/org/apache/syncope/core/fluxnova/api/DropdownValueProvider.java[DropdownValueProvider^]
 endif::[]
 ifeval::["{snapshotOrRelease}" == "snapshot"]
-https://github.com/apache/syncope/blob/master/ext/flowable/flowable-bpmn/src/main/java/org/apache/syncope/core/flowable/api/DropdownValueProvider.java[DropdownValueProvider^]
+https://github.com/apache/syncope/blob/master/ext/fluxnova/fluxnova-bpmn/src/main/java/org/apache/syncope/core/fluxnova/api/DropdownValueProvider.java[DropdownValueProvider^]
 endif::[]
 interface
 <3> the second form is a traditional approval form, as seen <<sample-selfreg-approval,above>>
 <4> this is a
 ifeval::["{snapshotOrRelease}" == "release"]
-https://github.com/apache/syncope/blob/syncope-{docVersion}/ext/flowable/flowable-bpmn/src/main/java/org/apache/syncope/core/flowable/task/FlowableServiceTask.java[FlowableServiceTask^]
+https://github.com/apache/syncope/blob/syncope-{docVersion}/ext/fluxnova/fluxnova-bpmn/src/main/java/org/apache/syncope/core/fluxnova/task/FluxnovaServiceTask.java[FluxnovaServiceTask^]
 endif::[]
 ifeval::["{snapshotOrRelease}" == "snapshot"]
-https://github.com/apache/syncope/blob/master/ext/flowable/flowable-bpmn/src/main/java/org/apache/syncope/core/flowable/task/FlowableServiceTask.java[FlowableServiceTask^]
+https://github.com/apache/syncope/blob/master/ext/fluxnova/fluxnova-bpmn/src/main/java/org/apache/syncope/core/fluxnova/task/FluxnovaServiceTask.java[FluxnovaServiceTask^]
 endif::[]
 implementation which takes care of establishing the relationship
 ====

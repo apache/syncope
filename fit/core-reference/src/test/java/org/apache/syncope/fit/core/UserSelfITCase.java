@@ -102,7 +102,7 @@ public class UserSelfITCase extends AbstractITCase {
 
     @Test
     public void create() {
-        assumeTrue(IS_FLOWABLE_ENABLED);
+        assumeTrue(IS_WORKFLOW_ENABLED);
 
         // 1. self-registration as admin: failure
         try {
@@ -123,7 +123,7 @@ public class UserSelfITCase extends AbstractITCase {
 
     @Test
     public void createAndApprove() {
-        assumeTrue(IS_FLOWABLE_ENABLED);
+        assumeTrue(IS_WORKFLOW_ENABLED);
 
         // 1. self-create user with membership: goes 'createApproval' with resources and membership but no propagation
         UserCR userCR = UserITCase.getUniqueSample("anonymous@syncope.apache.org");
@@ -161,7 +161,7 @@ public class UserSelfITCase extends AbstractITCase {
 
     @Test
     public void createAndUnclaim() {
-        assumeTrue(IS_FLOWABLE_ENABLED);
+        assumeTrue(IS_WORKFLOW_ENABLED);
 
         // 1. self-create user with membership: goes 'createApproval' with resources and membership but no propagation
         UserCR userCR = UserITCase.getUniqueSample("anonymous@syncope.apache.org");
@@ -252,14 +252,14 @@ public class UserSelfITCase extends AbstractITCase {
                 readEntity(new GenericType<ProvisioningResult<UserTO>>() {
                 }).getEntity();
         assertNotNull(updated);
-        assertEquals(IS_FLOWABLE_ENABLED
+        assertEquals(IS_WORKFLOW_ENABLED
                 ? "active" : "created", updated.getStatus());
         assertTrue(updated.getUsername().endsWith("XX"));
     }
 
     @Test
     public void updateWithApproval() {
-        assumeTrue(IS_FLOWABLE_ENABLED);
+        assumeTrue(IS_WORKFLOW_ENABLED);
 
         // 1. create user as admin
         UserTO created = createUser(UserITCase.getUniqueSample("anonymous@syncope.apache.org")).getEntity();
@@ -323,7 +323,7 @@ public class UserSelfITCase extends AbstractITCase {
                 new GenericType<ProvisioningResult<UserTO>>() {
         }).getEntity();
         assertNotNull(deleted);
-        assertEquals(IS_FLOWABLE_ENABLED
+        assertEquals(IS_WORKFLOW_ENABLED
                 ? "deleteApproval" : null, deleted.getStatus());
     }
 
@@ -504,7 +504,7 @@ public class UserSelfITCase extends AbstractITCase {
 
     @Test
     public void createWithReject() {
-        assumeTrue(IS_FLOWABLE_ENABLED);
+        assumeTrue(IS_WORKFLOW_ENABLED);
 
         UserCR userCR = UserITCase.getUniqueSample("createWithReject@syncope.apache.org");
         userCR.getResources().add(RESOURCE_NAME_TESTDB);
@@ -580,7 +580,7 @@ public class UserSelfITCase extends AbstractITCase {
 
     @Test
     public void createWithApproval() {
-        assumeTrue(IS_FLOWABLE_ENABLED);
+        assumeTrue(IS_WORKFLOW_ENABLED);
 
         // read forms *before* any operation
         PagedResult<UserRequestForm> forms = USER_REQUEST_SERVICE.listForms(new UserRequestQuery.Builder().build());
@@ -667,7 +667,7 @@ public class UserSelfITCase extends AbstractITCase {
 
     @Test
     public void updateApproval() {
-        assumeTrue(IS_FLOWABLE_ENABLED);
+        assumeTrue(IS_WORKFLOW_ENABLED);
 
         // read forms *before* any operation
         PagedResult<UserRequestForm> forms = USER_REQUEST_SERVICE.listForms(
@@ -730,7 +730,7 @@ public class UserSelfITCase extends AbstractITCase {
 
     @Test
     public void availableTasks() {
-        assumeTrue(IS_FLOWABLE_ENABLED);
+        assumeTrue(IS_WORKFLOW_ENABLED);
 
         UserTO user = createUser(UserITCase.getUniqueSample("availableTasks@apache.org")).getEntity();
         assertEquals("active", user.getStatus());
@@ -744,7 +744,7 @@ public class UserSelfITCase extends AbstractITCase {
 
     @Test
     public void issueSYNCOPE15() {
-        assumeTrue(IS_FLOWABLE_ENABLED);
+        assumeTrue(IS_WORKFLOW_ENABLED);
 
         // read forms *before* any operation
         PagedResult<UserRequestForm> forms = USER_REQUEST_SERVICE.listForms(new UserRequestQuery.Builder().build());
@@ -804,7 +804,7 @@ public class UserSelfITCase extends AbstractITCase {
 
     @Test
     public void issueSYNCOPE1983Default() {
-        assumeFalse(IS_FLOWABLE_ENABLED);
+        assumeFalse(IS_WORKFLOW_ENABLED);
 
         // 1. create
         UserCR userCR = UserITCase.getUniqueSample("issueSYNCOPE1983@syncope.apache.org");
@@ -847,8 +847,8 @@ public class UserSelfITCase extends AbstractITCase {
     }
 
     @Test
-    public void issueSYNCOPE1983Flowable() {
-        assumeTrue(IS_FLOWABLE_ENABLED);
+    public void issueSYNCOPE1983() {
+        assumeTrue(IS_WORKFLOW_ENABLED);
 
         // 1. create
         UserCR userCR = UserITCase.getUniqueSample("issueSYNCOPE1983@syncope.apache.org");

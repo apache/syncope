@@ -19,32 +19,32 @@ under the License.
 -->
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" 
              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
-             xmlns:flowable="http://flowable.org/bpmn"
+             xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
              xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" 
              xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC" 
              xmlns:omgdi="http://www.omg.org/spec/DD/20100524/DI" 
              typeLanguage="http://www.w3.org/2001/XMLSchema" 
              expressionLanguage="http://www.w3.org/1999/XPath" 
-             targetNamespace="http://www.flowable.org/processdef">
+             targetNamespace="http://syncope.apache.org/processdef">
 
   <process id="directorGroupRequest" name="Assign director group" isExecutable="true">
     <startEvent id="startevent1" name="Start"/>
     <endEvent id="endevent1" name="End"/>
-    <userTask id="firstApproval" name="First approval" flowable:formKey="firstApproval" flowable:candidateGroups="managingDirector">
+    <userTask id="firstApproval" name="First approval" camunda:formKey="firstApproval" camunda:candidateGroups="managingDirector">
       <extensionElements>
-        <flowable:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
-        <flowable:formProperty id="firstLevelApprove" name="Approve?" type="boolean" variable="firstLevelApprove" required="true"/>
-        <flowable:formProperty id="rejectReason" name="Reason for rejecting" type="string" variable="rejectReason"/>
+        <camunda:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
+        <camunda:formProperty id="firstLevelApprove" name="Approve?" type="boolean" variable="firstLevelApprove" required="true"/>
+        <camunda:formProperty id="rejectReason" name="Reason for rejecting" type="string" variable="rejectReason"/>
       </extensionElements>
     </userTask>
-    <userTask id="secondApproval" name="Second approval" flowable:formKey="secondApproval" flowable:candidateGroups="root">
+    <userTask id="secondApproval" name="Second approval" camunda:formKey="secondApproval" camunda:candidateGroups="root">
       <extensionElements>
-        <flowable:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
-        <flowable:formProperty id="secondLevelApprove" name="Approve?" type="boolean" variable="secondLevelApprove" required="true"/>
-        <flowable:formProperty id="rejectReason" name="Reason for rejecting" type="string" variable="rejectReason"/>
+        <camunda:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
+        <camunda:formProperty id="secondLevelApprove" name="Approve?" type="boolean" variable="secondLevelApprove" required="true"/>
+        <camunda:formProperty id="rejectReason" name="Reason for rejecting" type="string" variable="rejectReason"/>
       </extensionElements>
     </userTask>
-    <serviceTask id="assignDirectorGroup" name="Assign director group" flowable:delegateExpression="${assignDirectorGroup}"/>
+    <serviceTask id="assignDirectorGroup" name="Assign director group" camunda:delegateExpression="${assignDirectorGroup}"/>
     <exclusiveGateway id="sid-1E2454BD-FAE9-4A15-B169-D41843A39C15" default="sid-338A4B20-89E9-46B2-8AB3-36291455051B"/>
     <sequenceFlow id="sid-A7C20EB5-AAE6-4CF3-A151-F1A9FA9207A0" sourceRef="firstApproval" targetRef="sid-1E2454BD-FAE9-4A15-B169-D41843A39C15"/>
     <sequenceFlow id="sid-92E7D60C-09E7-465A-8115-C60ACD06E955" sourceRef="secondApproval" targetRef="assignDirectorGroup"/>

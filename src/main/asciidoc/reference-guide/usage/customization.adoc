@@ -297,15 +297,15 @@ endif::[]
 The `@Bean` declarations from these classes can be customized as explained <<extending-configuration,above>>.
 
 [discrete]
-===== Enable the <<flowable-user-workflow-adapter>>
+===== Enable the <<fluxnova-user-workflow-adapter>>
 
 Add the following dependency to `core/pom.xml`:
 
 [source,xml,subs="verbatim,attributes"]
 ----
 <dependency>
-  <groupId>org.apache.syncope.ext.flowable</groupId>
-  <artifactId>syncope-ext-flowable-rest-cxf</artifactId>
+  <groupId>org.apache.syncope.ext.fluxnova</groupId>
+  <artifactId>syncope-ext-fluxnova-rest-cxf</artifactId>
   <version>${syncope.version}</version>
 </dependency>
 ----
@@ -537,28 +537,28 @@ Adding a new REST endpoint involves several operations:
 . create - in an extension's `rest-api` module or under `common` otherwise - a Java interface with package
 `org.apache.syncope.common.rest.api.service` and proper Jakarta RESTful Web Services annotations; check
 ifeval::["{snapshotOrRelease}" == "release"]
-https://github.com/apache/syncope/blob/syncope-{docVersion}/ext/flowable/rest-api/src/main/java/org/apache/syncope/common/rest/api/service/BpmnProcessService.java[BpmnProcessService^]
+https://github.com/apache/syncope/blob/syncope-{docVersion}/ext/fluxnova/rest-api/src/main/java/org/apache/syncope/common/rest/api/service/BpmnProcessService.java[BpmnProcessService^]
 endif::[]
 ifeval::["{snapshotOrRelease}" == "snapshot"]
-https://github.com/apache/syncope/blob/master/ext/flowable/rest-api/src/main/java/org/apache/syncope/common/rest/api/service/BpmnProcessService.java[BpmnProcessService^]
+https://github.com/apache/syncope/blob/master/ext/fluxnova/rest-api/src/main/java/org/apache/syncope/common/rest/api/service/BpmnProcessService.java[BpmnProcessService^]
 endif::[]
 for reference;
 . if needed, define supporting payload objects - in an extension's `common-lib` module or under `common` otherwise;
 check
 ifeval::["{snapshotOrRelease}" == "release"]
-https://github.com/apache/syncope/blob/syncope-{docVersion}/ext/flowable/common-lib/src/main/java/org/apache/syncope/common/lib/to/BpmnProcess.java[BpmnProcess^]
+https://github.com/apache/syncope/blob/syncope-{docVersion}/ext/fluxnova/common-lib/src/main/java/org/apache/syncope/common/lib/to/BpmnProcess.java[BpmnProcess^]
 endif::[]
 ifeval::["{snapshotOrRelease}" == "snapshot"]
-https://github.com/apache/syncope/blob/master/ext/flowable/common-lib/src/main/java/org/apache/syncope/common/lib/to/BpmnProcess.java[BpmnProcess^]
+https://github.com/apache/syncope/blob/master/ext/fluxnova/common-lib/src/main/java/org/apache/syncope/common/lib/to/BpmnProcess.java[BpmnProcess^]
 endif::[]
 for reference;
 . implement - in an extension's `rest-cxf` module or under `core` otherwise -  the interface defined above in a Java
 class with package `org.apache.syncope.core.rest.cxf.service`; check
 ifeval::["{snapshotOrRelease}" == "release"]
-https://github.com/apache/syncope/blob/syncope-{docVersion}/ext/flowable/rest-cxf/src/main/java/org/apache/syncope/core/rest/cxf/service/BpmnProcessServiceImpl.java[BpmnProcessServiceImpl^]
+https://github.com/apache/syncope/blob/syncope-{docVersion}/ext/fluxnova/rest-cxf/src/main/java/org/apache/syncope/core/rest/cxf/service/BpmnProcessServiceImpl.java[BpmnProcessServiceImpl^]
 endif::[]
 ifeval::["{snapshotOrRelease}" == "snapshot"]
-https://github.com/apache/syncope/blob/master/ext/flowable/rest-cxf/src/main/java/org/apache/syncope/core/rest/cxf/service/BpmnProcessServiceImpl.java[BpmnProcessServiceImpl^]
+https://github.com/apache/syncope/blob/master/ext/fluxnova/rest-cxf/src/main/java/org/apache/syncope/core/rest/cxf/service/BpmnProcessServiceImpl.java[BpmnProcessServiceImpl^]
 endif::[]
 for reference.
 
@@ -573,15 +573,15 @@ implementations, their package *must* be rooted under `org.apache.syncope.client
 available at runtime.
 
 [discrete]
-===== Enable the <<flowable-user-workflow-adapter>>
+===== Enable the <<fluxnova-user-workflow-adapter>>
 
 Add the following dependency to `console/pom.xml`:
 
 [source,xml,subs="verbatim,attributes"]
 ----
 <dependency>
-  <groupId>org.apache.syncope.ext.flowable</groupId>
-  <artifactId>syncope-ext-flowable-client-console</artifactId>
+  <groupId>org.apache.syncope.ext.fluxnova</groupId>
+  <artifactId>syncope-ext-fluxnova-client-console</artifactId>
   <version>${syncope.version}</version>
 </dependency>
 ----
@@ -637,15 +637,15 @@ implementations, their package *must* be rooted under `org.apache.syncope.client
 available at runtime.
 
 [discrete]
-===== Enable the <<flowable-user-workflow-adapter>>
+===== Enable the <<fluxnova-user-workflow-adapter>>
 
 Add the following dependency to `enduser/pom.xml`:
 
 [source,xml,subs="verbatim,attributes"]
 ----
 <dependency>
-  <groupId>org.apache.syncope.ext.flowable</groupId>
-  <artifactId>syncope-ext-flowable-client-enduser</artifactId>
+  <groupId>org.apache.syncope.ext.fluxnova</groupId>
+  <artifactId>syncope-ext-fluxnova-client-enduser</artifactId>
   <version>${syncope.version}</version>
 </dependency>
 ----

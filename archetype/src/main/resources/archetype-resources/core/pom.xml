@@ -122,8 +122,8 @@ under the License.
       
       <dependencies>
         <dependency>
-          <groupId>org.apache.syncope.ext.flowable</groupId>
-          <artifactId>syncope-ext-flowable-rest-cxf</artifactId>
+          <groupId>org.apache.syncope.ext.fluxnova</groupId>
+          <artifactId>syncope-ext-fluxnova-rest-cxf</artifactId>
           <version>${syncope.version}</version>
         </dependency>
 

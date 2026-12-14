@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+
+Third-party components bundled in ./vendor:
+- bpmn-js (https://github.com/bpmn-io/bpmn-js) - MIT license, including the
+  bpmn.io watermark clause
+- bpmn-js-properties-panel (https://github.com/bpmn-io/bpmn-js-properties-panel) - MIT license
+- @bpmn-io/properties-panel (https://github.com/bpmn-io/properties-panel) - MIT license
+- camunda-bpmn-moddle (https://github.com/camunda/camunda-bpmn-moddle) - MIT license
+- camunda-bpmn-js-behaviors (https://github.com/camunda/camunda-bpmn-js-behaviors) - MIT license
+- diagram-js, bpmn-moddle, moddle, moddle-xml, preact and other transitive dependencies - MIT/ISC/Apache-2.0
+-->
+<html>
+  <head>
+    <meta charset="UTF-8"/>
+    <title>Fluxnova Modeler</title>
+    <link rel="stylesheet" href="vendor/assets/diagram-js.css"/>
+    <link rel="stylesheet" href="vendor/assets/bpmn-js.css"/>
+    <link rel="stylesheet" href="vendor/assets/bpmn-font/css/bpmn.css"/>
+    <link rel="stylesheet" href="vendor/assets/properties-panel.css"/>
+    <style>
+      html, body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        font-family: sans-serif;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+      #toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border-bottom: 1px solid #ccc;
+        background: #f5f5f5;
+      }
+      #toolbar button {
+        padding: 4px 12px;
+        cursor: pointer;
+      }
+      #toolbar button:disabled {
+        cursor: default;
+        opacity: 0.5;
+      }
+      .xml-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border-bottom: 1px solid #ccc;
+        background: #f5f5f5;
+      }
+      .xml-toolbar button {
+        padding: 4px 12px;
+        cursor: pointer;
+      }
+      #processKey {
+        font-weight: bold;
+        margin-right: auto;
+      }
+      #status {
+        color: #333;
+      }
+      #status.error {
+        color: #b00020;
+      }
+      #workspace {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+      }
+      #canvas {
+        flex: 1;
+        position: relative;
+        min-width: 0;
+      }
+      #properties {
+        width: 320px;
+        border-left: 1px solid #ccc;
+        overflow-y: auto;
+      }
+      #xmlPanel {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 45%;
+        background: #fff;
+        border-top: 2px solid #999;
+        display: flex;
+        flex-direction: column;
+        z-index: 100;
+      }
+      #xmlPanel[hidden] {
+        display: none;
+      }
+      #xmlEditor {
+        flex: 1;
+        width: 100%;
+        box-sizing: border-box;
+        font-family: monospace;
+        font-size: 12px;
+        border: 0;
+        resize: none;
+        padding: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="toolbar">
+      <span id="processKey"></span>
+      <button id="save" type="button" disabled="disabled">Save</button>
+      <button id="reload" type="button">Reload</button>
+      <button id="xmlToggle" type="button">XML</button>
+      <span id="status" class="status"></span>
+    </div>
+    <div id="workspace">
+      <div id="canvas"></div>
+      <div id="properties"></div>
+    </div>
+    <div id="xmlPanel" hidden="hidden">
+      <div class="xml-toolbar">
+        <span style="margin-right: auto">Process definition XML</span>
+        <button id="applyXml" type="button">Apply</button>
+      </div>
+      <textarea id="xmlEditor" spellcheck="false"></textarea>
+    </div>
+    <script>
+      document.getElementById('processKey').textContent =
+        new URLSearchParams(window.location.search).get('key') || '';
+    </script>
+    <script src="vendor/fluxnova-modeler.bundle.js"></script>
+  </body>
+</html>

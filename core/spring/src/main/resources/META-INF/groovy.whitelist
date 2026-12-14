@@ -1429,66 +1429,30 @@ staticMethod org.apache.syncope.core.spring.security.AuthContextUtils getDomain
 staticMethod org.apache.syncope.core.spring.security.AuthContextUtils getUsername
 staticMethod org.apache.syncope.core.spring.security.AuthContextUtils getWho
 
-# Flowable workflow scripts
+# Fluxnova workflow scripts
 
-staticMethod org.flowable.common.engine.api.variable.VariableContainer empty
-method org.flowable.common.engine.api.variable.VariableContainer getTenantId
-method org.flowable.common.engine.api.variable.VariableContainer getVariable java.lang.String
-method org.flowable.common.engine.api.variable.VariableContainer getVariableNames
-method org.flowable.common.engine.api.variable.VariableContainer hasVariable java.lang.String
-method org.flowable.common.engine.api.variable.VariableContainer setTransientVariable java.lang.String java.lang.Object
-method org.flowable.common.engine.api.variable.VariableContainer setVariable java.lang.String java.lang.Object
-method org.flowable.variable.api.delegate.VariableScope getTransientVariable java.lang.String
-method org.flowable.variable.api.delegate.VariableScope getTransientVariableLocal java.lang.String
-method org.flowable.variable.api.delegate.VariableScope getTransientVariables
-method org.flowable.variable.api.delegate.VariableScope getTransientVariablesLocal
-method org.flowable.variable.api.delegate.VariableScope getVariable java.lang.String
-method org.flowable.variable.api.delegate.VariableScope getVariable java.lang.String boolean
-method org.flowable.variable.api.delegate.VariableScope getVariableInstance java.lang.String
-method org.flowable.variable.api.delegate.VariableScope getVariableInstance java.lang.String boolean
-method org.flowable.variable.api.delegate.VariableScope getVariableInstanceLocal java.lang.String
-method org.flowable.variable.api.delegate.VariableScope getVariableInstanceLocal java.lang.String boolean
-method org.flowable.variable.api.delegate.VariableScope getVariableInstances
-method org.flowable.variable.api.delegate.VariableScope getVariableInstances java.util.Collection
-method org.flowable.variable.api.delegate.VariableScope getVariableInstances java.util.Collection boolean
-method org.flowable.variable.api.delegate.VariableScope getVariableInstancesLocal
-method org.flowable.variable.api.delegate.VariableScope getVariableInstancesLocal java.util.Collection
-method org.flowable.variable.api.delegate.VariableScope getVariableInstancesLocal java.util.Collection boolean
-method org.flowable.variable.api.delegate.VariableScope getVariableLocal java.lang.String
-method org.flowable.variable.api.delegate.VariableScope getVariableLocal java.lang.String boolean
-method org.flowable.variable.api.delegate.VariableScope getVariableNames
-method org.flowable.variable.api.delegate.VariableScope getVariableNamesLocal
-method org.flowable.variable.api.delegate.VariableScope getVariables
-method org.flowable.variable.api.delegate.VariableScope getVariables java.util.Collection
-method org.flowable.variable.api.delegate.VariableScope getVariables java.util.Collection boolean
-method org.flowable.variable.api.delegate.VariableScope getVariablesLocal
-method org.flowable.variable.api.delegate.VariableScope getVariablesLocal java.util.Collection
-method org.flowable.variable.api.delegate.VariableScope getVariablesLocal java.util.Collection boolean
-method org.flowable.variable.api.delegate.VariableScope hasVariable java.lang.String
-method org.flowable.variable.api.delegate.VariableScope hasVariableLocal java.lang.String
-method org.flowable.variable.api.delegate.VariableScope hasVariables
-method org.flowable.variable.api.delegate.VariableScope hasVariablesLocal
-method org.flowable.variable.api.delegate.VariableScope removeTransientVariable java.lang.String
-method org.flowable.variable.api.delegate.VariableScope removeTransientVariableLocal java.lang.String
-method org.flowable.variable.api.delegate.VariableScope removeTransientVariables
-method org.flowable.variable.api.delegate.VariableScope removeTransientVariablesLocal
-method org.flowable.variable.api.delegate.VariableScope removeVariable java.lang.String
-method org.flowable.variable.api.delegate.VariableScope removeVariableLocal java.lang.String
-method org.flowable.variable.api.delegate.VariableScope removeVariables
-method org.flowable.variable.api.delegate.VariableScope removeVariables java.util.Collection
-method org.flowable.variable.api.delegate.VariableScope removeVariablesLocal
-method org.flowable.variable.api.delegate.VariableScope removeVariablesLocal java.util.Collection
-method org.flowable.variable.api.delegate.VariableScope setTransientVariable java.lang.String java.lang.Object
-method org.flowable.variable.api.delegate.VariableScope setTransientVariableLocal java.lang.String java.lang.Object
-method org.flowable.variable.api.delegate.VariableScope setTransientVariables java.util.Map
-method org.flowable.variable.api.delegate.VariableScope setTransientVariablesLocal java.util.Map
-method org.flowable.variable.api.delegate.VariableScope setVariable java.lang.String java.lang.Object
-method org.flowable.variable.api.delegate.VariableScope setVariable java.lang.String java.lang.Object boolean
-method org.flowable.variable.api.delegate.VariableScope setVariableLocal java.lang.String java.lang.Object
-method org.flowable.variable.api.delegate.VariableScope setVariableLocal java.lang.String java.lang.Object boolean
-method org.flowable.variable.api.delegate.VariableScope setVariables java.util.Map
-method org.flowable.variable.api.delegate.VariableScope setVariablesLocal java.util.Map
-staticMethod org.flowable.variable.api.delegate.VariableScope empty
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope getVariable java.lang.String
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope getVariableLocal java.lang.String
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope getVariableNames
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope getVariableNamesLocal
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope getVariables
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope getVariablesLocal
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope hasVariable java.lang.String
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope hasVariableLocal java.lang.String
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope hasVariables
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope hasVariablesLocal
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope removeVariable java.lang.String
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope removeVariableLocal java.lang.String
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope removeVariables
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope removeVariables java.util.Collection
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope removeVariablesLocal
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope removeVariablesLocal java.util.Collection
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope setVariable java.lang.String java.lang.Object
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope setVariable java.lang.String java.lang.Object boolean
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope setVariableLocal java.lang.String java.lang.Object
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope setVariableLocal java.lang.String java.lang.Object boolean
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope setVariables java.util.Map
+method org.finos.fluxnova.bpm.engine.delegate.VariableScope setVariablesLocal java.util.Map
 
 # ConnId objects used by correlation rules and reconciliation filters
 

@@ -77,7 +77,7 @@ under the License.
   </profiles>
   
   <modules>
-    <module>flowable</module>
+    <module>fluxnova</module>
     <module>saml2sp4ui</module>
     <module>oidcc4ui</module>
     <module>elasticsearch</module>

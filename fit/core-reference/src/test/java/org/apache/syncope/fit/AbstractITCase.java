@@ -417,7 +417,7 @@ public abstract class AbstractITCase {
 
     private static String LDAP_PASSWORD;
 
-    protected static boolean IS_FLOWABLE_ENABLED = false;
+    protected static boolean IS_WORKFLOW_ENABLED = false;
 
     protected static boolean IS_EXT_SEARCH_ENABLED = false;
 
@@ -522,8 +522,9 @@ public abstract class AbstractITCase {
         }, Objects::nonNull);
         JsonNode beans = MAPPER.readTree(beansJSON);
 
-        JsonNode uwfAdapter = beans.findValues("uwfAdapter").stream().findFirst().orElse(null);
-        IS_FLOWABLE_ENABLED = beanDescription(uwfAdapter).contains("Flowable");
+        // The "uwfAdapter" bean is registered by the Fluxnova workflow engine
+        // is present in the deployed Core
+        IS_WORKFLOW_ENABLED = beans.findValues("uwfAdapter").stream().findFirst().isPresent();
 
         JsonNode anySearchDAO = beans.findValues("anySearchDAO").stream().findFirst().orElse(null);
         String anySearchDAODescription = beanDescription(anySearchDAO);

@@ -30,7 +30,6 @@ import org.apache.syncope.core.spring.security.AuthDataAccessor;
 import org.apache.syncope.core.workflow.api.UserWorkflowAdapter;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfigureBefore;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
@@ -41,19 +40,18 @@ import org.springframework.context.annotation.Lazy;
 @Configuration(proxyBeanMethods = false)
 public class CoreReferenceContext {
 
-    @ConditionalOnClass(name = "org.apache.syncope.core.flowable.impl.FlowableUserWorkflowAdapter")
     @Bean
-    public EnableFlowableForTestUsers enableFlowableForTestUsers(final UserDAO userDAO) {
-        return new EnableFlowableForTestUsers(userDAO);
+    public EnableFluxnovaForTestUsers enableFluxnovaForTestUsers(final UserDAO userDAO) {
+        return new EnableFluxnovaForTestUsers(userDAO);
     }
 
     @Bean
     public ImplementationLookup implementationLookup(
             final DomainHolder<?> domainHolder,
             final UserWorkflowAdapter uwf,
-            final ObjectProvider<EnableFlowableForTestUsers> enableFlowableForTestUsers) {
+            final ObjectProvider<EnableFluxnovaForTestUsers> enableFluxnovaForTestUsers) {
 
-        return new ITImplementationLookup(domainHolder, uwf, enableFlowableForTestUsers);
+        return new ITImplementationLookup(domainHolder, uwf, enableFluxnovaForTestUsers);
     }
 
     @Bean

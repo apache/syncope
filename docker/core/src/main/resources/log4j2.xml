@@ -105,7 +105,7 @@ under the License.
     <asyncLogger name="org.springframework" additivity="false" level="INFO">
       <appender-ref ref="console"/>
     </asyncLogger>
-    <asyncLogger name="org.flowable" additivity="false" level="ERROR">
+    <asyncLogger name="org.finos.fluxnova" additivity="false" level="ERROR">
       <appender-ref ref="console"/>
     </asyncLogger>
     <asyncLogger name="liquibase" additivity="false" level="ERROR">

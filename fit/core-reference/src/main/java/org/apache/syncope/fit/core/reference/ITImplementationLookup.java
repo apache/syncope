@@ -212,16 +212,16 @@ public class ITImplementationLookup implements ImplementationLookup {
 
     private final UserWorkflowAdapter uwf;
 
-    private final ObjectProvider<EnableFlowableForTestUsers> enableFlowableForTestUsers;
+    private final ObjectProvider<EnableFluxnovaForTestUsers> enableFluxnovaForTestUsers;
 
     public ITImplementationLookup(
             final DomainHolder<?> domainHolder,
             final UserWorkflowAdapter uwf,
-            final ObjectProvider<EnableFlowableForTestUsers> enableFlowableForTestUsers) {
+            final ObjectProvider<EnableFluxnovaForTestUsers> enableFluxnovaForTestUsers) {
 
         this.domainHolder = domainHolder;
         this.uwf = uwf;
-        this.enableFlowableForTestUsers = enableFlowableForTestUsers;
+        this.enableFluxnovaForTestUsers = enableFluxnovaForTestUsers;
     }
 
     @Override
@@ -235,9 +235,12 @@ public class ITImplementationLookup implements ImplementationLookup {
     public void load(final String domain) {
         Object v = domainHolder.getDomains().get(domain);
 
-        // in case the Flowable extension is enabled, enable modifications for test users
-        enableFlowableForTestUsers.ifAvailable(efftu -> {
-            if (AopUtils.getTargetClass(uwf).getName().contains("Flowable") && v instanceof DataSource dataSource) {
+        // in case the Fluxnova workflow engine extension is enabled,
+        // enable modifications for test users
+        enableFluxnovaForTestUsers.ifAvailable(efftu -> {
+            String adapterClassName = AopUtils.getTargetClass(uwf).getName();
+            if (adapterClassName.contains("Fluxnova")
+                    && v instanceof DataSource dataSource) {
                 AuthContextUtils.runAsAdmin(domain, () -> efftu.init(dataSource));
             }
         });
