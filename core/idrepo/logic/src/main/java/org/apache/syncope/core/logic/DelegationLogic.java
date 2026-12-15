@@ -31,6 +31,7 @@ import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.Delegation;
 import org.apache.syncope.core.persistence.api.entity.user.User;
+import org.apache.syncope.core.persistence.api.utils.RealmUtils;
 import org.apache.syncope.core.provisioning.api.data.DelegationDataBinder;
 import org.apache.syncope.core.spring.security.AccessTokenManager;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
@@ -63,9 +64,21 @@ public class DelegationLogic extends AbstractTransactionalLogic<DelegationTO> {
     protected void securityChecks(final String delegating, final String entitlement) {
         Set<String> realms = AuthContextUtils.getAuthorizations().getOrDefault(entitlement, Set.of());
 
-        if (realms.isEmpty()
-                && (delegating == null || !delegating.equals(userDAO.findKey(AuthContextUtils.getUsername()).
-                        orElseThrow(() -> new NotFoundException("Could not find authenticated user"))))) {
+        User delegatingUser = delegating == null
+                ? null
+                : userDAO.findById(delegating).orElse(null);
+
+        if (delegatingUser == null) {
+            throw new DelegatedAdministrationException(realms.toString(), AnyTypeKind.USER.name(), delegating);
+        }
+
+        // a user can always manage their own delegations; when acting on behalf of another
+        // user, the delegating user must be in one of the realms where the entitlement is owned
+        boolean ownAccount = delegating.equals(userDAO.findKey(AuthContextUtils.getUsername()).orElse(null));
+
+        if (!ownAccount
+                && (realms.isEmpty()
+                || !RealmUtils.SubtreePredicate.of(realms).test(delegatingUser.getRealm().getFullPath()))) {
 
             throw new DelegatedAdministrationException(realms.toString(), AnyTypeKind.USER.name(), delegating);
         }
@@ -85,8 +98,14 @@ public class DelegationLogic extends AbstractTransactionalLogic<DelegationTO> {
     @PreAuthorize("isAuthenticated()")
     @Transactional(readOnly = true)
     public List<DelegationTO> list() {
-        if (AuthContextUtils.getAuthorizations().containsKey(IdRepoEntitlement.DELEGATION_LIST)) {
-            return delegationDAO.findAll().stream().map(binder::getDelegationTO).toList();
+        Set<String> realms = AuthContextUtils.getAuthorizations().getOrDefault(
+                IdRepoEntitlement.DELEGATION_LIST, Set.of());
+        if (!realms.isEmpty()) {
+            RealmUtils.SubtreePredicate canList = RealmUtils.SubtreePredicate.of(realms);
+            return delegationDAO.findAll().stream().
+                    filter(delegation -> canList.test(delegation.getDelegating().getRealm().getFullPath())).
+                    map(binder::getDelegationTO).
+                    toList();
         }
 
         User delegating = userDAO.findByUsername(AuthContextUtils.getUsername()).

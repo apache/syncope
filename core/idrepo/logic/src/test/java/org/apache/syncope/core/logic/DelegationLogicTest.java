@@ -18,6 +18,7 @@
  */
 package org.apache.syncope.core.logic;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -37,9 +38,11 @@ import org.apache.syncope.core.persistence.api.dao.DelegationDAO;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.Delegation;
+import org.apache.syncope.core.persistence.api.entity.Realm;
 import org.apache.syncope.core.persistence.api.entity.user.User;
 import org.apache.syncope.core.provisioning.api.data.DelegationDataBinder;
 import org.apache.syncope.core.spring.security.AccessTokenManager;
+import org.apache.syncope.core.spring.security.DelegatedAdministrationException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,6 +75,17 @@ class DelegationLogicTest {
         LogicTestAuth.clear();
     }
 
+    private static User user(final String key, final String username, final String realmPath) {
+        Realm realm = mock(Realm.class);
+        when(realm.getFullPath()).thenReturn(realmPath);
+
+        User user = mock(User.class);
+        when(user.getKey()).thenReturn(key);
+        when(user.getUsername()).thenReturn(username);
+        when(user.getRealm()).thenReturn(realm);
+        return user;
+    }
+
     @Test
     void readMissing() {
         doReturn(Optional.empty()).when(delegationDAO).findById("missing");
@@ -84,13 +98,14 @@ class DelegationLogicTest {
         LogicTestAuth.authenticate("admin", "Master",
                 Map.of(IdRepoEntitlement.DELEGATION_READ, Set.of(SyncopeConstants.ROOT_REALM)));
 
+        User delegating = user(DELEGATING, "delegating", SyncopeConstants.ROOT_REALM);
+        doReturn(Optional.of(delegating)).when(userDAO).findById(DELEGATING);
+
         Delegation delegation = mock(Delegation.class);
-        User delegating = mock(User.class);
         DelegationTO to = new DelegationTO();
         to.setKey("key");
 
         when(delegation.getDelegating()).thenReturn(delegating);
-        when(delegating.getKey()).thenReturn(DELEGATING);
         doReturn(Optional.of(delegation)).when(delegationDAO).findById("key");
         when(binder.getDelegationTO(delegation)).thenReturn(to);
 
@@ -109,7 +124,10 @@ class DelegationLogicTest {
         LogicTestAuth.authenticate("admin", "Master",
                 Map.of(IdRepoEntitlement.DELEGATION_LIST, Set.of(SyncopeConstants.ROOT_REALM)));
 
+        User delegating = user(DELEGATING, "delegating", SyncopeConstants.ROOT_REALM);
         Delegation delegation = mock(Delegation.class);
+        when(delegation.getDelegating()).thenReturn(delegating);
+
         DelegationTO to = new DelegationTO();
         to.setKey("key");
 
@@ -123,6 +141,9 @@ class DelegationLogicTest {
     void create() {
         LogicTestAuth.authenticate("admin", "Master",
                 Map.of(IdRepoEntitlement.DELEGATION_CREATE, Set.of(SyncopeConstants.ROOT_REALM)));
+
+        User delegating = user(DELEGATING, "delegating", SyncopeConstants.ROOT_REALM);
+        doReturn(Optional.of(delegating)).when(userDAO).findById(DELEGATING);
 
         DelegationTO to = new DelegationTO();
         to.setKey("key");
@@ -151,12 +172,13 @@ class DelegationLogicTest {
         LogicTestAuth.authenticate("admin", "Master",
                 Map.of(IdRepoEntitlement.DELEGATION_UPDATE, Set.of(SyncopeConstants.ROOT_REALM)));
 
+        User delegating = user(DELEGATING, "delegating", SyncopeConstants.ROOT_REALM);
+        doReturn(Optional.of(delegating)).when(userDAO).findById(DELEGATING);
+
         DelegationTO to = new DelegationTO();
         to.setKey("key");
         to.setDelegating(DELEGATING);
 
-        User delegating = mock(User.class);
-        when(delegating.getKey()).thenReturn(DELEGATING);
         Delegation delegation = mock(Delegation.class);
         when(delegation.getDelegated()).thenReturn(delegating);
         when(delegation.getDelegating()).thenReturn(delegating);
@@ -180,12 +202,13 @@ class DelegationLogicTest {
         LogicTestAuth.authenticate("admin", "Master",
                 Map.of(IdRepoEntitlement.DELEGATION_DELETE, Set.of(SyncopeConstants.ROOT_REALM)));
 
+        User delegating = user(DELEGATING, "delegating", SyncopeConstants.ROOT_REALM);
+        doReturn(Optional.of(delegating)).when(userDAO).findById(DELEGATING);
+
         Delegation delegation = mock(Delegation.class);
-        User delegating = mock(User.class);
         DelegationTO to = new DelegationTO();
         to.setKey("key");
 
-        when(delegating.getKey()).thenReturn(DELEGATING);
         when(delegation.getDelegating()).thenReturn(delegating);
         when(delegation.getDelegated()).thenAnswer(ic -> mock(User.class));
         doReturn(Optional.of(delegation)).when(delegationDAO).findById("key");
@@ -193,5 +216,134 @@ class DelegationLogicTest {
 
         assertSame(to, logic.delete("key"));
         verify(delegationDAO).deleteById("key");
+    }
+
+    @Test
+    void delegatingUserOutsideAuthorizedRealmsIsRejected() {
+        LogicTestAuth.authenticate("admin", "Master",
+                Map.of(IdRepoEntitlement.DELEGATION_CREATE, Set.of("/subrealm")));
+
+        User delegating = user("root-key", "root-user", "/");
+        doReturn(Optional.of(delegating)).when(userDAO).findById("root-key");
+
+        assertThrows(
+                DelegatedAdministrationException.class,
+                () -> logic.securityChecks("root-key", IdRepoEntitlement.DELEGATION_CREATE));
+    }
+
+    @Test
+    void delegatingUserInsideAuthorizedRealmsIsAccepted() {
+        LogicTestAuth.authenticate("admin", "Master",
+                Map.of(IdRepoEntitlement.DELEGATION_CREATE, Set.of("/subrealm")));
+
+        User delegating = user("sub-key", "sub-user", "/subrealm/child");
+        doReturn(Optional.of(delegating)).when(userDAO).findById("sub-key");
+
+        assertDoesNotThrow(() -> logic.securityChecks("sub-key", IdRepoEntitlement.DELEGATION_CREATE));
+    }
+
+    @Test
+    void ownAccountDelegationIsAcceptedWithoutEntitlement() {
+        LogicTestAuth.authenticate("subadmin", "Master");
+
+        User delegating = user("subadmin-key", "subadmin", "/subrealm");
+        doReturn(Optional.of(delegating)).when(userDAO).findById("subadmin-key");
+        doReturn(Optional.of("subadmin-key")).when(userDAO).findKey("subadmin");
+
+        assertDoesNotThrow(
+                () -> logic.securityChecks("subadmin-key", IdRepoEntitlement.DELEGATION_CREATE));
+    }
+
+    @Test
+    void ownAccountDelegationIsAcceptedWithEntitlementOnOwnRealm() {
+        LogicTestAuth.authenticate("subadmin", "Master",
+                Map.of(IdRepoEntitlement.DELEGATION_CREATE, Set.of("/subrealm")));
+
+        User delegating = user("subadmin-key", "subadmin", "/subrealm");
+        doReturn(Optional.of(delegating)).when(userDAO).findById("subadmin-key");
+        doReturn(Optional.of("subadmin-key")).when(userDAO).findKey("subadmin");
+
+        assertDoesNotThrow(
+                () -> logic.securityChecks("subadmin-key", IdRepoEntitlement.DELEGATION_CREATE));
+    }
+
+    @Test
+    void delegatingUserIsRejectedWithoutEntitlement() {
+        LogicTestAuth.authenticate("subadmin", "Master");
+
+        User delegating = user("other-key", "other-user", "/subrealm");
+        doReturn(Optional.of(delegating)).when(userDAO).findById("other-key");
+
+        assertThrows(
+                DelegatedAdministrationException.class,
+                () -> logic.securityChecks("other-key", IdRepoEntitlement.DELEGATION_CREATE));
+    }
+
+    @Test
+    void listFiltersByAuthorizedRealms() {
+        LogicTestAuth.authenticate("admin", "Master",
+                Map.of(IdRepoEntitlement.DELEGATION_LIST, Set.of("/subrealm")));
+
+        User rootDelegating = user("root-key", "root-user", "/");
+        User subrealmDelegating = user("sub-key", "sub-user", "/subrealm");
+
+        Delegation rootDelegation = mock(Delegation.class);
+        when(rootDelegation.getDelegating()).thenReturn(rootDelegating);
+        Delegation subrealmDelegation = mock(Delegation.class);
+        when(subrealmDelegation.getDelegating()).thenReturn(subrealmDelegating);
+
+        DelegationTO rootTO = new DelegationTO();
+        rootTO.setKey("root-delegation");
+        DelegationTO subrealmTO = new DelegationTO();
+        subrealmTO.setKey("subrealm-delegation");
+
+        doReturn(List.of(rootDelegation, subrealmDelegation)).when(delegationDAO).findAll();
+        when(binder.getDelegationTO(rootDelegation)).thenReturn(rootTO);
+        when(binder.getDelegationTO(subrealmDelegation)).thenReturn(subrealmTO);
+
+        assertEquals(List.of(subrealmTO), logic.list());
+    }
+
+    @Test
+    void listReturnsAllDelegationsForRootCaller() {
+        LogicTestAuth.authenticate("admin", "Master",
+                Map.of(IdRepoEntitlement.DELEGATION_LIST, Set.of(SyncopeConstants.ROOT_REALM)));
+
+        User rootDelegating = user("root-key", "root-user", "/");
+        User subrealmDelegating = user("sub-key", "sub-user", "/subrealm");
+
+        Delegation rootDelegation = mock(Delegation.class);
+        when(rootDelegation.getDelegating()).thenReturn(rootDelegating);
+        Delegation subrealmDelegation = mock(Delegation.class);
+        when(subrealmDelegation.getDelegating()).thenReturn(subrealmDelegating);
+
+        DelegationTO rootTO = new DelegationTO();
+        rootTO.setKey("root-delegation");
+        DelegationTO subrealmTO = new DelegationTO();
+        subrealmTO.setKey("subrealm-delegation");
+
+        doReturn(List.of(rootDelegation, subrealmDelegation)).when(delegationDAO).findAll();
+        when(binder.getDelegationTO(rootDelegation)).thenReturn(rootTO);
+        when(binder.getDelegationTO(subrealmDelegation)).thenReturn(subrealmTO);
+
+        assertEquals(List.of(rootTO, subrealmTO), logic.list());
+    }
+
+    @Test
+    void listWithoutDelegationListReturnsOnlyOwnDelegations() {
+        LogicTestAuth.authenticate("subadmin", "Master");
+
+        User subrealmDelegating = user("sub-key", "sub-user", "/subrealm");
+
+        Delegation subrealmDelegation = mock(Delegation.class);
+        when(subrealmDelegation.getDelegating()).thenReturn(subrealmDelegating);
+        DelegationTO subrealmTO = new DelegationTO();
+        subrealmTO.setKey("subrealm-delegation");
+
+        doReturn(Optional.of(subrealmDelegating)).when(userDAO).findByUsername("subadmin");
+        doReturn(List.of(subrealmDelegation)).when(delegationDAO).findByDelegating(subrealmDelegating);
+        when(binder.getDelegationTO(subrealmDelegation)).thenReturn(subrealmTO);
+
+        assertEquals(List.of(subrealmTO), logic.list());
     }
 }
