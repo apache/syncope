@@ -57,6 +57,8 @@ public abstract class CodeConsumerResource extends AbstractResource {
     protected ResourceResponse newResourceResponse(final Attributes attributes) {
         String authorizationCode = attributes.getRequest().getQueryParameters().
                 getParameterValue(OIDCConstants.CODE).toOptionalString();
+        String state = attributes.getRequest().getQueryParameters().
+                getParameterValue(OIDCConstants.STATE).toOptionalString();
 
         HttpServletRequest request = (HttpServletRequest) attributes.getRequest().getContainerRequest();
 
@@ -64,8 +66,9 @@ public abstract class CodeConsumerResource extends AbstractResource {
         OIDCLoginResponse response = service.login(
                 Session.get().getAttribute(OIDCConstants.REQUEST_ID).toString(),
                 request.getRequestURL().toString(),
+                Session.get().getAttribute(OIDCConstants.OP).toString(),
                 authorizationCode,
-                Session.get().getAttribute(OIDCConstants.OP).toString());
+                state);
 
         if (response.isSelfReg()) {
             UserTO newUser = new UserTO();

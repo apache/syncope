@@ -66,9 +66,9 @@ class OIDCC4UIServiceImplTest {
     @Test
     void loginDelegatesToLogic() {
         OIDCLoginResponse response = new OIDCLoginResponse();
-        when(logic.login("id", "https://client/callback", "code", "op")).thenReturn(response);
+        when(logic.login("id", "https://client/callback", "op", "code", "state")).thenReturn(response);
 
-        assertSame(response, service.login("id", "https://client/callback", "code", "op"));
+        assertSame(response, service.login("id", "https://client/callback", "op", "code", "state"));
     }
 
     @Test

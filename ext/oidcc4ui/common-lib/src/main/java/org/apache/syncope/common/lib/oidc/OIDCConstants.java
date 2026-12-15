@@ -24,6 +24,8 @@ public final class OIDCConstants {
 
     public static final String CODE = "code";
 
+    public static final String STATE = "state";
+
     public static final String OP = "op";
 
     public static final String REQUEST_ID = "requestId";
