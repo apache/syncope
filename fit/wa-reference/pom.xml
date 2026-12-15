@@ -154,14 +154,6 @@ under the License.
         <configuration>
           <images>
             <image>
-              <name>kennethreitz/httpbin</name>
-              <run>
-                <ports>
-                  <port>80:80</port>
-                </ports>
-              </run>
-            </image>
-            <image>
               <alias>openfga</alias>
               <name>openfga/openfga:${openfga.version}</name>
               <run>
