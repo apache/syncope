@@ -341,10 +341,8 @@ class OIDCC4UIProviderLogicTest {
     }
 
     private void verifyNoInteractionsWithCaches() {
-        verify(loginCache, never()).get(any());
-        verify(logoutCache, never()).get(any());
-        verify(loginCache, never()).add(any(), any());
-        verify(logoutCache, never()).add(any(), any());
+        verify(loginCache, never()).get(any(), any());
+        verify(logoutCache, never()).get(any(), any());
         verify(loginCache, never()).removeAll(any());
         verify(logoutCache, never()).removeAll(any());
     }

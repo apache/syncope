@@ -109,14 +109,7 @@ public class OIDCC4UILogic extends AbstractTransactionalLogic<EntityTO> {
             final OIDCC4UIProvider op,
             final String callbackUrl) {
 
-        return oidcClientCache.get(op.getName()).
-                map(oidcClient -> {
-                    Optional.ofNullable(callbackUrl).
-                            filter(c -> !c.equals(oidcClient.getCallbackUrl())).
-                            ifPresent(oidcClient::setCallbackUrl);
-                    return oidcClient;
-                }).
-                orElseGet(() -> oidcClientCache.add(op, callbackUrl));
+        return oidcClientCache.get(op, callbackUrl);
     }
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.ANONYMOUS + "')")

@@ -29,10 +29,10 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import org.apache.syncope.common.lib.to.OIDCC4UIProviderTO;
 import org.apache.syncope.core.persistence.api.entity.OIDCC4UIProvider;
@@ -47,7 +47,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Basic in-memory cache for available {@link OidcClient} instances.
+ * Basic in-memory cache for the {@link OidcConfiguration} of available OIDC providers.
+ * A fresh {@link OidcClient} is created for each request so that request-specific
+ * settings, such as the callback URL, are never shared across concurrent requests.
  */
 public class OIDCClientCache {
 
@@ -87,7 +89,7 @@ public class OIDCClientCache {
         Optional.ofNullable(metadata.getScopes()).ifPresent(s -> opTO.getScopes().addAll(s.toStringList()));
     }
 
-    protected final List<OidcClient> cache = Collections.synchronizedList(new ArrayList<>());
+    protected final Map<String, OidcConfiguration> cache = new ConcurrentHashMap<>();
 
     protected final boolean useNonce;
 
@@ -95,11 +97,18 @@ public class OIDCClientCache {
         useNonce = !(sessionStore instanceof NoOpSessionStore);
     }
 
-    public Optional<OidcClient> get(final String opName) {
-        return cache.stream().filter(c -> opName.equals(c.getName())).findFirst();
+    public OidcClient get(final OIDCC4UIProvider op, final String callbackUrl) {
+        OidcConfiguration cfg = cache.computeIfAbsent(op.getName(), name -> createConfiguration(op));
+
+        OidcClient client = new OidcClient(cfg);
+        client.setName(op.getName());
+        client.setCallbackUrlResolver(new NoParameterCallbackUrlResolver());
+        client.setCallbackUrl(callbackUrl);
+        client.init();
+        return client;
     }
 
-    public OidcClient add(final OIDCC4UIProvider op, final String callbackUrl) {
+    protected OidcConfiguration createConfiguration(final OIDCC4UIProvider op) {
         OidcConfiguration cfg = new OidcConfiguration();
         cfg.setClientId(op.getClientID());
         cfg.setSecret(op.getClientSecret());
@@ -155,17 +164,10 @@ public class OIDCClientCache {
         });
         ((StaticOidcOpMetadataResolver) cfg.getOpMetadataResolver()).init();
 
-        OidcClient client = new OidcClient(cfg);
-        client.setName(op.getName());
-        client.setCallbackUrlResolver(new NoParameterCallbackUrlResolver());
-        client.setCallbackUrl(callbackUrl);
-        client.init();
-
-        cache.add(client);
-        return client;
+        return cfg;
     }
 
     public boolean removeAll(final String opName) {
-        return cache.removeIf(c -> opName.equals(c.getName()));
+        return cache.remove(opName) != null;
     }
 }
