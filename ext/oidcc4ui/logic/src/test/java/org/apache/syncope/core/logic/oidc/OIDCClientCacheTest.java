@@ -20,6 +20,7 @@ package org.apache.syncope.core.logic.oidc;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -31,12 +32,16 @@ import com.nimbusds.oauth2.sdk.id.Issuer;
 import com.nimbusds.openid.connect.sdk.SubjectType;
 import com.nimbusds.openid.connect.sdk.op.OIDCProviderMetadata;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.List;
 import org.apache.syncope.core.persistence.api.entity.OIDCC4UIProvider;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.pac4j.core.context.session.SessionStore;
 import org.pac4j.oidc.client.OidcClient;
+import org.pac4j.oidc.config.OidcConfiguration;
+import org.pac4j.oidc.metadata.StaticOidcOpMetadataResolver;
 
 class OIDCClientCacheTest {
 
@@ -56,6 +61,39 @@ class OIDCClientCacheTest {
         return op;
     }
 
+    private OIDCC4UIProvider provider;
+
+    private OIDCClientCache cache;
+
+    @BeforeEach
+    void setUp() {
+        provider = mock(OIDCC4UIProvider.class);
+        when(provider.getName()).thenReturn("provider");
+
+        cache = new OIDCClientCache(NoOpSessionStore.INSTANCE) {
+
+            @Override
+            protected OidcConfiguration createConfiguration(final OIDCC4UIProvider op) {
+                OidcConfiguration cfg = new OidcConfiguration();
+                cfg.setClientId("clientId");
+                cfg.setSecret("clientSecret");
+                cfg.setScope("openid");
+
+                OIDCProviderMetadata metadata = new OIDCProviderMetadata(
+                        new Issuer("https://issuer.example"),
+                        List.of(SubjectType.PUBLIC),
+                        URI.create("https://issuer.example/jwks"));
+                metadata.setIDTokenJWSAlgs(new ArrayList<>(List.of(JWSAlgorithm.RS256)));
+                metadata.setAuthorizationEndpointURI(URI.create("https://issuer.example/authorize"));
+                metadata.setTokenEndpointURI(URI.create("https://issuer.example/token"));
+                cfg.setOpMetadataResolver(new StaticOidcOpMetadataResolver(cfg, metadata));
+                ((StaticOidcOpMetadataResolver) cfg.getOpMetadataResolver()).init();
+
+                return cfg;
+            }
+        };
+    }
+
     @Test
     void nonceOnlyWithRealSessionStore() {
         assertFalse(new OIDCClientCache(NoOpSessionStore.INSTANCE).useNonce);
@@ -63,32 +101,52 @@ class OIDCClientCacheTest {
     }
 
     @Test
-    void addGetAndRemove() {
-        OIDCClientCache cache = new OIDCClientCache(NoOpSessionStore.INSTANCE);
+    void getWithDiscoveryAndRemove() {
+        OIDCClientCache discoveryCache = new OIDCClientCache(NoOpSessionStore.INSTANCE);
 
-        assertTrue(cache.get("op").isEmpty());
-        assertFalse(cache.removeAll("op"));
+        assertFalse(discoveryCache.removeAll("op"));
 
         OIDCProviderMetadata metadata = new OIDCProviderMetadata(
                 new Issuer("https://op.example.com"),
                 List.of(SubjectType.PUBLIC),
                 URI.create("https://op.example.com/jwks"));
-        metadata.setIDTokenJWSAlgs(List.of(JWSAlgorithm.RS256));
+        metadata.setIDTokenJWSAlgs(new ArrayList<>(List.of(JWSAlgorithm.RS256)));
 
-        OIDCC4UIProvider provider = provider();
-        when(provider.getHasDiscovery()).thenReturn(true);
+        OIDCC4UIProvider op = provider();
+        when(op.getHasDiscovery()).thenReturn(true);
 
         try (MockedStatic<OIDCClientCache> mocked = mockStatic(OIDCClientCache.class)) {
             mocked.when(() -> OIDCClientCache.fetchMetadata("https://op.example.com")).thenReturn(metadata);
 
-            OidcClient client = cache.add(provider, "https://client.example.com/callback");
+            OidcClient client = discoveryCache.get(op, "https://client.example.com/callback");
 
-            assertSame(client, cache.get("op").orElseThrow());
             assertEquals("https://client.example.com/callback", client.getCallbackUrl());
             assertFalse(client.getConfiguration().isUseNonce());
         }
 
-        assertTrue(cache.removeAll("op"));
-        assertTrue(cache.get("op").isEmpty());
+        assertTrue(discoveryCache.removeAll("op"));
+        assertFalse(discoveryCache.removeAll("op"));
+    }
+
+    @Test
+    void perRequestCallbackUrlsAreIsolated() {
+        OidcClient legitimate = cache.get(provider, "https://syncope.example/oidcc4ui/code-consumer");
+        OidcClient attacker = cache.get(provider, "https://attacker.example/callback");
+
+        assertNotSame(legitimate, attacker);
+        assertEquals("https://syncope.example/oidcc4ui/code-consumer", legitimate.getCallbackUrl());
+        assertEquals("https://attacker.example/callback", attacker.getCallbackUrl());
+        assertSame(legitimate.getConfiguration(), attacker.getConfiguration());
+    }
+
+    @Test
+    void removeAllEvictsCachedConfiguration() {
+        OidcClient first = cache.get(provider, "https://syncope.example/oidcc4ui/code-consumer");
+
+        assertTrue(cache.removeAll(provider.getName()));
+        assertFalse(cache.removeAll(provider.getName()));
+
+        OidcClient second = cache.get(provider, "https://syncope.example/oidcc4ui/code-consumer");
+        assertNotSame(first.getConfiguration(), second.getConfiguration());
     }
 }
