@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Serializable;
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.Set;
@@ -76,7 +77,7 @@ public abstract class AbstractUIITCase {
 
     protected static SyncopeService SYNCOPE_SERVICE;
 
-    protected static boolean IS_FLOWABLE_ENABLED = false;
+    protected static boolean IS_FLUXNOVA_ENABLED = false;
 
     protected static boolean IS_EXT_SEARCH_ENABLED = false;
 
@@ -110,14 +111,28 @@ public abstract class AbstractUIITCase {
         }, Objects::nonNull);
         JsonNode beans = JSON_MAPPER.readTree(beansJSON);
 
-        JsonNode uwfAdapter = beans.findValues("uwfAdapter").getFirst();
-        IS_FLOWABLE_ENABLED = uwfAdapter.get("resource").asString().contains("Flowable");
+        JsonNode uwfAdapter = beans.findValues("uwfAdapter").stream().findFirst().orElse(null);
+        IS_FLUXNOVA_ENABLED = beanDescription(uwfAdapter).contains("Fluxnova");
 
         JsonNode anySearchDAO = beans.findValues("anySearchDAO").getFirst();
-        IS_EXT_SEARCH_ENABLED = anySearchDAO.get("type").asString().contains("Elasticsearch")
-                || anySearchDAO.get("type").asString().contains("OpenSearch");
+        String anySearchDAODescription = beanDescription(anySearchDAO);
+        IS_EXT_SEARCH_ENABLED = anySearchDAODescription.contains("Elasticsearch")
+                || anySearchDAODescription.contains("OpenSearch");
 
-        IS_NEO4J_PERSISTENCE = anySearchDAO.get("resource").asString().contains("neo4j");
+        IS_NEO4J_PERSISTENCE = anySearchDAODescription.contains("neo4j");
+    }
+
+    private static String beanDescription(final JsonNode bean) {
+        if (bean == null) {
+            return "";
+        }
+
+        // Native Image's actuator response has no "resource" field: use every descriptor field instead.
+        return List.of("resource", "type", "dependencies").stream().
+                map(bean::get).
+                filter(Objects::nonNull).
+                map(JsonNode::toString).
+                collect(Collectors.joining(" "));
     }
 
     protected static <V extends Serializable> Component findComponentByProp(

@@ -83,7 +83,7 @@ root (parent POM) [5.0.0-SNAPSHOT]
 │   ├── idm/                  - console/, lib/
 │   └── am/                   - console/, enduser/, lib/
 ├── ext/
-│   ├── flowable/             - Workflow engine integration (Flowable)
+│   ├── fluxnova/             - Workflow engine integration (Fluxnova)
 │   ├── saml2sp4ui/           - SAML 2.0 Service Provider for UIs
 │   ├── oidcc4ui/             - OpenID Connect for UIs
 │   ├── elasticsearch/        - Elasticsearch persistence
@@ -138,7 +138,7 @@ Note: Kubernetes Helm charts are **not** a top-level module; they live under `do
 - **Spring Data JPA** - `SyncopeJPARepository` extends `SimpleJpaRepository`
 - **Neo4j** - `core/persistence-neo4j`
 - **Elasticsearch** 9.5.6 / **OpenSearch** 3.9.0 (Java client 3.11.0) - optional persistence
-- **Flowable** 8.0.0 - workflow engine (`ext/flowable`); legacy 6.8.1 also referenced
+- **Fluxnova** 3.1.1 - workflow engine (`ext/fluxnova`)
 - **Debezium** 3.4 - CDC integration
 
 ### Connectors (ConnId bundles, configured via `connid.*.version`)

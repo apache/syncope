@@ -913,3 +913,33 @@ This is licensed under the MIT license, see above.
 
 For Wicket-Bootstrap (http://wb.agilecoders.de/):
 This is licensed under the AL 2.0, see above.
+==
+
+For bpmn-js (https://github.com/bpmn-io/bpmn-js):
+This is licensed under the MIT license, see above, with the additional condition that the
+bpmn.io watermark displayed on rendered diagrams must not be removed or changed.
+
+==
+
+For bpmn-js-properties-panel (https://github.com/bpmn-io/bpmn-js-properties-panel):
+This is licensed under the MIT license, see above.
+
+==
+
+For @bpmn-io/properties-panel (https://github.com/bpmn-io/properties-panel):
+This is licensed under the MIT license, see above.
+
+==
+
+For camunda-bpmn-moddle (https://github.com/camunda/camunda-bpmn-moddle):
+This is licensed under the MIT license, see above.
+
+==
+
+For camunda-bpmn-js-behaviors (https://github.com/camunda/camunda-bpmn-js-behaviors):
+This is licensed under the MIT license, see above.
+
+==
+
+For Fluxnova Modeler (https://github.com/finos/fluxnova-modeler):
+This is licensed under the MIT license, see above.

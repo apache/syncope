@@ -298,7 +298,7 @@ public class RestServiceExceptionMapper implements ExceptionMapper<Exception> {
     }
 
     protected static ResponseBuilder processBadRequestExceptions(final Exception ex) {
-        // This exception might be raised by Flowable (if enabled)
+        // This exception might be raised by Fluxnova (if enabled)
         Class<?> ibatisPersistenceException = null;
         try {
             ibatisPersistenceException = Class.forName("org.apache.ibatis.exceptions.PersistenceException");

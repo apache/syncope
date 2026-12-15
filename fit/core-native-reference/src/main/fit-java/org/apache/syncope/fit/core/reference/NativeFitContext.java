@@ -62,10 +62,10 @@ public class NativeFitContext {
     public static ImplementationLookup nativeFitImplementationLookup(
             final DomainHolder<?> domainHolder,
             final UserWorkflowAdapter uwf,
-            final ObjectProvider<EnableFlowableForTestUsers> enableFlowableForTestUsers) {
+            final ObjectProvider<EnableFluxnovaForTestUsers> enableFluxnovaForTestUsers) {
 
         return new NativeFitImplementationLookup(
-                new ITImplementationLookup(domainHolder, uwf, enableFlowableForTestUsers));
+                new ITImplementationLookup(domainHolder, uwf, enableFluxnovaForTestUsers));
     }
 
     public static NativeFitContentLoader nativeFitContentLoader(final DomainHolder<?> domainHolder) {

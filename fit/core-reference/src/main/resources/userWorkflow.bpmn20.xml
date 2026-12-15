@@ -19,28 +19,28 @@ under the License.
 -->
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" 
              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
-             xmlns:flowable="http://flowable.org/bpmn"
+             xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
              xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" 
              xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC" 
              xmlns:omgdi="http://www.omg.org/spec/DD/20100524/DI" 
              typeLanguage="http://www.w3.org/2001/XMLSchema" 
              expressionLanguage="http://www.w3.org/1999/XPath" 
-             targetNamespace="http://www.flowable.org/processdef">
+             targetNamespace="http://syncope.apache.org/processdef">
 
   <process id="userWorkflow" name="User Workflow" isExecutable="true">
     <startEvent id="theStart"/>
     <sequenceFlow id="flow1" sourceRef="theStart" targetRef="create"/>
-    <serviceTask id="create" name="Create" flowable:delegateExpression="${create}"/>
+    <serviceTask id="create" name="Create" camunda:delegateExpression="${create}"/>
     <sequenceFlow id="flow2" sourceRef="create" targetRef="createGW"/>
     <exclusiveGateway id="createGW" default="create2Activate"/>
-    <userTask id="createApproval" name="Create approval" flowable:candidateGroups="managingDirector" flowable:formKey="createApproval">
+    <userTask id="createApproval" name="Create approval" camunda:candidateGroups="managingDirector" camunda:formKey="createApproval">
       <extensionElements>
-        <flowable:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
-        <flowable:formProperty id="approveCreate" name="Approve?" type="boolean" variable="approveCreate" required="true"/>
-        <flowable:formProperty id="rejectReason" name="Reason for rejecting" type="string" variable="rejectReason"/>
+        <camunda:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
+        <camunda:formProperty id="approveCreate" name="Approve?" type="boolean" variable="approveCreate" required="true"/>
+        <camunda:formProperty id="rejectReason" name="Reason for rejecting" type="string" variable="rejectReason"/>
       </extensionElements>
     </userTask>
-    <scriptTask id="CreateApprovalEvaluation" name="Create approval evaluation" scriptFormat="groovy" flowable:autoStoreVariables="false">
+    <scriptTask id="CreateApprovalEvaluation" name="Create approval evaluation" scriptFormat="groovy">
       <script><![CDATA[
 try {
   if (approveCreate){
@@ -64,7 +64,7 @@ try {
     <exclusiveGateway id="createApprovalGW" default="sid-76B82B68-099D-4729-B8CF-D028386FE900"/>
     <exclusiveGateway id="enableGW"/>
     <sequenceFlow id="enableGW2GenerateToken" sourceRef="enableGW" targetRef="generateToken">
-      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${flowableUtils.isUserIngroup(userTO, 'groupForWorkflowOptIn')}]]></conditionExpression>
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${fluxnovaUtils.isUserIngroup(userTO, 'groupForWorkflowOptIn')}]]></conditionExpression>
     </sequenceFlow>
     <sequenceFlow id="enableGW2Activate" sourceRef="enableGW" targetRef="activate">
       <conditionExpression xsi:type="tFormalExpression"><![CDATA[${enabled == null}]]></conditionExpression>
@@ -75,9 +75,9 @@ try {
     <sequenceFlow id="enableGW2Suspended" sourceRef="enableGW" targetRef="suspend">
       <conditionExpression xsi:type="tFormalExpression"><![CDATA[${!enabled}]]></conditionExpression>
     </sequenceFlow>
-    <serviceTask id="activate" name="Activate" flowable:delegateExpression="${autoActivate}"/>
+    <serviceTask id="activate" name="Activate" camunda:delegateExpression="${autoActivate}"/>
     <sequenceFlow id="flow4" sourceRef="activate" targetRef="active"/>
-    <serviceTask id="generateToken" name="Generate token" flowable:delegateExpression="${generateToken}"/>
+    <serviceTask id="generateToken" name="Generate token" camunda:delegateExpression="${generateToken}"/>
     <sequenceFlow id="flow5" sourceRef="generateToken" targetRef="created"/>
     <userTask id="created" name="Created"/>
     <sequenceFlow id="flow6" sourceRef="created" targetRef="optinGW"/>
@@ -88,7 +88,7 @@ try {
     <sequenceFlow id="created2Created" sourceRef="optinGW" targetRef="created">
       <conditionExpression xsi:type="tFormalExpression"><![CDATA[${!user.checkToken(token)}]]></conditionExpression>
     </sequenceFlow>
-    <scriptTask id="removeToken" name="Remove Token and Activate" scriptFormat="groovy" flowable:autoStoreVariables="false">
+    <scriptTask id="removeToken" name="Remove Token and Activate" scriptFormat="groovy">
       <script><![CDATA[
         user.removeToken()
       ]]></script>
@@ -119,14 +119,14 @@ try {
     <sequenceFlow id="active2ConfirmPasswordReset" sourceRef="activeGw" targetRef="checkToken4ConfirmPasswordReset">
       <conditionExpression xsi:type="tFormalExpression"><![CDATA[${task == 'confirmPasswordReset'}]]></conditionExpression>
     </sequenceFlow>
-    <userTask id="updateApproval" name="Update approval" flowable:candidateGroups="managingDirector" flowable:formKey="updateApproval">
+    <userTask id="updateApproval" name="Update approval" camunda:candidateGroups="managingDirector" camunda:formKey="updateApproval">
       <extensionElements>
-        <flowable:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
-        <flowable:formProperty id="approveUpdate" name="Approve?" type="boolean" variable="approveUpdate" required="true"/>
-        <flowable:formProperty id="rejectReason" name="Reason for rejecting" type="string" variable="rejectReason"/>
+        <camunda:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
+        <camunda:formProperty id="approveUpdate" name="Approve?" type="boolean" variable="approveUpdate" required="true"/>
+        <camunda:formProperty id="rejectReason" name="Reason for rejecting" type="string" variable="rejectReason"/>
       </extensionElements>
     </userTask>
-    <scriptTask id="UpdateApprovalEvaluation" name="Update approval evaluation" scriptFormat="groovy" flowable:autoStoreVariables="false">
+    <scriptTask id="UpdateApprovalEvaluation" name="Update approval evaluation" scriptFormat="groovy">
       <script><![CDATA[
 try {
   if (approveUpdate){
@@ -158,15 +158,15 @@ try {
     <sequenceFlow id="sid-B5FFEBCA-1FBF-457F-BC55-39FD387188B2" sourceRef="updateApprovalGW" targetRef="delete">
       <conditionExpression xsi:type="tFormalExpression"><![CDATA[${task == 'delete'}]]></conditionExpression>
     </sequenceFlow>
-    <scriptTask id="rejectUpdate" name="Reject update" scriptFormat="groovy" flowable:autoStoreVariables="false">
+    <scriptTask id="rejectUpdate" name="Reject update" scriptFormat="groovy">
       <script><![CDATA[
         execution.setVariable("propByResource", null);
       ]]></script>
     </scriptTask>
     <sequenceFlow id="flow8ter" sourceRef="rejectUpdate" targetRef="active"/>
-    <serviceTask id="update" name="Update" flowable:delegateExpression="${update}"/>
+    <serviceTask id="update" name="Update" camunda:delegateExpression="${update}"/>
     <sequenceFlow id="flow9" sourceRef="update" targetRef="active"/>
-    <serviceTask id="suspend" name="Suspend" flowable:delegateExpression="${suspend}"/>
+    <serviceTask id="suspend" name="Suspend" camunda:delegateExpression="${suspend}"/>
     <sequenceFlow id="flow10" sourceRef="suspend" targetRef="suspended"/>
     <userTask id="suspended" name="Suspended"/>
     <sequenceFlow id="flow11" sourceRef="suspended" targetRef="suspendedGw"/>
@@ -177,9 +177,9 @@ try {
     <sequenceFlow id="suspended2Delete" sourceRef="suspendedGw" targetRef="delete">
       <conditionExpression xsi:type="tFormalExpression"><![CDATA[${task == 'delete'}]]></conditionExpression>
     </sequenceFlow>
-    <serviceTask id="reactivate" name="Reactivate" flowable:delegateExpression="${reactivate}"/>
+    <serviceTask id="reactivate" name="Reactivate" camunda:delegateExpression="${reactivate}"/>
     <sequenceFlow id="flow12" sourceRef="reactivate" targetRef="active"/>
-    <scriptTask id="reject" name="Reject" scriptFormat="groovy" flowable:autoStoreVariables="false">
+    <scriptTask id="reject" name="Reject" scriptFormat="groovy">
       <script><![CDATA[
         execution.removeVariable("userTO");
         execution.removeVariable("encryptedPwd");
@@ -195,11 +195,11 @@ try {
     <sequenceFlow id="rejected2Rejected" sourceRef="rejectedGw" targetRef="rejected">
       <conditionExpression xsi:type="tFormalExpression"><![CDATA[${empty task}]]></conditionExpression>
     </sequenceFlow>
-    <userTask id="deleteApproval" name="Delete approval" flowable:candidateGroups="managingDirector" flowable:formKey="deleteApproval">
+    <userTask id="deleteApproval" name="Delete approval" camunda:candidateGroups="managingDirector" camunda:formKey="deleteApproval">
       <extensionElements>
-        <flowable:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
-        <flowable:formProperty id="approveDelete" name="Approve?" type="boolean" variable="approveDelete" required="true"/>
-        <flowable:formProperty id="rejectReason" name="Reason for rejecting" type="string" variable="rejectReason"/>
+        <camunda:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
+        <camunda:formProperty id="approveDelete" name="Approve?" type="boolean" variable="approveDelete" required="true"/>
+        <camunda:formProperty id="rejectReason" name="Reason for rejecting" type="string" variable="rejectReason"/>
       </extensionElements>
     </userTask>
     <sequenceFlow id="flow14bis" sourceRef="deleteApproval" targetRef="deleteApprovalGW"/>
@@ -210,24 +210,24 @@ try {
     <sequenceFlow id="deleteApprovalGW2Reject" sourceRef="deleteApprovalGW" targetRef="rejectDelete">
       <conditionExpression xsi:type="tFormalExpression"><![CDATA[${!approve}]]></conditionExpression>
     </sequenceFlow>
-    <scriptTask id="rejectDelete" name="Reject delete" scriptFormat="groovy" flowable:autoStoreVariables="false">
+    <scriptTask id="rejectDelete" name="Reject delete" scriptFormat="groovy">
       <script><![CDATA[
         execution.setVariable("propByResource", null);
       ]]></script>
     </scriptTask>
     <sequenceFlow id="flow14ter" sourceRef="rejectDelete" targetRef="active"/>
-    <serviceTask id="generateToken4PasswordReset" name="Generate token" flowable:delegateExpression="${generateToken}"/>
+    <serviceTask id="generateToken4PasswordReset" name="Generate token" camunda:delegateExpression="${generateToken}"/>
     <sequenceFlow id="flow15" sourceRef="generateToken4PasswordReset" targetRef="notify4RequestPasswordReset"/>
-    <serviceTask id="notify4RequestPasswordReset" name="Notification" flowable:delegateExpression="${notify}"/>
+    <serviceTask id="notify4RequestPasswordReset" name="Notification" camunda:delegateExpression="${notify}"/>
     <sequenceFlow id="flow16" sourceRef="notify4RequestPasswordReset" targetRef="active"/>
-    <serviceTask id="checkToken4ConfirmPasswordReset" name="Check token, remove and update password" flowable:delegateExpression="${passwordReset}"/>
+    <serviceTask id="checkToken4ConfirmPasswordReset" name="Check token, remove and update password" camunda:delegateExpression="${passwordReset}"/>
     <sequenceFlow id="flow17" sourceRef="checkToken4ConfirmPasswordReset" targetRef="notify4ConfirmPasswordReset"/>
-    <serviceTask id="notify4ConfirmPasswordReset" name="Notification" flowable:delegateExpression="${notify}"/>
+    <serviceTask id="notify4ConfirmPasswordReset" name="Notification" camunda:delegateExpression="${notify}"/>
     <sequenceFlow id="flow18" sourceRef="notify4ConfirmPasswordReset" targetRef="active"/>
-    <serviceTask id="delete" name="Delete" flowable:delegateExpression="${delete}"/>
+    <serviceTask id="delete" name="Delete" camunda:delegateExpression="${delete}"/>
     <sequenceFlow id="flow99" sourceRef="delete" targetRef="theEnd"/>
     <endEvent id="theEnd"/>
-    <serviceTask id="updateWhilePendingCreateApproval" name="Update" flowable:delegateExpression="${update}"/>
+    <serviceTask id="updateWhilePendingCreateApproval" name="Update" camunda:delegateExpression="${update}"/>
     <sequenceFlow id="sid-76B82B68-099D-4729-B8CF-D028386FE900" sourceRef="createApprovalGW" targetRef="createApproval"/>
     <sequenceFlow id="sid-B2EEC511-2924-4A95-B0B8-E35DA268DD58" sourceRef="createApprovalGW" targetRef="rejectedGw">
       <conditionExpression xsi:type="tFormalExpression"><![CDATA[${task == 'delete'}]]></conditionExpression>
@@ -244,9 +244,9 @@ try {
     <sequenceFlow id="flow3" sourceRef="sid-8CFA3152-19AA-4878-AD2C-96B63F6E98C7" targetRef="CreateApprovalEvaluation"/>
     <sequenceFlow id="sid-56E7041A-748A-4C71-ABF3-7DCA0BEC8991" sourceRef="CreateApprovalEvaluation" targetRef="createApprovalGW"/>
     <sequenceFlow id="createAsAnonymous2Approval" sourceRef="createGW" targetRef="createApproval">
-      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${wfExecutor == 'anonymous' || flowableUtils.isUserIngroup(userTO, 'groupForWorkflowApproval')}]]></conditionExpression>
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${wfExecutor == 'anonymous' || fluxnovaUtils.isUserIngroup(userTO, 'groupForWorkflowApproval')}]]></conditionExpression>
     </sequenceFlow>
-    <serviceTask id="updateWhilePendingUpdateApproval" name="Update" flowable:delegateExpression="${update}"/>
+    <serviceTask id="updateWhilePendingUpdateApproval" name="Update" camunda:delegateExpression="${update}"/>
     <exclusiveGateway id="sid-4C9C9117-26DB-4326-A12B-EEDA42EADF07" default="sid-12E29B94-C369-45C1-BCEF-C165AFDA525A"/>
     <sequenceFlow id="sid-930DADF1-C361-43DD-A240-582F21DEB9B6" sourceRef="createApproval" targetRef="sid-8CFA3152-19AA-4878-AD2C-96B63F6E98C7"/>
     <sequenceFlow id="sid-A2BDF803-688C-4A4D-9D33-6D859C029245" sourceRef="updateApproval" targetRef="sid-4C9C9117-26DB-4326-A12B-EEDA42EADF07"/>

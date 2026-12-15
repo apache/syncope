@@ -65461,7 +65461,7 @@
       "type": "org.apache.syncope.common.lib.wa.WAConsentDecision$ReminderOptions"
     },
     {
-      "type": "org.apache.syncope.core.flowable.impl.FlowableUserWorkflowAdapter"
+      "type": "org.apache.syncope.core.fluxnova.impl.FluxnovaUserWorkflowAdapter"
     },
     {
       "type": "org.apache.syncope.core.logic.AbstractJobLogic$1"

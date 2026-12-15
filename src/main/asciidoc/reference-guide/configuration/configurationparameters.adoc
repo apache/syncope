@@ -70,7 +70,7 @@ or to completely disable resource connection testing;
 ====
 
 * `default.workflow.requires.approval` - when using the default <<workflow,user workflow adapter>> (e.g. not
-<<flowable-user-workflow-adapter,Flowable>>), this option controls whether an exception shall be raised when any
+<<fluxnova-user-workflow-adapter,Fluxnova>>), this option controls whether an exception shall be raised when any
 requested change requires admin approval.
 
 Besides this default set, new configuration parameters can be defined to support <<customization,custom>> code.

@@ -19,38 +19,38 @@ under the License.
 -->
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" 
              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
-             xmlns:flowable="http://flowable.org/bpmn"
+             xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
              xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" 
              xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC" 
              xmlns:omgdi="http://www.omg.org/spec/DD/20100524/DI" 
              typeLanguage="http://www.w3.org/2001/XMLSchema" 
              expressionLanguage="http://www.w3.org/1999/XPath" 
-             targetNamespace="http://www.flowable.org/processdef">
+             targetNamespace="http://syncope.apache.org/processdef">
 
   <process id="assignPrinterRequest" name="Assign printer" isExecutable="true">
     <startEvent id="startevent1" name="Start"/>
     <endEvent id="endevent1" name="End"/>
     <sequenceFlow id="flow1" sourceRef="startevent1" targetRef="selectPrinter"/>
-    <userTask id="selectPrinter" name="Select printer" flowable:formKey="selectPrinter" flowable:assignee="${wfExecutor}">
+    <userTask id="selectPrinter" name="Select printer" camunda:formKey="selectPrinter" camunda:assignee="${wfExecutor}">
       <extensionElements>
-        <flowable:formProperty id="printer" name="Printer" variable="printer" type="dropdown" required="true">
-          <flowable:value id="dropdownValueProvider" name="printersValueProvider"/>
-        </flowable:formProperty>
-        <flowable:formProperty id="printMode" name="Preferred print mode?" type="enum">
-          <flowable:value id="bw" name="Black / White"/>
-          <flowable:value id="color" name="Color"/>
-        </flowable:formProperty>
+        <camunda:formProperty id="printer" name="Printer" variable="printer" type="dropdown" required="true">
+          <camunda:value id="dropdownValueProvider" name="printersValueProvider"/>
+        </camunda:formProperty>
+        <camunda:formProperty id="printMode" name="Preferred print mode?" type="enum">
+          <camunda:value id="bw" name="Black / White"/>
+          <camunda:value id="color" name="Color"/>
+        </camunda:formProperty>
       </extensionElements>
     </userTask>
-    <userTask id="approvePrinter" name="Approve printer" flowable:formKey="approvePrinter">
+    <userTask id="approvePrinter" name="Approve printer" camunda:formKey="approvePrinter">
       <extensionElements>
-        <flowable:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
-        <flowable:formProperty id="printer" name="Selected printer" type="string" expression="${printer}" writable="false"/>
-        <flowable:formProperty id="approve" name="Approve?" type="boolean" variable="approve" required="true"/>
+        <camunda:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
+        <camunda:formProperty id="printer" name="Selected printer" type="string" expression="${printer}" writable="false"/>
+        <camunda:formProperty id="approve" name="Approve?" type="boolean" variable="approve" required="true"/>
       </extensionElements>
     </userTask>
     <sequenceFlow id="sid-D7047714-8E57-46B8-B6D4-4844DE330329" sourceRef="selectPrinter" targetRef="approvePrinter"/>
-    <serviceTask id="createARelationship" name="Create ARelationship" flowable:delegateExpression="${createARelationship}"/>
+    <serviceTask id="createARelationship" name="Create ARelationship" camunda:delegateExpression="${createARelationship}"/>
     <sequenceFlow id="sid-33880AE7-35C6-4A39-8E5B-12D8BA53F042" sourceRef="approvePrinter" targetRef="createARelationship"/>
     <sequenceFlow id="sid-831E1896-EDF9-4F7D-AA42-E86CC1F8C5D3" sourceRef="createARelationship" targetRef="endevent1"/>
   </process>

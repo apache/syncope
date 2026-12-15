@@ -38,7 +38,7 @@ import javax.cache.Cache;
 import javax.cache.CacheManager;
 import org.apache.syncope.client.console.AMConsoleContext;
 import org.apache.syncope.client.console.ConsoleProperties;
-import org.apache.syncope.client.console.FlowableConsoleContext;
+import org.apache.syncope.client.console.FluxnovaConsoleContext;
 import org.apache.syncope.client.console.IdMConsoleContext;
 import org.apache.syncope.client.console.IdRepoConsoleContext;
 import org.apache.syncope.client.console.OIDCC4UIConsoleContext;
@@ -75,7 +75,7 @@ public abstract class AbstractConsoleITCase extends AbstractUIITCase {
         SelfKeymasterClientContext.class,
         ZookeeperKeymasterClientContext.class,
         IdRepoConsoleContext.class,
-        FlowableConsoleContext.class,
+        FluxnovaConsoleContext.class,
         SAML2SP4UIConsoleContext.class,
         OIDCC4UIConsoleContext.class })
     @Configuration(proxyBeanMethods = false)

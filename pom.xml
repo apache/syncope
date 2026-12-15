@@ -443,8 +443,7 @@ under the License.
 
     <groovy.version>6.0.1</groovy.version>
 
-    <flowable.version>8.0.0</flowable.version>
-    <flowable-old.version>6.8.1</flowable-old.version>
+    <fluxnova.version>3.1.1</fluxnova.version>
 
     <disruptor.version>4.0.0</disruptor.version>
 
@@ -1020,39 +1019,28 @@ under the License.
         <version>1.1.2</version>
       </dependency>
 
-      <!-- Flowable -->
+      <!-- Fluxnova -->
       <dependency>
-        <groupId>org.flowable</groupId>
-        <artifactId>flowable-engine</artifactId>
-        <version>${flowable.version}</version>
+        <groupId>org.finos.fluxnova.bpm</groupId>
+        <artifactId>fluxnova-engine</artifactId>
+        <version>${fluxnova.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.flowable</groupId>
-        <artifactId>flowable-spring</artifactId>
-        <version>${flowable.version}</version>
+        <groupId>org.finos.fluxnova.bpm</groupId>
+        <artifactId>fluxnova-engine-spring</artifactId>
+        <version>${fluxnova.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.flowable</groupId>
-        <artifactId>flowable-idm-spring-configurator</artifactId>
-        <version>${flowable.version}</version>
+        <groupId>org.finos.fluxnova.bpm.juel</groupId>
+        <artifactId>fluxnova-juel</artifactId>
+        <version>${fluxnova.version}</version>
       </dependency>
       <dependency>
-        <groupId>net.tirasa.flowable-leftovers</groupId>
-        <artifactId>flowable-json-converter</artifactId>
-        <version>${flowable.version}</version>
+        <groupId>org.finos.fluxnova.bpm.model</groupId>
+        <artifactId>fluxnova-bpmn-model</artifactId>
+        <version>${fluxnova.version}</version>
       </dependency>
-      <!-- TODO: SYNCOPE-1718 -->
-      <dependency>
-        <groupId>org.flowable</groupId>
-        <artifactId>flowable-ui-modeler-frontend</artifactId>
-        <version>${flowable-old.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.flowable</groupId>
-        <artifactId>flowable-ui-modeler-logic</artifactId>
-        <version>${flowable-old.version}</version>
-      </dependency>
-      <!-- /Flowable -->
+      <!-- /Fluxnova -->
 
       <!-- PAC4J -->
       <dependency>
@@ -1999,6 +1987,7 @@ under the License.
             <inputExclude>**/*.json</inputExclude>
             <inputExclude>**/*font*awesome*</inputExclude>
             <inputExclude>**/banner.txt</inputExclude>
+            <inputExclude>**/fluxnova-modeler/vendor/**</inputExclude>
             <inputExclude>**/target/**</inputExclude>
           </inputExcludes>
         </configuration>
@@ -2152,7 +2141,7 @@ under the License.
             <link>https://docs.spring.io/spring-boot/4.2/api/java/</link>
             <link>https://docs.spring.io/spring-framework/docs/7.1.x/javadoc-api/</link>
             <link>https://docs.spring.io/spring-security/site/docs/7.2.x/api/</link>
-            <link>https://developer-docs.flowable.com/javadocs/flowable-oss-javadoc/2025.2/</link>
+            <link>https://finos.github.io/fluxnova-bpm-platform/javadocs/3.1/</link>
             <link>https://docs.swagger.io/swagger-core/v3.0.0/apidocs/</link>
           </links>
           <additionalOptions>

@@ -1521,7 +1521,7 @@ public class UserIssuesITCase extends AbstractITCase {
 
     @Test
     public void issueSYNCOPE1793() {
-        assumeTrue(IS_FLOWABLE_ENABLED);
+        assumeTrue(IS_FLUXNOVA_ENABLED);
 
         RoleTO role = new RoleTO();
         role.setKey("syncope1793" + getUUIDString());
@@ -1770,8 +1770,8 @@ public class UserIssuesITCase extends AbstractITCase {
             assertFalse(rossini.isSuspended());
             assertEquals("active", rossini.getStatus());
 
-            if (!IS_FLOWABLE_ENABLED) {
-                // we can check update only if on default workflow since flowable test workflow definition does not
+            if (!IS_FLUXNOVA_ENABLED) {
+                // we can check update only if on default workflow since the Fluxnova test workflow definition does not
                 // support update of suspended users
                 assertTrue(rossini.getPlainAttr("email").orElseThrow().
                         getValues().contains("rossini.gioacchino@apache.org"));

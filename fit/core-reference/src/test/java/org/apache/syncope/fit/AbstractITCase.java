@@ -417,7 +417,7 @@ public abstract class AbstractITCase {
 
     private static String LDAP_PASSWORD;
 
-    protected static boolean IS_FLOWABLE_ENABLED = false;
+    protected static boolean IS_FLUXNOVA_ENABLED = false;
 
     protected static boolean IS_EXT_SEARCH_ENABLED = false;
 
@@ -523,7 +523,7 @@ public abstract class AbstractITCase {
         JsonNode beans = MAPPER.readTree(beansJSON);
 
         JsonNode uwfAdapter = beans.findValues("uwfAdapter").stream().findFirst().orElse(null);
-        IS_FLOWABLE_ENABLED = beanDescription(uwfAdapter).contains("Flowable");
+        IS_FLUXNOVA_ENABLED = beanDescription(uwfAdapter).contains("Fluxnova");
 
         JsonNode anySearchDAO = beans.findValues("anySearchDAO").stream().findFirst().orElse(null);
         String anySearchDAODescription = beanDescription(anySearchDAO);

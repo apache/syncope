@@ -52,7 +52,7 @@ public class UserRequestITCase extends AbstractITCase {
 
     @BeforeAll
     public static void loadBpmnProcesses() throws IOException {
-        assumeTrue(IS_FLOWABLE_ENABLED);
+        assumeTrue(IS_FLUXNOVA_ENABLED);
 
         WebClient.client(BPMN_PROCESS_SERVICE).type(MediaType.APPLICATION_XML_TYPE);
         BPMN_PROCESS_SERVICE.set("directorGroupRequest", new String(
@@ -68,7 +68,7 @@ public class UserRequestITCase extends AbstractITCase {
 
     @BeforeEach
     public void check() {
-        assumeTrue(IS_FLOWABLE_ENABLED);
+        assumeTrue(IS_FLUXNOVA_ENABLED);
     }
 
     @Test

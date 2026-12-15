@@ -67,14 +67,14 @@ external data.
 
 The Workflow layer is responsible for managing the internal lifecycle of Users, Groups and Any Objects.
 
-Besides the default engine, another engine is available based on https://www.flowable.org/[Flowable^], the 
+Besides the default engine, another engine is available based on https://fluxnova.finos.org/[Fluxnova^], the 
 reference open source http://www.bpmn.org/[BPMN 2.0^] implementation. It enables advanced features such as approval
-management and new statuses definitions; a web-based GUI editor to model workflows and user requests is also available.
+management and new statuses definitions; a web-based graphical BPMN modeler to modify workflows is also available.
 
 [.text-center]
-image::userWorkflow.png[title="Default Flowable user workflow",alt="Default Flowable user workflow"] 
+image::userWorkflow.png[title="Default Fluxnova user workflow",alt="Default Fluxnova user workflow"] 
 
-Besides Flowable, new workflow engines - possibly integrating with third-party tools as 
+Besides Fluxnova, new workflow engines - possibly integrating with third-party tools as 
 https://camunda.org/[Camunda^] or https://kie.apache.org/[Apache KIE^], can be written and plugged into specific
 deployments.
 

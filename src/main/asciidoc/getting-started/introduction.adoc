@@ -139,7 +139,7 @@ This component often needs to be tailored to meet the requirements of a specific
 point for defining and enforcing the consistency and transformations between internal and external data. The default
 all-Java implementation can be extended for this purpose.
  * *_Workflow_*  is one of the pluggable aspects of Apache Syncope: this lets every deployment choose the preferred engine
-from a provided list - including one based on https://www.flowable.org/[Flowable^], the reference open source
+from a provided list - including one based on https://fluxnova.finos.org/[Fluxnova^], the reference open source
 http://www.bpmn.org/[BPMN 2.0^] implementations - or define new, custom ones. 
  * *_Persistence_* manages all data (users, groups, attributes, resources, ...) at a high level 
 using a standard https://jakarta.ee/specifications/persistence/3.2/[Jakarta Persistence 3.2] approach. The data is persisted to an underlying 

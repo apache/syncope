@@ -1617,11 +1617,6 @@ This is licensed under the CDDL 1.0, see above.
 
 ==
 
-For Flowable Leftovers (https://github.com/Tirasa/flowable-leftovers/):
-This is licensed under the AL 2.0, see above.
-
-==
-
 For Groovy Security Sandbox (https://github.com/Tirasa/groovy-security-sandbox):
 This is licensed under the MIT license, see above.
 
@@ -1722,7 +1717,7 @@ This is licensed under the EDL 1.0, see above.
 
 ==
 
-For Flowable (http://www.flowable.org/):
+For Fluxnova (https://fluxnova.finos.org/):
 This is licensed under the AL 2.0, see above.
 
 ==
@@ -2226,3 +2221,33 @@ intellectual property laws of the United States of America. No party to this
 Agreement will bring a legal action under this Agreement more than one year
 after the cause of action arose. Each party waives its rights to a jury trial in
 any resulting litigation.
+==
+
+For bpmn-js (https://github.com/bpmn-io/bpmn-js):
+This is licensed under the MIT license, see above, with the additional condition that the
+bpmn.io watermark displayed on rendered diagrams must not be removed or changed.
+
+==
+
+For bpmn-js-properties-panel (https://github.com/bpmn-io/bpmn-js-properties-panel):
+This is licensed under the MIT license, see above.
+
+==
+
+For @bpmn-io/properties-panel (https://github.com/bpmn-io/properties-panel):
+This is licensed under the MIT license, see above.
+
+==
+
+For camunda-bpmn-moddle (https://github.com/camunda/camunda-bpmn-moddle):
+This is licensed under the MIT license, see above.
+
+==
+
+For camunda-bpmn-js-behaviors (https://github.com/camunda/camunda-bpmn-js-behaviors):
+This is licensed under the MIT license, see above.
+
+==
+
+For Fluxnova Modeler (https://github.com/finos/fluxnova-modeler):
+This is licensed under the MIT license, see above.
