@@ -436,8 +436,8 @@ participate in `AnySearchDAO.count(...)`, so comparing two counts only checks wh
 changed between the two requests. These failures typically reproduce only in CI (containerised
 ES/OS with limited heap), not locally.
 
-WA FIT deploys Core, Console, Enduser and WA WARs over HTTPS (9443) and starts `httpbin`
-and `openfga` containers:
+WA FIT deploys Core, Console, Enduser and WA WARs over HTTPS (9443) and starts
+`openfga` container:
 
 ```bash
 mvn -f fit/wa-reference/pom.xml verify -Dit.test=OIDCC4UIITCase
