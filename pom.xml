@@ -431,7 +431,7 @@ under the License.
 
     <cxf.version>4.2.5</cxf.version>
     <bouncycastle.version>1.87</bouncycastle.version>
-    <nimbus-jose-jwt.version>10.11</nimbus-jose-jwt.version>
+    <nimbus-jose-jwt.version>10.11.1</nimbus-jose-jwt.version>
 
     <spring-boot.version>4.2.0</spring-boot.version>
 
@@ -460,7 +460,7 @@ under the License.
     <commons-text.version>1.15.0</commons-text.version>
     <commons-codec.version>1.22.1</commons-codec.version>
 
-    <pac4j.version>6.7.0</pac4j.version>
+    <pac4j.version>6.7.1</pac4j.version>
 
     <cas.version>8.1.0-RC4</cas.version>
     <cas-client.version>4.1.1</cas-client.version>
@@ -480,7 +480,7 @@ under the License.
     <jsplumb.version>2.0.7</jsplumb.version>
     <chartjs.version>4.6.3</chartjs.version>
 
-    <wicket.version>11.0.0</wicket.version>
+    <wicket.version>11.1.0</wicket.version>
     <wicketstuff.version>11.0.0</wicketstuff.version>
     <wicket-bootstrap.version>8.0.1</wicket-bootstrap.version>
     <wicket-spring-boot.version>5.0.0</wicket-spring-boot.version>
@@ -1527,7 +1527,7 @@ under the License.
         <plugin>
           <groupId>io.github.git-commit-id</groupId>
           <artifactId>git-commit-id-maven-plugin</artifactId>
-          <version>10.0.2</version>
+          <version>10.1.0</version>
           <executions>
             <execution>
               <goals>
@@ -1739,7 +1739,7 @@ under the License.
         <plugin>
           <groupId>org.graalvm.buildtools</groupId>
           <artifactId>native-maven-plugin</artifactId>
-          <version>1.1.20</version>
+          <version>1.1.21</version>
         </plugin>
 
         <plugin>

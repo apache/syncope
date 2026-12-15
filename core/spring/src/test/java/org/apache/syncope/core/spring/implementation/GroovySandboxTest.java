@@ -453,4 +453,28 @@ class GroovySandboxTest {
 
         assertDenied(() -> delegate.execute(TaskType.SCHEDULED, null, null));
     }
+
+    @EnabledOnOs(OS.LINUX)
+    @Test
+    void valueAnnotationIsRejected() throws Exception {
+        Path marker = Path.of("/tmp/syncope-spel-poc-rejected");
+        Files.deleteIfExists(marker);
+
+        assertThrows(SecurityException.class, () -> build(
+                "valueAnnotationRejected", "/ValueAnnotationRejectedMacroActions.groovy"));
+        assertThrows(SecurityException.class, () -> build(
+                "valueAnnotationRejected", "/ValueAnnotationRejectedMacroActions.groovy"));
+
+        assertFalse(Files.exists(marker), "The @Value SpEL expression was evaluated");
+    }
+
+    @Test
+    void autowiredAnnotationIsAllowed() {
+        assertDoesNotThrow(() -> build("autowiredAnnotationAllowed", "/AutowiredMacroActions.groovy"));
+    }
+
+    @Test
+    void transactionalAnnotationIsAllowed() {
+        assertDoesNotThrow(() -> build("transactionalAnnotationAllowed", "/TransactionalMacroActions.groovy"));
+    }
 }

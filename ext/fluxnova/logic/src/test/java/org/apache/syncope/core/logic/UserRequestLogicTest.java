@@ -199,10 +199,7 @@ class UserRequestLogicTest {
 
     @Test
     void claimFormDenied() {
-        UserRequestForm form = new UserRequestForm();
-        form.setUsername("user");
         when(userRequestHandler.getUsername("task")).thenReturn("user");
-        when(userRequestHandler.claimForm("task")).thenReturn(form);
 
         SyncopeClientException exception = assertThrows(
                 SyncopeClientException.class,
@@ -236,6 +233,7 @@ class UserRequestLogicTest {
     @Test
     void submitFormWithoutPropagation() {
         UserRequestForm form = new UserRequestForm();
+        form.setTaskId("task");
         form.setUsername("user");
         form.setTaskId("task");
         when(userRequestHandler.getUsername("task")).thenReturn("user");
@@ -245,6 +243,7 @@ class UserRequestLogicTest {
                 userUR,
                 new UserWorkflowResult.PropagationInfo(new PropagationByResource<>(), null),
                 Set.of());
+        when(userRequestHandler.getUsername("task")).thenReturn("user");
         when(userRequestHandler.submitForm(form)).thenReturn(wfResult);
         doReturn(Optional.empty()).when(userDAO).findById("userKey");
 
@@ -263,6 +262,7 @@ class UserRequestLogicTest {
     @Test
     void submitFormWithPropagation() {
         UserRequestForm form = new UserRequestForm();
+        form.setTaskId("task");
         form.setUsername("user");
         form.setTaskId("task");
         when(userRequestHandler.getUsername("task")).thenReturn("user");
@@ -274,6 +274,7 @@ class UserRequestLogicTest {
                 userUR,
                 new UserWorkflowResult.PropagationInfo(propByRes, null),
                 Set.of());
+        when(userRequestHandler.getUsername("task")).thenReturn("user");
         when(userRequestHandler.submitForm(form)).thenReturn(wfResult);
 
         UserTO userTO = new UserTO();

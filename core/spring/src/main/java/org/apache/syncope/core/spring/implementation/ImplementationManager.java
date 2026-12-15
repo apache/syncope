@@ -258,6 +258,7 @@ public final class ImplementationManager {
         switch (impl.getEngine()) {
             case GROOVY:
                 clazz = GROOVY_CLASSLOADER.parseClass(impl.getBody());
+                GroovyImplementationAnnotations.validate(clazz);
                 break;
 
             case JAVA:
