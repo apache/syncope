@@ -42,10 +42,11 @@ public class OIDCC4UIServiceImpl extends AbstractService implements OIDCC4UIServ
     public OIDCLoginResponse login(
             final String requestId,
             final String redirectURI,
+            final String op,
             final String authorizationCode,
-            final String op) {
+            final String state) {
 
-        return logic.login(requestId, redirectURI, authorizationCode, op);
+        return logic.login(requestId, redirectURI, op, authorizationCode, state);
     }
 
     @Override
