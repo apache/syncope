@@ -122,6 +122,21 @@ public class OIDCC4UILogicContext {
                 binder);
     }
 
+    @ConditionalOnMissingBean(name = OIDCC4UILogic.STATE_CACHE)
+    @Bean(name = OIDCC4UILogic.STATE_CACHE)
+    public Cache<String, String> oidcStateCache(
+            final CacheManager cacheManager,
+            final OIDCC4UIProperties props) {
+
+        return cacheManager.createCache(OIDCC4UILogic.STATE_CACHE,
+                new MutableConfiguration<String, String>().
+                        setTypes(String.class, String.class).
+                        setStoreByValue(false).
+                        setReadThrough(false).
+                        setExpiryPolicyFactory(TouchedExpiryPolicy.factoryOf(
+                                new Duration(TimeUnit.MINUTES, props.getSessionStoreExpirationMinutes()))));
+    }
+
     @ConditionalOnMissingBean
     @Bean
     public OIDCC4UILogic oidcc4UILogic(
@@ -134,7 +149,9 @@ public class OIDCC4UILogicContext {
             final AccessTokenDAO accessTokenDAO,
             final OIDCUserManager userManager,
             @Qualifier("oidcSessionStore")
-            final SessionStore oidcSessionStore) {
+            final SessionStore oidcSessionStore,
+            @Qualifier(OIDCC4UILogic.STATE_CACHE)
+            final Cache<String, String> oidcStateCache) {
 
         return new OIDCC4UILogic(
                 oidcClientCacheLogin,
@@ -143,7 +160,8 @@ public class OIDCC4UILogicContext {
                 opDAO,
                 accessTokenDAO,
                 userManager,
-                oidcSessionStore);
+                oidcSessionStore,
+                oidcStateCache);
     }
 
     @ConditionalOnMissingBean

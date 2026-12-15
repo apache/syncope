@@ -24,12 +24,17 @@ import com.nimbusds.jwt.JWTParser;
 import com.nimbusds.jwt.SignedJWT;
 import com.nimbusds.oauth2.sdk.token.AccessToken;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.text.ParseException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import javax.cache.Cache;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.mutable.Mutable;
+import org.apache.commons.lang3.mutable.MutableObject;
 import org.apache.syncope.common.lib.Attr;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.oidc.OIDCConstants;
@@ -49,6 +54,7 @@ import org.apache.syncope.core.persistence.api.dao.OIDCC4UIProviderDAO;
 import org.apache.syncope.core.persistence.api.entity.OIDCC4UIProvider;
 import org.apache.syncope.core.provisioning.api.data.AccessTokenDataBinder;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
+import org.apache.syncope.core.spring.security.SecureRandomUtils;
 import org.pac4j.core.context.CallContext;
 import org.pac4j.core.context.WebContext;
 import org.pac4j.core.context.session.SessionStore;
@@ -71,6 +77,10 @@ public class OIDCC4UILogic extends AbstractTransactionalLogic<EntityTO> {
 
     protected static final String NO_OP_REQUEST_ID = "noop";
 
+    public static final String STATE_CACHE = "oidcC4UIStateCache";
+
+    protected static final long DEFAULT_STATE_EXPIRATION_MINUTES = 10;
+
     protected final OIDCClientCache oidcClientCacheLogin;
 
     protected final OIDCClientCache oidcClientCacheLogout;
@@ -85,6 +95,8 @@ public class OIDCC4UILogic extends AbstractTransactionalLogic<EntityTO> {
 
     protected final SessionStore sessionStore;
 
+    protected final Cache<String, String> stateCache;
+
     public OIDCC4UILogic(
             final OIDCClientCache oidcClientCacheLogin,
             final OIDCClientCache oidcClientCacheLogout,
@@ -92,7 +104,8 @@ public class OIDCC4UILogic extends AbstractTransactionalLogic<EntityTO> {
             final OIDCC4UIProviderDAO opDAO,
             final AccessTokenDAO accessTokenDAO,
             final OIDCUserManager userManager,
-            final SessionStore sessionStore) {
+            final SessionStore sessionStore,
+            final Cache<String, String> stateCache) {
 
         this.oidcClientCacheLogin = oidcClientCacheLogin;
         this.oidcClientCacheLogout = oidcClientCacheLogout;
@@ -101,6 +114,7 @@ public class OIDCC4UILogic extends AbstractTransactionalLogic<EntityTO> {
         this.accessTokenDAO = accessTokenDAO;
         this.userManager = userManager;
         this.sessionStore = sessionStore;
+        this.stateCache = stateCache;
     }
 
     protected OidcClient getOidcClient(
@@ -120,6 +134,7 @@ public class OIDCC4UILogic extends AbstractTransactionalLogic<EntityTO> {
         // 1. look for OidcClient
         OidcClient oidcClient = getOidcClient(oidcClientCacheLogin, op, redirectURI);
 
+        Mutable<String> state = new MutableObject<>();
         oidcClient.setRedirectionActionBuilder(new OidcRedirectionActionBuilder(oidcClient) {
 
             @Override
@@ -130,6 +145,12 @@ public class OIDCC4UILogic extends AbstractTransactionalLogic<EntityTO> {
                     params.put(OidcConfiguration.MAX_AGE, "0");
                 }
                 return params;
+            }
+
+            @Override
+            protected void addStateAndNonceParameters(final CallContext ctx, final Map<String, String> params) {
+                super.addStateAndNonceParameters(ctx, params);
+                state.setValue(params.get(OidcConfiguration.STATE));
             }
         });
 
@@ -143,15 +164,46 @@ public class OIDCC4UILogic extends AbstractTransactionalLogic<EntityTO> {
                     return sce;
                 });
 
-        return new OIDCRequest(Optional.ofNullable(ctx.getId()).orElse(NO_OP_REQUEST_ID), action.getLocation());
+        String stateValue = state.get();
+        if (StringUtils.isBlank(stateValue)) {
+            SyncopeClientException sce = SyncopeClientException.build(ClientExceptionType.Unknown);
+            sce.getElements().add("No state parameter generated for LoginRequest");
+            throw sce;
+        }
+
+        String requestId = Optional.ofNullable(ctx.getId()).
+                orElseGet(() -> SecureRandomUtils.generateRandomUUID().toString());
+        stateCache.put(requestId, stateValue);
+
+        return new OIDCRequest(requestId, action.getLocation());
+    }
+
+    protected void validateState(final String requestId, final String state) {
+        String expectedState = StringUtils.isBlank(requestId) || StringUtils.isBlank(state)
+                ? null
+                : stateCache.get(requestId);
+
+        if (expectedState == null || !MessageDigest.isEqual(
+                expectedState.getBytes(StandardCharsets.UTF_8),
+                state.getBytes(StandardCharsets.UTF_8))) {
+
+            SyncopeClientException sce = SyncopeClientException.build(ClientExceptionType.InvalidRequest);
+            sce.getElements().add("Missing or invalid OIDC state parameter");
+            throw sce;
+        }
+
+        stateCache.remove(requestId);
     }
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.ANONYMOUS + "')")
     public OIDCLoginResponse login(
             final String requestId,
             final String redirectURI,
+            final String opName,
             final String authorizationCode,
-            final String opName) {
+            final String state) {
+
+        validateState(requestId, state);
 
         // 0. look for OP
         OIDCC4UIProvider op = opDAO.findByName(opName).
