@@ -22,6 +22,7 @@ import java.util.Set;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.to.DelegationTO;
 import org.apache.syncope.common.lib.to.RoleTO;
+import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
@@ -74,6 +75,20 @@ public class DelegationDataBinderImpl implements DelegationDataBinder {
         return update(delegation, delegationTO);
     }
 
+    protected boolean isRoleAllowed(final Role role, final Set<String> allowedRealms) {
+        return allowedRealms != null
+                && !role.getRealms().isEmpty()
+                && role.getRealms().stream().
+                        allMatch(realm -> RealmUtils.SubtreePredicate.of(allowedRealms).test(realm.getFullPath()));
+    }
+
+    protected boolean areDelegatingAuthoritiesAllowed(final User delegating, final Set<String> allowedRealms) {
+        return allowedRealms != null
+                && delegating.getRoles().stream().
+                        flatMap(role -> role.getRealms().stream()).
+                        allMatch(realm -> RealmUtils.SubtreePredicate.of(allowedRealms).test(realm.getFullPath()));
+    }
+
     @Override
     public Delegation update(final Delegation delegation, final DelegationTO delegationTO) {
         delegation.setStart(delegationTO.getStart());
@@ -83,6 +98,9 @@ public class DelegationDataBinderImpl implements DelegationDataBinder {
                 ? IdRepoEntitlement.DELEGATION_CREATE
                 : IdRepoEntitlement.DELEGATION_UPDATE;
         Set<String> allowedRealms = AuthContextUtils.getAuthorizations().get(entitlement);
+        // when no entitlement is granted, only own-account delegations reach this binder, as
+        // DelegationLogic#securityChecks already rejected any other case
+        boolean checkRealms = allowedRealms != null && !allowedRealms.isEmpty();
 
         // 1. add or update all (valid) roles from TO
         delegationTO.getRoles().forEach(roleKey -> {
@@ -96,9 +114,7 @@ public class DelegationDataBinderImpl implements DelegationDataBinder {
                 });
 
                 if (delegation.getDelegating().getRoles().contains(role)) {
-                    if (role.getRealms().stream().
-                            anyMatch(realm -> !RealmUtils.getEffective(allowedRealms, realm.getFullPath()).isEmpty())) {
-
+                    if (!checkRealms || isRoleAllowed(role, allowedRealms)) {
                         delegation.add(role);
                     } else {
                         throw new DelegatedAdministrationException(
@@ -116,6 +132,21 @@ public class DelegationDataBinderImpl implements DelegationDataBinder {
 
         // 2. remove all roles not contained in the TO
         delegation.getRoles().removeIf(role -> !delegationTO.getRoles().contains(role.getKey()));
+
+        // 3. an empty-role delegation grants all the delegating user's authorities, so make sure
+        // they do not exceed the realms where the authenticated user owns the requested entitlement
+        if (checkRealms && delegation.getRoles().isEmpty()
+                && !areDelegatingAuthoritiesAllowed(delegation.getDelegating(), allowedRealms)) {
+
+            throw new DelegatedAdministrationException(
+                    delegation.getDelegating().getRoles().stream().
+                            flatMap(role -> role.getRealms().stream()).
+                            map(Realm::getFullPath).
+                            toList().
+                            toString(),
+                    AnyTypeKind.USER.name(),
+                    delegation.getDelegating().getKey());
+        }
 
         return delegation;
     }
