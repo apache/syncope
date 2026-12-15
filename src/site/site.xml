@@ -51,7 +51,6 @@ under the License.
     <menu name="Apache Syncope™" inherit="top">
       <item name="IAM Scenario" href="iam-scenario"/>
       <item name="Architecture" href="architecture"/>
-      <item name="Demo" href="demo"/>
       <item name="Downloads" href="downloads"/>
       <item name="Security" href="https://syncope.apache.org/security"/>
       <item name="Documentation" href="docs/"/>
