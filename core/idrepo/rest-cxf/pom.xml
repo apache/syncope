@@ -98,7 +98,7 @@ under the License.
       <groupId>org.apache.syncope.common.idrepo</groupId>
       <artifactId>syncope-common-idrepo-rest-api</artifactId>
       <version>${project.version}</version>
-      <classifier>javadoc</classifier>
+      <type>javadoc</type>
     </dependency>
 
     <!-- TEST -->

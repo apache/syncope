@@ -53,7 +53,7 @@ under the License.
       <groupId>org.apache.syncope.common.keymaster.self</groupId>
       <artifactId>syncope-common-keymaster-self-rest-api</artifactId>
       <version>${project.version}</version>
-      <classifier>javadoc</classifier>
+      <type>javadoc</type>
     </dependency>
   </dependencies>
 
