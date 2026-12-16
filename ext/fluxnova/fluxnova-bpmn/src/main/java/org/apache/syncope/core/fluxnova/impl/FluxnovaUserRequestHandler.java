@@ -57,6 +57,7 @@ import org.apache.syncope.core.provisioning.api.event.EntityLifecycleEvent;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
 import org.apache.syncope.core.workflow.api.WorkflowException;
 import org.finos.fluxnova.bpm.engine.ProcessEngineException;
+import org.finos.fluxnova.bpm.engine.form.FormField;
 import org.finos.fluxnova.bpm.engine.form.FormType;
 import org.finos.fluxnova.bpm.engine.form.TaskFormData;
 import org.finos.fluxnova.bpm.engine.history.HistoricVariableInstance;
@@ -66,6 +67,7 @@ import org.finos.fluxnova.bpm.engine.runtime.ProcessInstance;
 import org.finos.fluxnova.bpm.engine.task.IdentityLinkType;
 import org.finos.fluxnova.bpm.engine.task.Task;
 import org.finos.fluxnova.bpm.engine.task.TaskQuery;
+import org.finos.fluxnova.bpm.engine.variable.value.TypedValue;
 import org.identityconnectors.framework.common.objects.SyncDeltaType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -80,6 +82,83 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class FluxnovaUserRequestHandler implements UserRequestHandler {
 
     protected static final Logger LOG = LoggerFactory.getLogger(UserRequestHandler.class);
+
+    protected static boolean hasValidationConstraint(final FormField formField, final String name) {
+        return formField.getValidationConstraints().stream().
+                anyMatch(constraint -> name.equals(constraint.getName()));
+    }
+
+    protected static FormPropertyType fromFluxnovaFormType(final FormType fluxnovaFormType) {
+        FormPropertyType result = FormPropertyType.String;
+
+        if (null != fluxnovaFormType.getName()) {
+            switch (fluxnovaFormType.getName()) {
+                case "long":
+                    result = FormPropertyType.Long;
+                    break;
+
+                case "enum":
+                    result = FormPropertyType.Enum;
+                    break;
+
+                case "date":
+                    result = FormPropertyType.Date;
+                    break;
+
+                case "boolean":
+                    result = FormPropertyType.Boolean;
+                    break;
+
+                case "dropdown":
+                    result = FormPropertyType.Dropdown;
+                    break;
+
+                case "password":
+                    result = FormPropertyType.Password;
+                    break;
+
+                case "string":
+                default:
+                    break;
+            }
+        }
+
+        return result;
+    }
+
+    protected static Map<String, Object> getPropertiesForSubmit(final UserRequestForm form) {
+        Map<String, Object> props = new HashMap<>();
+        form.getProperties().stream().
+                filter(FormProperty::isWritable).
+                filter(prop -> prop.getValue() != null).
+                forEach(prop -> props.put(prop.getId(), prop.getValue()));
+        return Collections.unmodifiableMap(props);
+    }
+
+    protected static <T> T getHistoricVariable(
+            final List<HistoricVariableInstance> historicVariables, final String name, final Class<T> valueRef) {
+
+        return historicVariables.stream().filter(v -> name.equals(v.getName())).
+                findFirst().map(v -> valueRef.cast(v.getValue())).orElse(null);
+    }
+
+    protected static void maskPasswords(final UserRequestForm formTO) {
+        if (formTO.getUserTO() != null) {
+            UserTO userTO = SerializationUtils.clone(formTO.getUserTO());
+            userTO.setPassword(null);
+            userTO.getLinkedAccounts().forEach(account -> account.setPassword(null));
+            formTO.setUserTO(userTO);
+        }
+
+        if (formTO.getUserUR() != null) {
+            UserUR userUR = SerializationUtils.clone(formTO.getUserUR());
+            userUR.setPassword(null);
+            userUR.getLinkedAccounts().stream().
+                    filter(patch -> patch.getLinkedAccountTO() != null).
+                    forEach(patch -> patch.getLinkedAccountTO().setPassword(null));
+            formTO.setUserUR(userUR);
+        }
+    }
 
     protected final UserDataBinder dataBinder;
 
@@ -284,55 +363,15 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
         }
     }
 
-    protected static FormPropertyType fromFluxnovaFormType(final FormType fluxnovaFormType) {
-        FormPropertyType result = FormPropertyType.String;
-
-        if (null != fluxnovaFormType.getName()) {
-            switch (fluxnovaFormType.getName()) {
-                case "long":
-                    result = FormPropertyType.Long;
-                    break;
-
-                case "enum":
-                    result = FormPropertyType.Enum;
-                    break;
-
-                case "date":
-                    result = FormPropertyType.Date;
-                    break;
-
-                case "boolean":
-                    result = FormPropertyType.Boolean;
-                    break;
-
-                case "dropdown":
-                    result = FormPropertyType.Dropdown;
-                    break;
-
-                case "password":
-                    result = FormPropertyType.Password;
-                    break;
-
-                case "string":
-                default:
-                    break;
-            }
-        }
-
-        return result;
-    }
-
     protected UserRequestForm getForm(final Task task) {
         return Optional.ofNullable(task).
                 map(t -> getForm(t, engine.getFormService().getTaskFormData(t.getId()))).
                 orElse(null);
     }
 
-    // legacy <camunda:formProperty> is the only way to define form properties in Fluxnova
-    @SuppressWarnings("deprecation")
     protected UserRequestForm getForm(final Task task, final TaskFormData fd) {
         UserRequestForm formTO =
-                getForm(task.getProcessInstanceId(), task.getId(), fd.getFormKey(), fd.getFormProperties());
+                getForm(task.getProcessInstanceId(), task.getId(), fd.getFormKey(), fd.getFormFields());
         formTO.setCreateTime(task.getCreateTime());
         formTO.setDueDate(task.getDueDate());
         formTO.setExecutionId(task.getExecutionId());
@@ -357,31 +396,12 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
                 orElseThrow(() -> new NotFoundException("User for task " + taskId));
     }
 
-    protected void maskPasswords(final UserRequestForm formTO) {
-        if (formTO.getUserTO() != null) {
-            UserTO userTO = SerializationUtils.clone(formTO.getUserTO());
-            userTO.setPassword(null);
-            userTO.getLinkedAccounts().forEach(account -> account.setPassword(null));
-            formTO.setUserTO(userTO);
-        }
-
-        if (formTO.getUserUR() != null) {
-            UserUR userUR = SerializationUtils.clone(formTO.getUserUR());
-            userUR.setPassword(null);
-            userUR.getLinkedAccounts().stream().
-                    filter(patch -> patch.getLinkedAccountTO() != null).
-                    forEach(patch -> patch.getLinkedAccountTO().setPassword(null));
-            formTO.setUserUR(userUR);
-        }
-    }
-
-    // legacy <camunda:formProperty> is the only way to define form properties in Fluxnova
-    @SuppressWarnings({ "unchecked", "deprecation" })
+    @SuppressWarnings("unchecked")
     protected UserRequestForm getForm(
             final String procInstId,
             final String taskId,
             final String formKey,
-            final List<org.finos.fluxnova.bpm.engine.form.FormProperty> props) {
+            final List<FormField> fields) {
 
         UserRequestForm formTO = new UserRequestForm();
 
@@ -400,25 +420,28 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
         formTO.setUserUR(FluxnovaRuntimeUtils.getVariable(engine, procInstId, FluxnovaRuntimeUtils.USER_UR,
                 UserUR.class));
 
-        formTO.getProperties().addAll(props.stream().map(fProp -> {
+        formTO.getProperties().addAll(fields.stream().map(field -> {
             FormProperty propertyTO = new FormProperty();
-            propertyTO.setId(fProp.getId());
-            propertyTO.setName(fProp.getName());
-            propertyTO.setReadable(fProp.isReadable());
-            propertyTO.setRequired(fProp.isRequired());
-            propertyTO.setWritable(fProp.isWritable());
-            propertyTO.setValue(fProp.getValue());
-            propertyTO.setType(fromFluxnovaFormType(fProp.getType()));
+            propertyTO.setId(field.getId());
+            propertyTO.setName(field.getLabel());
+            propertyTO.setReadable(true);
+            propertyTO.setRequired(hasValidationConstraint(field, "required"));
+            propertyTO.setWritable(!hasValidationConstraint(field, "readonly"));
+            propertyTO.setValue(Optional.ofNullable(field.getValue()).
+                    map(TypedValue::getValue).
+                    map(Object::toString).
+                    orElse(null));
+            propertyTO.setType(fromFluxnovaFormType(field.getType()));
             switch (propertyTO.getType()) {
                 case Date ->
-                    propertyTO.setDatePattern((String) fProp.getType().getInformation("datePattern"));
+                    propertyTO.setDatePattern((String) field.getType().getInformation("datePattern"));
 
                 case Enum ->
-                    ((Map<String, String>) fProp.getType().getInformation("values")).
+                    ((Map<String, String>) field.getType().getInformation("values")).
                             forEach((key, value) -> propertyTO.getEnumValues().add(new FormPropertyValue(key, value)));
 
                 case Dropdown -> {
-                    String valueProviderBean = (String) fProp.getType().getInformation(DropdownValueProvider.NAME);
+                    String valueProviderBean = (String) field.getType().getInformation(DropdownValueProvider.NAME);
                     try {
                         DropdownValueProvider valueProvider = ApplicationContextProvider.getApplicationContext().
                                 getBean(valueProviderBean, DropdownValueProvider.class);
@@ -471,11 +494,10 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
     }
 
     protected Page<UserRequestForm> getForms(final TaskQuery query, final Pageable pageable) {
-        // Fluxnova's TaskQuery has no "taskWithFormKey()" filter: the tasks without a
-        // form key are filtered out - along with sorting and paging - in memory
         List<UserRequestForm> forms = query.list().stream().
                 filter(task -> StringUtils.isNotBlank(task.getFormKey())).
                 map(this::getForm).
+                filter(Objects::nonNull).
                 toList();
 
         Comparator<UserRequestForm> comparator = pageable.getSort().stream().map(clause -> {
@@ -548,8 +570,8 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
         return task;
     }
 
-    @Override
     @Transactional(propagation = Propagation.REQUIRED, rollbackFor = { Throwable.class })
+    @Override
     public UserRequestForm claimForm(final String taskId) {
         Pair<Task, TaskFormData> parsed = parseTask(taskId);
 
@@ -564,9 +586,8 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
             }
         }
 
-        boolean hasAssignees = engine.getTaskService().getIdentityLinksForTask(taskId).stream().
-                anyMatch(identityLink -> IdentityLinkType.ASSIGNEE.equals(identityLink.getType()));
-        if (hasAssignees) {
+        if (engine.getTaskService().getIdentityLinksForTask(taskId).stream().
+                anyMatch(identityLink -> IdentityLinkType.ASSIGNEE.equals(identityLink.getType()))) {
             try {
                 FluxnovaRuntimeUtils.unclaim(engine, taskId);
             } catch (ProcessEngineException e) {
@@ -601,28 +622,9 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
         return FluxnovaUserRequestHandler.this.getForm(task, parsed.getRight());
     }
 
-    protected Map<String, Object> getPropertiesForSubmit(final UserRequestForm form) {
-        // Fluxnova's form type conversions (e.g. StringFormType) are not null-safe:
-        // submitting a writable property with a null value makes the engine fail with an NPE,
-        // so unset properties are not submitted at all.
-        Map<String, Object> props = new HashMap<>();
-        form.getProperties().stream().
-                filter(FormProperty::isWritable).
-                filter(prop -> prop.getValue() != null).
-                forEach(prop -> props.put(prop.getId(), prop.getValue()));
-        return Collections.unmodifiableMap(props);
-    }
-
-    protected <T> T getHistoricVariable(
-            final List<HistoricVariableInstance> historicVariables, final String name, final Class<T> valueRef) {
-
-        return historicVariables.stream().filter(v -> name.equals(v.getName())).
-                findFirst().map(v -> valueRef.cast(v.getValue())).orElse(null);
-    }
-
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, rollbackFor = { Throwable.class })
     @SuppressWarnings("unchecked")
+    @Transactional(propagation = Propagation.REQUIRED, rollbackFor = { Throwable.class })
+    @Override
     public UserWorkflowResult<UserUR> submitForm(final UserRequestForm form) {
         Pair<Task, TaskFormData> parsed = parseTask(form.getTaskId());
 

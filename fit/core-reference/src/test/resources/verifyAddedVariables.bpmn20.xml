@@ -31,9 +31,23 @@ under the License.
     <startEvent id="startevent1" name="Start" camunda:formFieldValidation="true"/>
     <userTask id="testForm" name="Test Form" camunda:formKey="approval" camunda:formFieldValidation="true">
       <extensionElements>
-        <camunda:formProperty id="approve" name="Approve?" type="boolean" variable="approve" required="true"/>
-        <camunda:formProperty id="providedVariable" name="Provided Variable" type="string" expression="${providedVariable}" writable="false"/>
-        <camunda:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
+        <camunda:formData>
+          <camunda:formField id="approve" label="Approve?" type="boolean">
+            <camunda:validation>
+              <camunda:constraint name="required"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="providedVariable" label="Provided Variable" type="string" defaultValue="${providedVariable}">
+            <camunda:validation>
+              <camunda:constraint name="readonly"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="username" label="Username" type="string" defaultValue="${userTO.username}">
+            <camunda:validation>
+              <camunda:constraint name="readonly"/>
+            </camunda:validation>
+          </camunda:formField>
+        </camunda:formData>
       </extensionElements>
     </userTask>
     <sequenceFlow id="sid-27C1484D-96E9-4B39-A129-F4AB14ABDF13" sourceRef="testForm" targetRef="endevent1"/>

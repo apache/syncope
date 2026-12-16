@@ -33,20 +33,39 @@ under the License.
     <sequenceFlow id="flow1" sourceRef="startevent1" targetRef="selectPrinter"/>
     <userTask id="selectPrinter" name="Select printer" camunda:formKey="selectPrinter" camunda:assignee="${wfExecutor}">
       <extensionElements>
-        <camunda:formProperty id="printer" name="Printer" variable="printer" type="dropdown" required="true">
-          <camunda:value id="dropdownValueProvider" name="printersValueProvider"/>
-        </camunda:formProperty>
-        <camunda:formProperty id="printMode" name="Preferred print mode?" type="enum">
-          <camunda:value id="bw" name="Black / White"/>
-          <camunda:value id="color" name="Color"/>
-        </camunda:formProperty>
+        <camunda:formData>
+          <camunda:formField id="printer" label="Printer" type="dropdown">
+            <camunda:value id="dropdownValueProvider" name="printersValueProvider"/>
+            <camunda:validation>
+              <camunda:constraint name="required"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="printMode" label="Preferred print mode?" type="enum">
+            <camunda:value id="bw" name="Black / White"/>
+            <camunda:value id="color" name="Color"/>
+          </camunda:formField>
+        </camunda:formData>
       </extensionElements>
     </userTask>
     <userTask id="approvePrinter" name="Approve printer" camunda:formKey="approvePrinter">
       <extensionElements>
-        <camunda:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
-        <camunda:formProperty id="printer" name="Selected printer" type="string" expression="${printer}" writable="false"/>
-        <camunda:formProperty id="approve" name="Approve?" type="boolean" variable="approve" required="true"/>
+        <camunda:formData>
+          <camunda:formField id="username" label="Username" type="string" defaultValue="${userTO.username}">
+            <camunda:validation>
+              <camunda:constraint name="readonly"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="printer" label="Selected printer" type="string" defaultValue="${printer}">
+            <camunda:validation>
+              <camunda:constraint name="readonly"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="approve" label="Approve?" type="boolean">
+            <camunda:validation>
+              <camunda:constraint name="required"/>
+            </camunda:validation>
+          </camunda:formField>
+        </camunda:formData>
       </extensionElements>
     </userTask>
     <sequenceFlow id="sid-D7047714-8E57-46B8-B6D4-4844DE330329" sourceRef="selectPrinter" targetRef="approvePrinter"/>

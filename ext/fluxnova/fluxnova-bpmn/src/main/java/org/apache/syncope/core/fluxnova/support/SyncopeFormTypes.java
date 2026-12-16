@@ -30,15 +30,17 @@ import org.finos.fluxnova.bpm.engine.impl.util.xml.Element;
 
 /**
  * {@link FormTypes} registering the engine's built-in {@code string}, {@code boolean} and {@code long}
- * form property types - the {@link FormTypes} default constructor does not register any type, so they
+ * form field types - the {@link FormTypes} default constructor does not register any type, so they
  * would be rejected as unknown - plus the Syncope-specific {@code dropdown} and {@code password} types.
  * <p>
  * The {@code dropdown} type expects a single {@code value} child element, carrying the name of the
  * {@link DropdownValueProvider} bean to be used to populate the available values:
  * <pre>
- * &lt;camunda:formProperty id="group" name="Group" type="dropdown"&gt;
- *   &lt;camunda:value id="dropdownValueProvider" name="groupDropdownValueProvider"/&gt;
- * &lt;/camunda:formProperty&gt;
+ * &lt;camunda:formData&gt;
+ *   &lt;camunda:formField id="group" label="Group" type="dropdown"&gt;
+ *     &lt;camunda:value id="dropdownValueProvider" name="groupDropdownValueProvider"/&gt;
+ *   &lt;/camunda:formField&gt;
+ * &lt;/camunda:formData&gt;
  * </pre>
  */
 public class SyncopeFormTypes extends FormTypes {

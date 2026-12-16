@@ -171,22 +171,30 @@ modeler (or its XML editor) provided by <<admin-console,admin console>>.
           camunda:candidateGroups="managingDirector"
           camunda:formKey="createApproval"> // <1>
   <extensionElements>
-    <camunda:formProperty id="username" name="Username" type="string"
-                           expression="${userTO.username}" writable="false"/> // <2>
-    <camunda:formProperty id="approve" name="Approve?" type="boolean"
-                           variable="approve" required="true"/> // <3>
-    <camunda:formProperty id="rejectReason" name="Reason for rejecting" type="string"
-                           variable="rejectReason"/>
+    <camunda:formData>
+      <camunda:formField id="username" label="Username" type="string"
+                         defaultValue="${userTO.username}"> // <2>
+        <camunda:validation>
+          <camunda:constraint name="readonly"/>
+        </camunda:validation>
+      </camunda:formField>
+      <camunda:formField id="approve" label="Approve?" type="boolean"> // <3>
+        <camunda:validation>
+          <camunda:constraint name="required"/>
+        </camunda:validation>
+      </camunda:formField>
+      <camunda:formField id="rejectReason" label="Reason for rejecting" type="string"/>
+    </camunda:formData>
   </extensionElements>
 </userTask>
 ----
 <1> `formKey` and `id` must be unique across the workflow definition, `name` is displayed by the admin console;
 `candidateGroups` and `candidateUsers` might be defined, even both, to indicate which Groups or Users should be
 managing these approvals; if none are specified, only `admin` is entitled to manage such approval
-<2> `expression` will be evaluated against the current requesting `user` (as workflow variable) and related properties;
-read-only form input can be defined by setting `writable="false"`
-<3> exporting approval inputs into workflow variables is possible via the `variable` attribute; required form input can
-be defined by setting `required="true"`
+<2> `defaultValue` will be evaluated against the current requesting `user` (as workflow variable) and related
+properties; read-only form input can be defined via the `readonly` validation constraint
+<3> the form field `id` is used to export approval inputs into workflow variables; required form input can be defined
+via the `required` validation constraint
 ====
 
 Once the form is defined, any modification subject to that approval will be manageable via the admin console, according to
@@ -227,24 +235,41 @@ In this user request definition:
   <userTask id="selectPrinter" name="Select printer" camunda:formKey="selectPrinter"
             camunda:assignee="${wfExecutor}"> // <1>
     <extensionElements>
-      <camunda:formProperty id="printer" name="Printer"
-                             variable="printer" type="dropdown" required="true"> // <2>
-        <camunda:value id="dropdownValueProvider" name="printersValueProvider"/>
-      </camunda:formProperty>
-      <camunda:formProperty id="printMode" name="Preferred print mode?" type="enum">
-        <camunda:value id="bw" name="Black / White"/>
-        <camunda:value id="color" name="Color"/>
-      </camunda:formProperty>
+      <camunda:formData>
+        <camunda:formField id="printer" label="Printer" type="dropdown"> // <2>
+          <camunda:value id="dropdownValueProvider" name="printersValueProvider"/>
+          <camunda:validation>
+            <camunda:constraint name="required"/>
+          </camunda:validation>
+        </camunda:formField>
+        <camunda:formField id="printMode" label="Preferred print mode?" type="enum">
+          <camunda:value id="bw" name="Black / White"/>
+          <camunda:value id="color" name="Color"/>
+        </camunda:formField>
+      </camunda:formData>
     </extensionElements>
   </userTask>
   <userTask id="approvePrinter" name="Approve printer" camunda:formKey="approvePrinter"> // <3>
     <extensionElements>
-      <camunda:formProperty id="username" name="Username" type="string" 
-                             expression="${userTO.username}" writable="false"/>
-      <camunda:formProperty id="printer" name="Selected printer" type="string" 
-                             expression="${printer}" writable="false"/>
-      <camunda:formProperty id="approve" name="Approve?" type="boolean"
-                             variable="approve" required="true"/>
+      <camunda:formData>
+        <camunda:formField id="username" label="Username" type="string"
+                           defaultValue="${userTO.username}">
+          <camunda:validation>
+            <camunda:constraint name="readonly"/>
+          </camunda:validation>
+        </camunda:formField>
+        <camunda:formField id="printer" label="Selected printer" type="string"
+                           defaultValue="${printer}">
+          <camunda:validation>
+            <camunda:constraint name="readonly"/>
+          </camunda:validation>
+        </camunda:formField>
+        <camunda:formField id="approve" label="Approve?" type="boolean">
+          <camunda:validation>
+            <camunda:constraint name="required"/>
+          </camunda:validation>
+        </camunda:formField>
+      </camunda:formData>
     </extensionElements>
   </userTask>
   <sequenceFlow id="sid-D7047714-8E57-46B8-B6D4-4844DE330329"
@@ -258,7 +283,7 @@ In this user request definition:
 </process>
 ----
 <1> the first form defined is self-assigned to the user which has started this request
-<2> the `dropdown` type is a Syncope extension of the form property types supported by Fluxnova
+<2> the `dropdown` type is a Syncope extension of the form field types supported by Fluxnova
 and allows to inject a list of elements via the `dropdownValueProvider` value (with name `printersValueProvider` in this
 sample), which must be a Spring bean implementing the
 ifeval::["{snapshotOrRelease}" == "release"]

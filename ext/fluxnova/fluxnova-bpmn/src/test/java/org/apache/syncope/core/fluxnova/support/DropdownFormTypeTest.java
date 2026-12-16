@@ -20,8 +20,11 @@ package org.apache.syncope.core.fluxnova.support;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import org.apache.syncope.core.fluxnova.api.DropdownValueProvider;
+import org.finos.fluxnova.bpm.engine.variable.Variables;
+import org.finos.fluxnova.bpm.engine.variable.value.TypedValue;
 import org.junit.jupiter.api.Test;
 
 class DropdownFormTypeTest {
@@ -36,8 +39,11 @@ class DropdownFormTypeTest {
 
     @Test
     void conversions() {
-        assertEquals("value", formType.convertFormValueToModelValue("value"));
-        assertEquals("42", formType.convertModelValueToFormValue(42));
-        assertNull(formType.convertModelValueToFormValue(null));
+        TypedValue value = Variables.stringValue("value");
+        assertSame(value, formType.convertToFormValue(value));
+        assertSame(value, formType.convertToModelValue(value));
+        TypedValue nullValue = Variables.untypedValue(null);
+        assertSame(nullValue, formType.convertToFormValue(nullValue));
+        assertSame(nullValue, formType.convertToModelValue(nullValue));
     }
 }

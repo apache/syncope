@@ -18,16 +18,15 @@
  */
 package org.apache.syncope.core.fluxnova.support;
 
-import java.util.Optional;
 import org.apache.syncope.core.fluxnova.api.DropdownValueProvider;
-import org.finos.fluxnova.bpm.engine.impl.form.type.AbstractFormFieldType;
+import org.finos.fluxnova.bpm.engine.impl.form.type.StringFormType;
 import org.finos.fluxnova.bpm.engine.variable.value.TypedValue;
 
 /**
  * Extension to predefined Fluxnova form types relying on the provided
  * {@link DropdownValueProvider} bean to populate values.
  */
-public class DropdownFormType extends AbstractFormFieldType {
+public class DropdownFormType extends StringFormType {
 
     public static final String NAME = "dropdown";
 
@@ -60,33 +59,5 @@ public class DropdownFormType extends AbstractFormFieldType {
     @Override
     public TypedValue convertToModelValue(final TypedValue propertyValue) {
         return propertyValue;
-    }
-
-    /**
-     * Converts a form value to the corresponding model value.
-     *
-     * @param propertyValue the form value
-     * @return the model value
-     * @deprecated the Fluxnova engine keeps this legacy method as an abstract API; use the
-     *     {@code TypedValue} based {@link #convertToModelValue(TypedValue)} instead.
-     */
-    @Deprecated
-    @Override
-    public Object convertFormValueToModelValue(final Object propertyValue) {
-        return propertyValue;
-    }
-
-    /**
-     * Converts a model value to the corresponding form value.
-     *
-     * @param modelValue the model value
-     * @return the form value
-     * @deprecated the Fluxnova engine keeps this legacy method as an abstract API; use the
-     *     {@code TypedValue} based {@link #convertToFormValue(TypedValue)} instead.
-     */
-    @Deprecated
-    @Override
-    public String convertModelValueToFormValue(final Object modelValue) {
-        return Optional.ofNullable(modelValue).map(Object::toString).orElse(null);
     }
 }

@@ -35,9 +35,19 @@ under the License.
     <exclusiveGateway id="createGW" default="create2Activate"/>
     <userTask id="createApproval" name="Create approval" camunda:candidateGroups="managingDirector" camunda:formKey="createApproval">
       <extensionElements>
-        <camunda:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
-        <camunda:formProperty id="approveCreate" name="Approve?" type="boolean" variable="approveCreate" required="true"/>
-        <camunda:formProperty id="rejectReason" name="Reason for rejecting" type="string" variable="rejectReason"/>
+        <camunda:formData>
+          <camunda:formField id="username" label="Username" type="string" defaultValue="${userTO.username}">
+            <camunda:validation>
+              <camunda:constraint name="readonly"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="approveCreate" label="Approve?" type="boolean">
+            <camunda:validation>
+              <camunda:constraint name="required"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="rejectReason" label="Reason for rejecting" type="string"/>
+        </camunda:formData>
       </extensionElements>
     </userTask>
     <scriptTask id="CreateApprovalEvaluation" name="Create approval evaluation" scriptFormat="groovy">
@@ -121,9 +131,19 @@ try {
     </sequenceFlow>
     <userTask id="updateApproval" name="Update approval" camunda:candidateGroups="managingDirector" camunda:formKey="updateApproval">
       <extensionElements>
-        <camunda:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
-        <camunda:formProperty id="approveUpdate" name="Approve?" type="boolean" variable="approveUpdate" required="true"/>
-        <camunda:formProperty id="rejectReason" name="Reason for rejecting" type="string" variable="rejectReason"/>
+        <camunda:formData>
+          <camunda:formField id="username" label="Username" type="string" defaultValue="${userTO.username}">
+            <camunda:validation>
+              <camunda:constraint name="readonly"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="approveUpdate" label="Approve?" type="boolean">
+            <camunda:validation>
+              <camunda:constraint name="required"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="rejectReason" label="Reason for rejecting" type="string"/>
+        </camunda:formData>
       </extensionElements>
     </userTask>
     <scriptTask id="UpdateApprovalEvaluation" name="Update approval evaluation" scriptFormat="groovy">
@@ -197,9 +217,19 @@ try {
     </sequenceFlow>
     <userTask id="deleteApproval" name="Delete approval" camunda:candidateGroups="managingDirector" camunda:formKey="deleteApproval">
       <extensionElements>
-        <camunda:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
-        <camunda:formProperty id="approveDelete" name="Approve?" type="boolean" variable="approveDelete" required="true"/>
-        <camunda:formProperty id="rejectReason" name="Reason for rejecting" type="string" variable="rejectReason"/>
+        <camunda:formData>
+          <camunda:formField id="username" label="Username" type="string" defaultValue="${userTO.username}">
+            <camunda:validation>
+              <camunda:constraint name="readonly"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="approveDelete" label="Approve?" type="boolean">
+            <camunda:validation>
+              <camunda:constraint name="required"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="rejectReason" label="Reason for rejecting" type="string"/>
+        </camunda:formData>
       </extensionElements>
     </userTask>
     <sequenceFlow id="flow14bis" sourceRef="deleteApproval" targetRef="deleteApprovalGW"/>

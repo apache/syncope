@@ -32,16 +32,36 @@ under the License.
     <endEvent id="endevent1" name="End"/>
     <userTask id="firstApproval" name="First approval" camunda:formKey="firstApproval" camunda:candidateGroups="managingDirector">
       <extensionElements>
-        <camunda:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
-        <camunda:formProperty id="firstLevelApprove" name="Approve?" type="boolean" variable="firstLevelApprove" required="true"/>
-        <camunda:formProperty id="rejectReason" name="Reason for rejecting" type="string" variable="rejectReason"/>
+        <camunda:formData>
+          <camunda:formField id="username" label="Username" type="string" defaultValue="${userTO.username}">
+            <camunda:validation>
+              <camunda:constraint name="readonly"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="firstLevelApprove" label="Approve?" type="boolean">
+            <camunda:validation>
+              <camunda:constraint name="required"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="rejectReason" label="Reason for rejecting" type="string"/>
+        </camunda:formData>
       </extensionElements>
     </userTask>
     <userTask id="secondApproval" name="Second approval" camunda:formKey="secondApproval" camunda:candidateGroups="root">
       <extensionElements>
-        <camunda:formProperty id="username" name="Username" type="string" expression="${userTO.username}" writable="false"/>
-        <camunda:formProperty id="secondLevelApprove" name="Approve?" type="boolean" variable="secondLevelApprove" required="true"/>
-        <camunda:formProperty id="rejectReason" name="Reason for rejecting" type="string" variable="rejectReason"/>
+        <camunda:formData>
+          <camunda:formField id="username" label="Username" type="string" defaultValue="${userTO.username}">
+            <camunda:validation>
+              <camunda:constraint name="readonly"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="secondLevelApprove" label="Approve?" type="boolean">
+            <camunda:validation>
+              <camunda:constraint name="required"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="rejectReason" label="Reason for rejecting" type="string"/>
+        </camunda:formData>
       </extensionElements>
     </userTask>
     <serviceTask id="assignDirectorGroup" name="Assign director group" camunda:delegateExpression="${assignDirectorGroup}"/>
