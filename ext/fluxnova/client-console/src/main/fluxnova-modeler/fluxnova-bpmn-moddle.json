@@ -10,26 +10,48 @@
     {
       "name": "AdHocSubProcess",
       "isAbstract": true,
-      "extends": ["bpmn:AdHocSubProcess"],
+      "extends": [
+        "bpmn:AdHocSubProcess"
+      ],
       "properties": [
-        { "name": "autoComplete", "isAttr": true, "type": "Boolean" }
+        {
+          "name": "autoComplete",
+          "isAttr": true,
+          "type": "Boolean"
+        }
       ]
     },
     {
       "name": "Properties",
       "superClass": ["Element"],
-      "meta": { "allowedIn": ["*"] },
+      "meta": {
+        "allowedIn": ["*"]
+      },
       "properties": [
-        { "name": "values", "type": "Property", "isMany": true }
+        {
+          "name": "values",
+          "type": "Property",
+          "isMany": true
+        }
       ]
     },
     {
       "name": "Property",
       "superClass": ["Element"],
-      "meta": { "allowedIn": ["*"] },
+      "meta": {
+        "allowedIn": ["*"]
+      },
       "properties": [
-        { "name": "name", "isAttr": true, "type": "String" },
-        { "name": "value", "isAttr": true, "type": "String" }
+        {
+          "name": "name",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "value",
+          "isAttr": true,
+          "type": "String"
+        }
       ]
     }
   ],

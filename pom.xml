@@ -1993,6 +1993,7 @@ under the License.
             <inputExclude>**/*font*awesome*</inputExclude>
             <inputExclude>**/banner.txt</inputExclude>
             <inputExclude>**/fluxnova-modeler/vendor/**</inputExclude>
+            <inputExclude>**/node_modules/**</inputExclude>
             <inputExclude>**/target/**</inputExclude>
           </inputExcludes>
         </configuration>

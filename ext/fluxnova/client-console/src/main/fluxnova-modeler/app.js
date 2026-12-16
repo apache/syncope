@@ -16,14 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import BpmnModeler from 'bpmn-js/lib/Modeler';
-import {
-  BpmnPropertiesPanelModule,
-  BpmnPropertiesProviderModule,
-  CamundaPlatformPropertiesProviderModule as FluxnovaPlatformPropertiesProviderModule
-} from 'bpmn-js-properties-panel';
-import camundaPlatformBehaviors from 'camunda-bpmn-js-behaviors/lib/camunda-platform';
-import camundaModdleDescriptor from 'camunda-bpmn-moddle/resources/camunda.json';
+import BpmnModeler from 'camunda-bpmn-js/lib/camunda-platform/Modeler';
 import fluxnovaBpmnModdleDescriptor from './fluxnova-bpmn-moddle.json';
 import fluxnovaModelerModdleDescriptor from './fluxnova-bpmn-modeler-moddle.json';
 
@@ -55,14 +48,7 @@ if (!processKey) {
     propertiesPanel: {
       parent: '#properties'
     },
-    additionalModules: [
-      BpmnPropertiesPanelModule,
-      BpmnPropertiesProviderModule,
-      FluxnovaPlatformPropertiesProviderModule,
-      camundaPlatformBehaviors
-    ],
     moddleExtensions: {
-      camunda: camundaModdleDescriptor,
       fluxnova: fluxnovaBpmnModdleDescriptor,
       modeler: fluxnovaModelerModdleDescriptor
     }

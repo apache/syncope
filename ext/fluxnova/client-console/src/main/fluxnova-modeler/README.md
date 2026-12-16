@@ -19,32 +19,42 @@ under the License.
 
 # Fluxnova Modeler
 
-Browser-based BPMN modeler used by the Apache Syncope Console to edit Fluxnova process definitions, built on
-[bpmn-js](https://github.com/bpmn-io/bpmn-js) with the same Camunda 7-compatible moddle/properties-panel stack used by
-the [Fluxnova Modeler](https://github.com/finos/fluxnova-modeler) desktop application (Fluxnova 3.1.1 is a fork of
-Camunda 7 and keeps the `http://camunda.org/schema/1.0/bpmn` extension namespace).
+Browser-based BPMN modeler used by the Apache Syncope Console to edit Fluxnova process definitions. It is built on
+[`camunda-bpmn-js`](https://github.com/camunda/camunda-bpmn-js), using the Camunda 7-compatible modelling stack that the
+[Fluxnova Modeler](https://github.com/finos/fluxnova-modeler) desktop application is based on (Fluxnova 3.1.1 is a fork
+of Camunda 7 and keeps the `http://camunda.org/schema/1.0/bpmn` extension namespace).
 
-The `fluxnova-bpmn-moddle.json` and `fluxnova-bpmn-modeler-moddle.json` descriptors are adapted from the Fluxnova
-Modeler project (MIT license) so that saved definitions carry the Fluxnova modeler metadata
-(`modeler:executionPlatform`, `modeler:executionPlatformVersion`).
+## Dependencies and upstream tracking
 
-The bundled assets live in `../resources/META-INF/resources/fluxnova-modeler/vendor` and are generated offline
-from `app.js` with the pinned dependency versions below:
+`package.json` and `package-lock.json` pin the frontend dependencies. The declared dependency ranges follow
+[`finos/fluxnova-modeler`](https://github.com/finos/fluxnova-modeler) `client/package.json` (currently aligned with
+Fluxnova Modeler `v1.3.3`, tracked by `fluxnovaModelerVersion` in `package.json`).
+
+The `fluxnova-bpmn-moddle.json` and `fluxnova-bpmn-modeler-moddle.json` descriptors are copied verbatim from
+`client/src/moddle/` of the matching Fluxnova Modeler tag (MIT license), so that saved definitions carry the Fluxnova
+modeler metadata (`modeler:executionPlatform`, `modeler:executionPlatformVersion`). To refresh them for a new upstream
+tag:
 
 ```bash
-npm install --no-audit --no-fund \
-  bpmn-js@18.33.1 \
-  bpmn-js-properties-panel@5.65.4 \
-  camunda-bpmn-moddle@8.0.2 \
-  @bpmn-io/properties-panel \
-  camunda-bpmn-js-behaviors \
-  esbuild@0.28.2
-
-./node_modules/.bin/esbuild app.js \
-  --bundle --minify --format=iife --target=es2017 --legal-comments=inline \
-  --outfile=fluxnova-modeler.bundle.js
+# optionally override the version from package.json
+FLUXNOVA_MODELER_VERSION=1.3.3 npm run sync-upstream-moddle
 ```
 
-The static CSS and BPMN icon font assets are copied from `bpmn-js/dist/assets` and
-`@bpmn-io/properties-panel/dist/assets` (the `assets/properties-panel.css` entry is only a compatibility
-`@import` shim).
+When upgrading the modeler dependencies, compare `package.json` with the upstream `client/package.json`, update the
+ranges and `fluxnovaModelerVersion`, run `npm install`, and rebuild the committed assets.
+
+## Build
+
+The generated bundle, copied CSS/fonts and `index.html` are committed under
+`../resources/META-INF/resources/fluxnova-modeler/` so that normal Maven builds do not require Node.js or network
+access. To regenerate them:
+
+```bash
+npm ci
+npm run build
+```
+
+`build.mjs` bundles `app.js` with esbuild into `vendor/fluxnova-modeler.bundle.js` and copies
+`camunda-bpmn-js/dist/assets` into `vendor/assets`.
+
+Third-party component attribution is listed in `index.html` and the corresponding `LICENSE`/`NOTICE` files.

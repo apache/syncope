@@ -10,10 +10,20 @@
     {
       "name": "Definitions",
       "isAbstract": true,
-      "extends": ["bpmn:Definitions"],
+      "extends": [
+        "bpmn:Definitions"
+      ],
       "properties": [
-        { "name": "executionPlatform", "isAttr": true, "type": "String" },
-        { "name": "executionPlatformVersion", "isAttr": true, "type": "String" }
+        {
+          "name": "executionPlatform",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "executionPlatformVersion",
+          "isAttr": true,
+          "type": "String"
+        }
       ]
     }
   ],
