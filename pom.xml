@@ -2129,7 +2129,7 @@ under the License.
             <dependencySourceExclude>org.webjars.bower:*</dependencySourceExclude>
           </dependencySourceExcludes>
           <links>
-            <link>https://docs.oracle.com/en/java/javase/21/docs/api/</link>
+            <link>https://docs.oracle.com/en/java/javase/25/docs/api/</link>
             <link>https://jakarta.ee/specifications/platform/11/apidocs/</link>
             <link>https://jakarta.ee/specifications/persistence/3.2/apidocs/</link>
             <link>https://www.slf4j.org/api/</link>
@@ -2137,8 +2137,8 @@ under the License.
             <link>https://cxf.apache.org/javadoc/latest/</link>
             <link>https://javadoc.io/static/tools.jackson.core/jackson-core/3.1.8/</link>
             <link>https://javadoc.io/static/tools.jackson.core/jackson-databind/3.1.8/</link>
-            <link>https://javadoc.io/static/tools.jackson.dataformat/jackson-dataformat-csv/3.0.3/</link>
-            <link>https://nightlies.apache.org/wicket/apidocs/11.x/</link>
+            <link>https://javadoc.io/static/tools.jackson.dataformat/jackson-dataformat-csv/3.1.8/</link>
+            <link>https://nightlies.apache.org/wicket/apidocs/10.x/</link>
             <link>https://commons.apache.org/proper/commons-lang/javadocs/api-release/</link>
             <link>https://commons.apache.org/proper/commons-jexl/apidocs/</link>
             <link>https://tika.apache.org/4.3.0/api/</link>
@@ -2242,7 +2242,8 @@ under the License.
             <executions>
               <execution>
                 <id>copy-ext-images</id>
-                <phase>generate-resources</phase>
+                <phase>pre-site</phase>
+                <inherited>false</inherited>
                 <goals>
                   <goal>copy-resources</goal>
                 </goals>
@@ -2299,7 +2300,7 @@ under the License.
             <executions>
               <execution>
                 <id>getting-started-html</id>
-                <phase>generate-resources</phase>
+                <phase>pre-site</phase>
                 <goals>
                   <goal>process-asciidoc</goal>
                 </goals>
@@ -2316,7 +2317,7 @@ under the License.
               </execution>
               <execution>
                 <id>getting-started-pdf</id>
-                <phase>generate-resources</phase>
+                <phase>pre-site</phase>
                 <goals>
                   <goal>process-asciidoc</goal>
                 </goals>
@@ -2333,7 +2334,7 @@ under the License.
               </execution>
               <execution>
                 <id>reference-guide-html</id>
-                <phase>generate-resources</phase>
+                <phase>pre-site</phase>
                 <goals>
                   <goal>process-asciidoc</goal>
                 </goals>
@@ -2350,7 +2351,7 @@ under the License.
               </execution>
               <execution>
                 <id>reference-guide-pdf</id>
-                <phase>generate-resources</phase>
+                <phase>pre-site</phase>
                 <goals>
                   <goal>process-asciidoc</goal>
                 </goals>
@@ -2372,6 +2373,13 @@ under the License.
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-site-plugin</artifactId>
             <version>3.22.0</version>
+            <dependencies>
+              <dependency>
+                <groupId>org.sentrysoftware.maven</groupId>
+                <artifactId>maven-skin-tools</artifactId>
+                <version>1.8.01</version>
+              </dependency>
+            </dependencies>
           </plugin>
         </plugins>
       </build>

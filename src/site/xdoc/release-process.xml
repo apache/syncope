@@ -26,11 +26,9 @@ under the License.
   </properties>
 
   <body>
-    <div class="toc_container">
-      <macro name="toc">
-        <param name="class" value="toc"/>
-      </macro>
-    </div>
+    <macro name="toc">
+      <param name="id" value="toc"/>
+    </macro>
 
     <section name="Introduction">
       <p>The Syncope team uses the 
