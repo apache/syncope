@@ -34,7 +34,7 @@ public interface WorkflowTaskManager {
      * @param variableName name of variable, cannot be null.
      * @param variableClass class of variable, cannot be null.
      * @return the variable value or null if the variable is undefined or the value of the variable is null.
-     * @throws org.finos.fluxnova.bpm.engine.FluxnovaObjectNotFoundException
+     * @throws org.finos.fluxnova.bpm.engine.ProcessEngineException
      * when no execution is found for the given executionId.
      * @throws ClassCastException
      * when cannot cast variable to given class
@@ -47,7 +47,7 @@ public interface WorkflowTaskManager {
      * @param executionId id of execution to set variable in, cannot be null.
      * @param variableName name of variable to set, cannot be null.
      * @param value value to set; when null is passed, the variable is not removed, only it's value will be set to null
-     * @throws org.finos.fluxnova.bpm.engine.FluxnovaObjectNotFoundException
+     * @throws org.finos.fluxnova.bpm.engine.ProcessEngineException
      * when no execution is found for the given executionId.
      */
     void setVariable(String executionId, String variableName, Object value);

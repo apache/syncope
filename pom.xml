@@ -1848,6 +1848,11 @@ under the License.
                 <requireMavenVersion>
                   <version>3.9.5</version>
                 </requireMavenVersion>
+                <banDynamicVersions>
+                  <allowSnapshots>true</allowSnapshots>
+                  <allowRangesWithIdenticalBounds>true</allowRangesWithIdenticalBounds>
+                  <excludeOptionals>true</excludeOptionals>
+                </banDynamicVersions>
               </rules>
             </configuration>
           </execution>
@@ -2180,6 +2185,13 @@ under the License.
             <groupId>org.cyclonedx</groupId>
             <artifactId>cyclonedx-maven-plugin</artifactId>
             <version>2.9.3</version>
+            <configuration>
+              <!-- javadoc jars are runtime dependencies, not part of the SBOM: keeping them out
+              makes the BOM independent from javadoc reproducibility -->
+              <excludeTypes>
+                <excludeType>javadoc</excludeType>
+              </excludeTypes>
+            </configuration>
             <executions>
               <execution>
                 <phase>package</phase>

@@ -52,7 +52,7 @@ under the License.
       <groupId>org.apache.syncope.ext.scimv2</groupId>
       <artifactId>syncope-ext-scimv2-rest-api</artifactId>
       <version>${project.version}</version>
-      <classifier>javadoc</classifier>
+      <type>javadoc</type>
     </dependency>
     <dependency>
       <groupId>org.apache.syncope.ext.scimv2</groupId>

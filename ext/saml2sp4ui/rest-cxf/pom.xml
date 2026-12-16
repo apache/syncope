@@ -58,7 +58,7 @@ under the License.
       <groupId>org.apache.syncope.ext.saml2sp4ui</groupId>
       <artifactId>syncope-ext-saml2sp4ui-rest-api</artifactId>
       <version>${project.version}</version>
-      <classifier>javadoc</classifier>
+      <type>javadoc</type>
     </dependency>
     <dependency>
       <groupId>org.apache.syncope.ext.saml2sp4ui</groupId>
