@@ -16,47 +16,43 @@ KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
 */
-.toc_container {
-  width: 95%;
-  float: left;
-  margin-bottom: 10px;
-  margin-left: -25px;
+/* Make the Apache Syncope logo stand out on the dark header bar. */
+.site-logo .navbar-header > a.navbar-brand > img {
+  filter: brightness(0) invert(1);
+  opacity: 0.9;
 }
 
-.toc {
-  width: 300px;
-  border: 1px solid gray;
-  background-color: #f9f9f9;
-  padding-bottom: 15px;
+/* Home page hero section. */
+body.sentry-site .home-hero {
+  background-color: var(--alternate-bgcolor);
+  color: var(--alternate-fgcolor);
+  border-radius: 6px;
+  margin-bottom: 30px;
+  padding: 30px;
 }
 
-ul.toc li ul {
-  clear: both;
-  display: block;
-  float: none;
+body.sentry-site .home-hero .lead {
+  color: inherit;
 }
 
-ul.toc, ul.toc ul {
-  list-style: decimal outside none;
-  padding: 0;
-  padding-right: 25px;
-  float: left;
-  display: block;
-  clear: left;
-  width: auto;
+body.sentry-site .home-hero .home-logo {
+  background-color: #fff;
+  border-radius: 6px;
+  margin: 0 auto;
+  max-width: 320px;
+  padding: 12px;
 }
 
-ul.toc li {
-  clear:left;
-  position:relative;
-  left: 30px;
+body.sentry-site .home-hero .btn {
+  margin: 5px 5px 5px 0;
 }
 
-ul.toc li ul li {
-  left: 0px;
+/* Hide the publish date in the footer. */
+body.sentry-site .footer-title {
+  font-size: 0;
 }
 
-a {
-  clear:both;
-  text-decoration:none;  
+body.sentry-site .footer-title > strong:first-of-type {
+  font-size: small;
 }
+

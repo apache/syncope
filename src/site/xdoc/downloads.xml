@@ -36,8 +36,8 @@ under the License.
         It is good practice to <a href="#Verifying_Releases">verify the integrity</a> of the distribution files.
       </p>
 
-      <subsection name="4.2.0-M0 Virtuoso">
-        <p>Release date: December 30th 2026</p>
+      <subsection name="4.2.0 Virtuoso">
+        <p>Release date: December 18th 2026</p>
         <p>
           <a href="https://cwiki.apache.org/confluence/display/SYNCOPE/Virtuoso">Release notes</a>
         </p>
@@ -45,9 +45,9 @@ under the License.
         <div class="alert alert-info">
           <p><strong>Don't know what to download? Click the buttons below to get more information.</strong></p>
           <div class="btn-group">
-            <a href="docs/4.2/getting-started.html#maven-project" class="btn">Maven Project</a>
-            <a href="docs/4.2/getting-started.html#standalone" class="btn">Standalone</a>
-            <a href="docs/4.2/getting-started.html#docker" class="btn">Docker images</a>
+            <a href="docs/4.2/getting-started.html#maven-project" class="btn btn-default">Maven Project</a>
+            <a href="docs/4.2/getting-started.html#standalone" class="btn btn-default">Standalone</a>
+            <a href="docs/4.2/getting-started.html#docker" class="btn btn-default">Docker images</a>
           </div>
         </div>
 
@@ -90,8 +90,8 @@ under the License.
         </table>
       </subsection>
 
-      <subsection name="4.1.4 Capriccio">
-        <p>Release date: October 30th 2026</p>
+      <subsection name="4.1.5 Capriccio">
+        <p>Release date: December 18th 2026</p>
         <p>
           <a href="https://cwiki.apache.org/confluence/display/SYNCOPE/Capriccio">Release notes</a>
         </p>
@@ -99,9 +99,9 @@ under the License.
         <div class="alert alert-info">
           <p><strong>Don't know what to download? Click the buttons below to get more information.</strong></p>
           <div class="btn-group">
-            <a href="docs/4.1/getting-started.html#maven-project" class="btn">Maven Project</a>
-            <a href="docs/4.1/getting-started.html#standalone" class="btn">Standalone</a>
-            <a href="docs/4.1/getting-started.html#docker" class="btn">Docker images</a>
+            <a href="docs/4.1/getting-started.html#maven-project" class="btn btn-default">Maven Project</a>
+            <a href="docs/4.1/getting-started.html#standalone" class="btn btn-default">Standalone</a>
+            <a href="docs/4.1/getting-started.html#docker" class="btn btn-default">Docker images</a>
           </div>
         </div>
 

@@ -25,23 +25,27 @@ under the License.
 
   <publishDate position="none"/>
   <version position="none"/>
- 
+
   <skin>
-    <groupId>org.apache.maven.skins</groupId>
-    <artifactId>maven-fluido-skin</artifactId>
-    <version>2.1.0</version>
+    <groupId>org.sentrysoftware.maven</groupId>
+    <artifactId>sentry-maven-skin</artifactId>
+    <version>8.0.01</version>
   </skin>
+
+  <bannerLeft name="Apache Syncope" href="https://syncope.apache.org/">
+    <image src="images/apache-syncope-logo-medium.png" alt="Apache Syncope"/>
+  </bannerLeft>
+
   <custom>
-    <fluidoSkin>
-      <topBarEnabled>false</topBarEnabled>
-      <sideBarEnabled>true</sideBarEnabled>
-      <leftColumnClass>span2</leftColumnClass>
-      <bodyColumnClass>span10</bodyColumnClass>
-      <sourceLineNumbersEnabled>false</sourceLineNumbersEnabled>
-      <skipGenerationDate>true</skipGenerationDate>
-    </fluidoSkin>
+    <bodyClass>sentry-green</bodyClass>
+    <keywords>Apache Syncope, Identity Management, Access Management, IAM, provisioning, workflow, connectors</keywords>
+    <buildIndex>true</buildIndex>
+    <checkImageLinks>false</checkImageLinks>
+    <convertImagesToWebp>false</convertImagesToWebp>
+    <setExplicitImageSize>false</setExplicitImageSize>
+    <convertImagesToThumbnails>false</convertImagesToThumbnails>
   </custom>
-  
+
   <body>
     <breadcrumbs>
       <item name="Apache" href="https://www.apache.org/"/>

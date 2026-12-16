@@ -26,11 +26,9 @@ under the License.
   </properties>
 
   <body>    
-    <div class="toc_container">
-      <macro name="toc">
-        <param name="class" value="toc"/>
-      </macro>
-    </div>
+    <macro name="toc">
+      <param name="id" value="toc"/>
+    </macro>
 
     <section name="Prerequisites">
       <p>
@@ -107,7 +105,7 @@ under the License.
     <section name="Building documentation">
       <p>
         To build Syncope documentation execute (from within the top-level source directory):
-        <source>$ mvn -N -P site clean generate-resources</source>
+        <source>$ mvn -N -P site clean generate-resources pre-site</source>
         The documentation artifacts are now be available under <tt>target/generated-docs/</tt>.
       </p>
     </section>
@@ -150,21 +148,21 @@ under the License.
           <p>This build profile requires <a href="https://www.docker.com/">Docker</a> to work.</p>
         </div>
         Perform the full test suite against a real <a href="https://www.mysql.com/">MySQL</a> database via
-        <source>$ mvn -Pmysql-it</source> or <source>$ mvn -Pmyjson-it</source> (for JSON support)
+        <source>$ mvn -Pmysql-it</source>
 
         <h5>MariaDB</h5>
         <div class="alert alert-warning">
           <p>This build profile requires <a href="https://www.docker.com/">Docker</a> to work.</p>
         </div>
         Perform the full test suite against a real <a href="https://mariadb.org/">MariaDB</a> database via
-        <source>$ mvn -Pmariadb-it</source> or <source>$ mvn -Pmajson-it</source> (for JSON support)
+        <source>$ mvn -Pmariadb-it</source>
 
         <h5>Oracle database</h5>
         <div class="alert alert-warning">
           <p>This build profile requires <a href="https://www.docker.com/">Docker</a> to work.</p>
         </div>
         Perform the full test suite against a real <a href="https://www.oracle.com/products/database/">Oracle</a> database via
-        <source>$ mvn -Poracle-it</source> or <source>$ mvn -Pojson-it</source> (for JSON support)
+        <source>$ mvn -Poracle-it</source>
 
         <h5>Neo4j</h5>
         <div class="alert alert-warning">

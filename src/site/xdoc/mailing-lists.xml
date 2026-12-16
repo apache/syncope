@@ -133,14 +133,5 @@ under the License.
         The syncope-dev list is just for programming the internals of Apache Syncope itself.
       </p>
     </section>
-
-    <section name="IRC">
-      <p>
-        Join the <strong>#apache-syncope</strong> channel on <a href="https://libera.chat/">Libera.Chat</a>.
-      </p>
-      <p>
-        Join the <strong>#syncope</strong> channel on <a href="https://the-asf.slack.com/archives/CEUPMC04T">Slack</a>.
-      </p>
-    </section>
   </body>
 </document>

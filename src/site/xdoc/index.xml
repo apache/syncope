@@ -27,56 +27,56 @@ under the License.
   </properties>
 
   <body>
-    <div class="hero-unit" style="padding-top: 0px; padding-bottom: 0px;">
-      <img src="images/apache-syncope-logo-medium.png" align="right"/>
-
-      <p>
-        The mission of <span style="font-weight: bold">Apache Syncope</span> is the creation and maintenance of
-        software related to managing digital identities in enterprise environments.
-      </p>
-
-      <p>
-        Often, <span style="font-weight: bold">Identity Management</span> and
-        <span style="font-weight: bold">Access Management</span> are jointly referred, mainly because their two
-        management worlds likely coexist in the same project or in the same environment.<br/>
-        The two topics are however completely different: each one has its own context, its own rules, its own best
-        practices.<br/>
-        On the other hand, some products provide unorthodox implementations so it is indeed possible to do the same
-        thing with both of them.
-      </p>
-    </div>
-    
-    <div class="row" style="margin-bottom: 20px;">
-      <div class="col-sm-offset-5 col-sm-2 text-center">
-        <div class="btn-group" data-toggle="buttons">
-          <a class="btn btn-large btn-success center-block" style="width: 250px;" href="downloads">I want to build my IAM with<br/>Apache Syncope</a>
+    <div class="home-hero">
+      <div class="row">
+        <div class="col-md-8">
+          <h1>Apache Syncope</h1>
+          <p class="lead">
+            The mission of <strong>Apache Syncope</strong> is the creation and maintenance of
+            software related to managing digital identities in enterprise environments.
+          </p>
+          <p>
+            Often, <strong>Identity Management</strong> and
+            <strong>Access Management</strong> are jointly referred, mainly because their two
+            management worlds likely coexist in the same project or in the same environment.
+          </p>
+          <p>
+            The two topics are however completely different: each one has its own context, its own rules, its own best
+            practices.<br/>
+            On the other hand, some products provide unorthodox implementations so it is indeed possible to do the same
+            thing with both of them.
+          </p>
+          <p>
+            <a class="btn btn-primary btn-lg" href="downloads">I want to build my IAM with Apache Syncope</a>
+            <a class="btn btn-default btn-lg" href="contributing">I want to contribute</a>
+          </p>
         </div>
-        <div class="btn-group" data-toggle="buttons">
-          <a class="btn btn-large btn-info center-block" style="width: 250px;" href="contributing">I want to contribute to<br/>Apache Syncope</a>
+        <div class="col-md-4 hidden-xs hidden-sm text-center">
+          <img class="img-responsive home-logo" src="images/apache-syncope-logo-medium.png" alt="Apache Syncope"/>
         </div>
       </div>
     </div>
 
-    <dl>
-      <dt>Identity Management</dt>
-      <dd>
+    <div class="row">
+      <div class="col-md-6">
+        <h2>Identity Management</h2>
         <p>Tools and practices to keep identity data consistent and synchronized across repositories, data formats and
           models.</p>
-      </dd>
-      <dt>Access Management</dt>
-      <dd>
+      </div>
+      <div class="col-md-6">
+        <h2>Access Management</h2>
         <p>Systems, protocols and technologies supporting user authentication (how Users are let accessing a given
           system) and authorization (which capabilities each user owns on a given system).</p>
-      </dd>
-    </dl>
-      
+      </div>
+    </div>
+
     <p>From the definitions above, Identity Management and Access Management can be seen as complementary: very often,
       the data synchronized by the former are then used by the latter to provide its features - e.g. authentication
       and authorization.</p>
 
-    <p>    
+    <p class="text-center">
       <a href="https://www.apache.org/events/current-event">
-        <img src="https://www.apache.org/events/current-event-234x60.png" align="right"/>
+        <img src="https://www.apache.org/events/current-event-234x60.png" alt="Apache Community Code"/>
       </a>
     </p>
   </body>
