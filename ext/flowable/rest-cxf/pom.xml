@@ -52,7 +52,7 @@ under the License.
       <groupId>org.apache.syncope.ext.flowable</groupId>
       <artifactId>syncope-ext-flowable-rest-api</artifactId>
       <version>${project.version}</version>
-      <classifier>javadoc</classifier>
+      <type>javadoc</type>
     </dependency>
     <dependency>
       <groupId>org.apache.syncope.ext.flowable</groupId>

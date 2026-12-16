@@ -179,7 +179,8 @@ mvn -T 1C -P all,docker,skipTests versions:commit]]></source>
           </li>
           <li>
             Build artifacts for release
-            <source>mvn -T 1C -P apache-release,all,docker,skipTests -DbuildNumber=syncope-$VERSION</source>
+            <source>mvn -T 1C -P apache-release,all,docker,skipTests -Dmaven.build.cache.enabled=false \
+              -DbuildNumber=syncope-$VERSION</source>
           </li>
           <li>
             Create release tag
@@ -216,7 +217,7 @@ gpg: Signature made ...]]></source>
           </li>
           <li>
             Create a <code>release.properties</code> file in the root directory, with content:
-           <source><![CDATA[scm.url=scm:git:https://gitbox.apache.org/repos/asf/syncope.git
+            <source><![CDATA[scm.url=scm:git:https://gitbox.apache.org/repos/asf/syncope.git
 scm.tag=syncope-$VERSION]]></source>
           </li>
           <li>
@@ -326,7 +327,8 @@ svn commit -m "Staging site for release"]]></source>
           </li>
           <li>
             From <code>$SYNCOPE_RELEASE_DIR</code> execute (this step will create a maven staging repository):
-            <source>mvn -P apache-release,skipTests release:perform -Darguments="-P all,docker,skipTests -DbuildNumber=syncope-$VERSION" [-Duser.name=&lt;your_apache_uid&gt;]</source>
+            <source>mvn -P apache-release,skipTests release:perform -Darguments="-P all,docker,skipTests \
+              -DbuildNumber=syncope-$VERSION -Dmaven.build.cache.enabled=false" [-Duser.name=&lt;your_apache_uid&gt;]</source>
 
             <p>
               <em>If your local OS userid doesn't match your Apache userid, then you'll have to also override the value 
