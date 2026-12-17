@@ -22,6 +22,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.syncope.client.console.SyncopeConsoleSession;
 import org.apache.wicket.model.Model;
 
 /**
@@ -70,6 +71,10 @@ public final class Action<T extends Serializable> implements Serializable {
 
     public String[] getRealms() {
         return realms.toArray(String[]::new);
+    }
+
+    public boolean isAuthorized() {
+        return SyncopeConsoleSession.get().owns(entitlements, getRealms());
     }
 
     public void setRealm(final String realm) {

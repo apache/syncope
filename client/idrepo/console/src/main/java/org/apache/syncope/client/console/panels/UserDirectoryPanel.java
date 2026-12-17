@@ -23,6 +23,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import org.apache.commons.lang3.SerializationUtils;
 import org.apache.syncope.client.console.SyncopeConsoleSession;
 import org.apache.syncope.client.console.SyncopeWebApplication;
@@ -135,7 +136,8 @@ public class UserDirectoryPanel extends AnyDirectoryPanel<UserTO, UserRestClient
 
     @Override
     public ActionsPanel<UserTO> getActions(final IModel<UserTO> model) {
-        final ActionsPanel<UserTO> panel = super.getActions(model);
+        ActionsPanel<UserTO> panel = super.getActions(model);
+        String actionRealm = Optional.ofNullable(model.getObject().getRealm()).orElse(realm);
 
         panel.add(new ActionLink<>() {
 
@@ -149,7 +151,7 @@ public class UserDirectoryPanel extends AnyDirectoryPanel<UserTO, UserRestClient
             }
         }, ActionType.EDIT,
                 "%s,%s".formatted(IdRepoEntitlement.USER_READ, IdRepoEntitlement.USER_UPDATE)).
-                setRealm(realm);
+                setRealm(actionRealm);
 
         panel.add(new ActionLink<>() {
 
@@ -173,7 +175,7 @@ public class UserDirectoryPanel extends AnyDirectoryPanel<UserTO, UserRestClient
                 ((BasePage) pageRef.getPage()).getNotificationPanel().refresh(target);
             }
         }, ActionType.MUSTCHANGEPASSWORD, IdRepoEntitlement.USER_UPDATE).
-                setRealm(realm);
+                setRealm(actionRealm);
 
         if (wizardInModal) {
             panel.add(new ActionLink<>() {
@@ -199,7 +201,7 @@ public class UserDirectoryPanel extends AnyDirectoryPanel<UserTO, UserRestClient
                     displayAttributeModal.show(true);
                 }
             }, ActionType.PASSWORD_MANAGEMENT, IdRepoEntitlement.USER_UPDATE).
-                    setRealm(realm);
+                    setRealm(actionRealm);
 
             if (confParamOps.get(SyncopeConsoleSession.get().getDomain(),
                     StandardConfParams.PASSWORD_RESET_ALLOWED, false, boolean.class)
@@ -225,7 +227,7 @@ public class UserDirectoryPanel extends AnyDirectoryPanel<UserTO, UserRestClient
                         ((BasePage) pageRef.getPage()).getNotificationPanel().refresh(target);
                     }
                 }, ActionType.REQUEST_PASSWORD_RESET, IdRepoEntitlement.USER_UPDATE).
-                        setRealm(realm);
+                        setRealm(actionRealm);
             }
 
             if (confParamOps.get(SyncopeConsoleSession.get().getDomain(),
@@ -249,12 +251,12 @@ public class UserDirectoryPanel extends AnyDirectoryPanel<UserTO, UserRestClient
                         ((BasePage) pageRef.getPage()).getNotificationPanel().refresh(target);
                     }
                 }, ActionType.DISMISS_MFA, IdRepoEntitlement.USER_UPDATE, true).
-                        setRealm(realm);
+                        setRealm(actionRealm);
             }
 
             SyncopeWebApplication.get().getAnyDirectoryPanelAdditionalActionLinksProvider().get(
                     model,
-                    realm,
+                    actionRealm,
                     modal,
                     getString("any.edit", new Model<>(new UserWrapper(model.getObject()))),
                     this,
@@ -343,7 +345,7 @@ public class UserDirectoryPanel extends AnyDirectoryPanel<UserTO, UserRestClient
                 }
             }, ActionType.VIEW_AUDIT_HISTORY,
                     "%s,%s".formatted(IdRepoEntitlement.USER_READ, IdRepoEntitlement.AUDIT_LIST)).
-                    setRealm(realm);
+                    setRealm(actionRealm);
         }
 
         panel.add(new ActionLink<>() {
@@ -363,7 +365,7 @@ public class UserDirectoryPanel extends AnyDirectoryPanel<UserTO, UserRestClient
             protected boolean statusCondition(final UserTO modelObject) {
                 return addAjaxLink.isVisibleInHierarchy() && realm.startsWith(SyncopeConstants.ROOT_REALM);
             }
-        }, ActionType.CLONE, IdRepoEntitlement.USER_CREATE).setRealm(realm);
+        }, ActionType.CLONE, IdRepoEntitlement.USER_CREATE).setRealm(actionRealm);
 
         panel.add(new ActionLink<>() {
 
@@ -387,7 +389,7 @@ public class UserDirectoryPanel extends AnyDirectoryPanel<UserTO, UserRestClient
             protected boolean statusCondition(final UserTO modelObject) {
                 return realm.startsWith(SyncopeConstants.ROOT_REALM);
             }
-        }, ActionType.DELETE, IdRepoEntitlement.USER_DELETE, true).setRealm(realm);
+        }, ActionType.DELETE, IdRepoEntitlement.USER_DELETE, true).setRealm(actionRealm);
 
         return panel;
     }

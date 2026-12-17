@@ -24,6 +24,7 @@ import java.util.Optional;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.client.console.panels.AjaxDataTablePanel;
 import org.apache.syncope.client.console.wicket.ajax.markup.html.navigation.paging.AjaxDataNavigationToolbar;
+import org.apache.syncope.client.console.wicket.markup.html.form.ActionLink;
 import org.apache.syncope.client.console.wicket.markup.html.form.ActionLinksTogglePanel;
 import org.apache.syncope.client.console.wicket.markup.html.form.ActionsPanel;
 import org.apache.syncope.client.ui.commons.Constants;
@@ -117,7 +118,21 @@ public class AjaxFallbackDataTable<T extends Serializable, S> extends DataTable<
 
     protected void onDoubleClick(final AjaxRequestTarget target, final IModel<T> model) {
         togglePanel.close(target);
-        getActions(model).getActions().getFirst().getLink().onClick(target, model.getObject());
+
+        ActionsPanel<T> actionsPanel = getActions(model);
+        if (actionsPanel == null) {
+            return;
+        }
+
+        T modelObject = model.getObject();
+        actionsPanel.getActions().stream().
+                filter(action -> action.getLink() != null
+                        && action.getType() != ActionLink.ActionType.NOT_FOUND
+                        && !action.isOnConfirm()
+                        && action.getLink().isEnabled(modelObject)
+                        && action.isAuthorized()).
+                findFirst().
+                ifPresent(action -> action.getLink().onClick(target, modelObject));
     }
 
     @Override

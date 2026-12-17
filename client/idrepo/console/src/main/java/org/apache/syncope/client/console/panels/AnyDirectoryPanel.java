@@ -111,7 +111,7 @@ public abstract class AnyDirectoryPanel<A extends AnyTO, E extends AbstractAnyRe
         } else {
             MetaDataRoleAuthorizationStrategy.unauthorizeAll(addAjaxLink, RENDER);
         }
-        setReadOnly(!SyncopeConsoleSession.get().owns("%s_UPDATE".formatted(builder.type), builder.realm));
+        setReadOnly(!SyncopeConsoleSession.get().owns("%s_UPDATE".formatted(builder.type)));
 
         realm = builder.realm;
         type = builder.type;
