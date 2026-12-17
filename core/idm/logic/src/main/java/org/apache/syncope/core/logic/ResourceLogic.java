@@ -151,7 +151,7 @@ public class ResourceLogic extends AbstractTransactionalLogic<ResourceTO> {
             throw new DuplicateException(resourceTO.getKey());
         }
 
-        return binder.getResourceTO(doSave(binder.create(resourceTO)));
+        return binder.getResourceTO(doSave(binder.create(resourceTO, connInstance)));
     }
 
     @PreAuthorize("hasRole('" + IdMEntitlement.RESOURCE_UPDATE + "')")
