@@ -51,10 +51,6 @@ public class AuthProfileRestClient extends BaseRestClient {
         getService(AuthProfileSelfService.class).update(authProfile);
     }
 
-    public void delete() {
-        getService(AuthProfileSelfService.class).delete();
-    }
-
     public String readConsentAttributes(final NetworkService service, final String principal, final long id)
             throws IOException {
 
