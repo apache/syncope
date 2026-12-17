@@ -1003,7 +1003,6 @@ public class ProvisioningContext {
     public ResourceDataBinder resourceDataBinder(
             final EntityFactory entityFactory,
             final AnyTypeDAO anyTypeDAO,
-            final ConnInstanceDAO connInstanceDAO,
             final PolicyDAO policyDAO,
             final AnyTypeClassDAO anyTypeClassDAO,
             final ImplementationDAO implementationDAO,
@@ -1014,7 +1013,6 @@ public class ProvisioningContext {
 
         return new ResourceDataBinderImpl(
                 anyTypeDAO,
-                connInstanceDAO,
                 policyDAO,
                 anyTypeClassDAO,
                 implementationDAO,

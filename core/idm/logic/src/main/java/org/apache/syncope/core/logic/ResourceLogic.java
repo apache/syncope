@@ -144,7 +144,7 @@ public class ResourceLogic extends AbstractTransactionalLogic<ResourceTO> {
             throw new DuplicateException(resourceTO.getKey());
         }
 
-        return binder.getResourceTO(doSave(binder.create(resourceTO)));
+        return binder.getResourceTO(doSave(binder.create(resourceTO, connInstance)));
     }
 
     @PreAuthorize("hasRole('" + IdMEntitlement.RESOURCE_UPDATE + "')")
@@ -179,7 +179,7 @@ public class ResourceLogic extends AbstractTransactionalLogic<ResourceTO> {
                     orElseThrow(() -> new NotFoundException("AnyType " + anyTypeKey));
             Provision provision = resource.getProvisionByAnyType(anyType.getKey()).
                     orElseThrow(() -> new NotFoundException(
-                    "Provision for AnyType '" + anyTypeKey + "' in Resource '" + key + '\''));
+                            "Provision for AnyType '" + anyTypeKey + "' in Resource '" + key + '\''));
 
             provision.setSyncToken(ConnObjectUtils.toString(
                     connector.getLatestSyncToken(new ObjectClass(provision.getObjectClass()))));
@@ -208,7 +208,7 @@ public class ResourceLogic extends AbstractTransactionalLogic<ResourceTO> {
                     orElseThrow(() -> new NotFoundException("AnyType " + anyTypeKey));
             Provision provision = resource.getProvisionByAnyType(anyType.getKey()).
                     orElseThrow(() -> new NotFoundException(
-                    "Provision for AnyType '" + anyTypeKey + "' in Resource '" + key + '\''));
+                            "Provision for AnyType '" + anyTypeKey + "' in Resource '" + key + '\''));
 
             provision.setSyncToken(null);
         }
@@ -261,7 +261,7 @@ public class ResourceLogic extends AbstractTransactionalLogic<ResourceTO> {
                 orElseThrow(() -> new NotFoundException("Resource '" + resourceKey + '\''));
         Provision provision = resource.getProvisionByAnyType(anyType.getKey()).
                 orElseThrow(() -> new NotFoundException(
-                "Provision for " + anyType + " on Resource '" + resourceKey + "'"));
+                        "Provision for " + anyType + " on Resource '" + resourceKey + "'"));
         if (provision.getMapping() == null) {
             throw new NotFoundException("Mapping for " + anyType + " on Resource '" + resourceKey + "'");
         }
@@ -286,7 +286,8 @@ public class ResourceLogic extends AbstractTransactionalLogic<ResourceTO> {
         // 2.get ConnObjectKey value
         return mappingManager.getConnObjectKeyValue(any, info.resource(), info.provision()).
                 orElseThrow(() -> new NotFoundException(
-                "No ConnObjectKey value found for " + anyTypeKey + " " + anyKey + " on resource '" + key + "'"));
+                        "No ConnObjectKey value found for " + anyTypeKey + " " + anyKey
+                        + " on resource '" + key + "'"));
     }
 
     @PreAuthorize("hasRole('" + IdMEntitlement.RESOURCE_GET_CONNOBJECT + "')")
@@ -336,8 +337,8 @@ public class ResourceLogic extends AbstractTransactionalLogic<ResourceTO> {
 
         Item connObjectKeyItem = MappingUtils.getConnObjectKeyItem(info.provision()).
                 orElseThrow(() -> new NotFoundException(
-                "ConnObjectKey mapping for " + info.anyType().getKey()
-                + " on resource '" + info.resource().getKey() + "'"));
+                        "ConnObjectKey mapping for " + info.anyType().getKey()
+                        + " on resource '" + info.resource().getKey() + "'"));
 
         return outboundMatcher.matchByConnObjectKeyValue(
                 connectorManager.getConnector(info.resource()),
@@ -346,11 +347,11 @@ public class ResourceLogic extends AbstractTransactionalLogic<ResourceTO> {
                 info.provision(),
                 Optional.empty()).
                 map(connectorObject -> ConnObjectUtils.getConnObjectTO(
-                outboundMatcher.getFIQL(connectorObject, info.resource(), info.provision()),
-                connectorObject.getAttributes())).
+                        outboundMatcher.getFIQL(connectorObject, info.resource(), info.provision()),
+                        connectorObject.getAttributes())).
                 orElseThrow(() -> new NotFoundException(
-                "Object " + connObjectKeyValue + " with class " + info.provision().getObjectClass()
-                + " not found on resource " + info.resource().getKey()));
+                        "Object " + connObjectKeyValue + " with class " + info.provision().getObjectClass()
+                        + " not found on resource " + info.resource().getKey()));
     }
 
     @PreAuthorize("hasRole('" + IdMEntitlement.RESOURCE_LIST_CONNOBJECT + "')")

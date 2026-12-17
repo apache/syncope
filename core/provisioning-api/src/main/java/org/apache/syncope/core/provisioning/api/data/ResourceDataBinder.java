@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 import org.apache.syncope.common.lib.to.ResourceTO;
 import org.apache.syncope.common.lib.types.ConnConfProperty;
+import org.apache.syncope.core.persistence.api.entity.ConnInstance;
 import org.apache.syncope.core.persistence.api.entity.ExternalResource;
 import org.identityconnectors.common.security.GuardedString;
 
@@ -30,7 +31,7 @@ public interface ResourceDataBinder {
 
     ResourceTO getResourceTO(ExternalResource resource);
 
-    ExternalResource create(ResourceTO resourceTO);
+    ExternalResource create(ResourceTO resourceTO, ConnInstance connInstance);
 
     ExternalResource update(ExternalResource resource, ResourceTO resourceTO);
 

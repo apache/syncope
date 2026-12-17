@@ -20,19 +20,24 @@ package org.apache.syncope.core.provisioning.java.data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.common.lib.to.Item;
 import org.apache.syncope.common.lib.to.Mapping;
 import org.apache.syncope.common.lib.to.Provision;
 import org.apache.syncope.common.lib.to.ResourceTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
+import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.IdMEntitlement;
 import org.apache.syncope.common.lib.types.MappingPurpose;
+import org.apache.syncope.core.persistence.api.dao.ConnInstanceDAO;
 import org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO;
 import org.apache.syncope.core.persistence.api.dao.PlainSchemaDAO;
 import org.apache.syncope.core.persistence.api.entity.ExternalResource;
@@ -74,6 +79,9 @@ public class ResourceDataBinderTest extends AbstractTest {
 
     @Autowired
     private ExternalResourceDAO resourceDAO;
+
+    @Autowired
+    private ConnInstanceDAO connInstanceDAO;
 
     @Autowired
     private ResourceDataBinder binder;
@@ -119,7 +127,8 @@ public class ResourceDataBinderTest extends AbstractTest {
         item.setPurpose(MappingPurpose.BOTH);
         mapping.setConnObjectKeyItem(item);
 
-        ExternalResource resource = binder.create(resourceTO);
+        ExternalResource resource = binder.create(
+                resourceTO, connInstanceDAO.findById("88a7a819-dab5-46b4-9b90-0b9769eabdb8").orElseThrow());
         resource = resourceDAO.save(resource);
         entityManager.flush();
         assertNotNull(resource);
@@ -147,5 +156,17 @@ public class ResourceDataBinderTest extends AbstractTest {
         }
 
         assertEquals(beforeUserIdMappings.size(), afterUserIdMappings.size() - 1);
+    }
+
+    @Test
+    public void updateConnectorNotAllowed() {
+        ExternalResource resource = resourceDAO.findById("ws-target-resource-update").orElseThrow();
+        ResourceTO resourceTO = binder.getResourceTO(resource);
+        resourceTO.setConnector("5ffbb4ac-a8c3-4b44-b699-11b398a1ba08");
+
+        SyncopeClientException e = assertThrows(SyncopeClientException.class,
+                () -> binder.update(resource, resourceTO));
+        assertEquals(ClientExceptionType.InvalidExternalResource, e.getType());
+        assertTrue(e.getElements().iterator().next().contains("Connector cannot be changed"));
     }
 }
