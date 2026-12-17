@@ -55,10 +55,4 @@ class AuthProfileSelfServiceTest {
         service.update(to);
         verify(logic).selfUpdate(to);
     }
-
-    @Test
-    void delete() {
-        service.delete();
-        verify(logic).selfDelete();
-    }
 }
