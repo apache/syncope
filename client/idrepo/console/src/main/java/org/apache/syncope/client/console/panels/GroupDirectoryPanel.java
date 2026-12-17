@@ -21,6 +21,7 @@ package org.apache.syncope.client.console.panels;
 import de.agilecoders.wicket.core.markup.html.bootstrap.dialog.Modal;
 import java.io.Serializable;
 import java.util.List;
+import java.util.Optional;
 import org.apache.commons.lang3.SerializationUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.syncope.client.console.SyncopeConsoleSession;
@@ -236,6 +237,7 @@ public class GroupDirectoryPanel extends AnyDirectoryPanel<GroupTO, GroupRestCli
     @Override
     public ActionsPanel<GroupTO> getActions(final IModel<GroupTO> model) {
         ActionsPanel<GroupTO> actions = super.getActions(model);
+        String actionRealm = Optional.ofNullable(model.getObject().getRealm()).orElse(realm);
 
         actions.add(new ActionLink<>() {
 
@@ -249,7 +251,7 @@ public class GroupDirectoryPanel extends AnyDirectoryPanel<GroupTO, GroupRestCli
             }
         }, ActionType.EDIT,
                 "%s,%s".formatted(IdRepoEntitlement.GROUP_READ, IdRepoEntitlement.GROUP_UPDATE)).
-                setRealm(realm);
+                setRealm(actionRealm);
 
         actions.add(new ActionLink<>() {
 
@@ -286,7 +288,7 @@ public class GroupDirectoryPanel extends AnyDirectoryPanel<GroupTO, GroupRestCli
                 typeExtensionsModal.show(true);
             }
         }, ActionType.TYPE_EXTENSIONS, IdRepoEntitlement.GROUP_UPDATE).
-                setRealm(realm);
+                setRealm(actionRealm);
 
         actions.add(new ActionLink<>() {
 
@@ -305,7 +307,7 @@ public class GroupDirectoryPanel extends AnyDirectoryPanel<GroupTO, GroupRestCli
             }
         }, ActionType.MEMBERS,
                 "%s,%s".formatted(IdRepoEntitlement.GROUP_READ, IdRepoEntitlement.GROUP_UPDATE)).
-                setRealm(realm);
+                setRealm(actionRealm);
 
         ActionLink<GroupTO> provisionMembers = new ActionLink<GroupTO>() {
 
@@ -328,7 +330,7 @@ public class GroupDirectoryPanel extends AnyDirectoryPanel<GroupTO, GroupRestCli
                 provisionMembers,
                 ActionType.PROVISION_MEMBERS,
                 "%s,%s".formatted(IdRepoEntitlement.TASK_CREATE, IdRepoEntitlement.TASK_EXECUTE),
-                true).setRealm(realm);
+                true).setRealm(actionRealm);
 
         ActionLink<GroupTO> deprovisionMembers = new ActionLink<GroupTO>() {
 
@@ -351,11 +353,11 @@ public class GroupDirectoryPanel extends AnyDirectoryPanel<GroupTO, GroupRestCli
                 deprovisionMembers,
                 ActionType.DEPROVISION_MEMBERS,
                 "%s,%s".formatted(IdRepoEntitlement.TASK_CREATE, IdRepoEntitlement.TASK_EXECUTE),
-                true).setRealm(realm);
+                true).setRealm(actionRealm);
 
         SyncopeWebApplication.get().getAnyDirectoryPanelAdditionalActionLinksProvider().get(
                 model.getObject(),
-                realm,
+                actionRealm,
                 altDefaultModal,
                 getString("any.edit", new Model<>(new GroupWrapper(model.getObject()))),
                 this,
@@ -430,7 +432,7 @@ public class GroupDirectoryPanel extends AnyDirectoryPanel<GroupTO, GroupRestCli
             }
         }, ActionType.VIEW_AUDIT_HISTORY,
                 "%s,%s".formatted(IdRepoEntitlement.GROUP_READ, IdRepoEntitlement.AUDIT_LIST)).
-                setRealm(realm);
+                setRealm(actionRealm);
 
         actions.add(new ActionLink<>() {
 
@@ -448,7 +450,7 @@ public class GroupDirectoryPanel extends AnyDirectoryPanel<GroupTO, GroupRestCli
             protected boolean statusCondition(final GroupTO modelObject) {
                 return realm.startsWith(SyncopeConstants.ROOT_REALM);
             }
-        }, ActionType.CLONE, IdRepoEntitlement.GROUP_CREATE).setRealm(realm);
+        }, ActionType.CLONE, IdRepoEntitlement.GROUP_CREATE).setRealm(actionRealm);
 
         actions.add(new ActionLink<>() {
 
@@ -471,7 +473,7 @@ public class GroupDirectoryPanel extends AnyDirectoryPanel<GroupTO, GroupRestCli
             protected boolean statusCondition(final GroupTO modelObject) {
                 return realm.startsWith(SyncopeConstants.ROOT_REALM);
             }
-        }, ActionType.DELETE, IdRepoEntitlement.GROUP_DELETE, true).setRealm(realm);
+        }, ActionType.DELETE, IdRepoEntitlement.GROUP_DELETE, true).setRealm(actionRealm);
 
         return actions;
     }

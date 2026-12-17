@@ -53,10 +53,14 @@ import org.apache.wicket.markup.html.form.IChoiceRenderer;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.util.ListModel;
 import org.apache.wicket.spring.injection.annot.SpringBean;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class Groups extends WizardStep implements WizardModel.ICondition {
 
     private static final long serialVersionUID = 552437609667518888L;
+
+    protected static final Logger LOG = LoggerFactory.getLogger(Groups.class);
 
     protected static final int MAX_GROUP_LIST_CARDINALITY = 30;
 
@@ -169,7 +173,7 @@ public class Groups extends WizardStep implements WizardModel.ICondition {
                                     ? groupsModel.getObject()
                                     : searchAssignable(filter)).stream().
                                     map(group -> new MembershipTO.Builder(group.getKey()).
-                                    groupName(group.getName()).build()).
+                                            groupName(group.getName()).build()).
                                     collect(Collectors.toList());
                 }
             }).hideLabel().setOutputMarkupId(true));
@@ -200,39 +204,51 @@ public class Groups extends WizardStep implements WizardModel.ICondition {
          */
         @Override
         protected void reloadMemberships() {
+            List<MembershipTO> current = GroupableRelatableTO.class.cast(anyTO).getMemberships();
+            List<MembershipTO> noname = current.stream().filter(m -> m.getGroupName() == null).toList();
+
             // this is to be sure to have group names (required to see membership details in approval page)
-            Map<String, String> assignedGroups = new HashMap<>();
+            if (!noname.isEmpty()) {
+                Map<String, String> assignedGroups = new HashMap<>();
+                int total = noname.size();
+                int pages = (total / Constants.MAX_GROUP_LIST_SIZE) + 1;
+                SortParam<String> sort = new SortParam<>(Constants.NAME_FIELD_NAME, true);
 
-            int total = GroupableRelatableTO.class.cast(anyTO).getMemberships().size();
-            int pages = (total / Constants.MAX_GROUP_LIST_SIZE) + 1;
-            SortParam<String> sort = new SortParam<>(Constants.NAME_FIELD_NAME, true);
-            for (int page = 1; page <= pages; page++) {
-                GroupFiqlSearchConditionBuilder builder = SyncopeClient.getGroupSearchConditionBuilder();
+                try {
+                    for (int page = 1; page <= pages; page++) {
+                        GroupFiqlSearchConditionBuilder builder = SyncopeClient.getGroupSearchConditionBuilder();
 
-                List<CompleteCondition> conditions = GroupableRelatableTO.class.cast(anyTO).getMemberships().
-                        stream().
-                        skip((page - 1L) * Constants.MAX_GROUP_LIST_SIZE).
-                        limit(Constants.MAX_GROUP_LIST_SIZE).
-                        map(m -> builder.is(Constants.KEY_FIELD_NAME).equalTo(m.getGroupKey()).wrap()).
-                        collect(Collectors.toList());
+                        List<CompleteCondition> conditions = noname.stream().
+                                skip((page - 1L) * Constants.MAX_GROUP_LIST_SIZE).
+                                limit(Constants.MAX_GROUP_LIST_SIZE).
+                                map(m -> builder.is(Constants.KEY_FIELD_NAME).equalTo(m.getGroupKey()).wrap()).
+                                collect(Collectors.toList());
 
-                if (!conditions.isEmpty()) {
-                    assignedGroups.putAll(groupRestClient.search(
-                            SyncopeConstants.ROOT_REALM,
-                            builder.or(conditions).query(),
-                            1,
-                            Constants.MAX_GROUP_LIST_SIZE,
-                            sort).stream().collect(Collectors.toMap(GroupTO::getKey, GroupTO::getName)));
+                        if (!conditions.isEmpty()) {
+                            assignedGroups.putAll(groupRestClient.search(
+                                    SyncopeConstants.ROOT_REALM,
+                                    builder.or(conditions).query(),
+                                    1,
+                                    Constants.MAX_GROUP_LIST_SIZE,
+                                    sort).stream().collect(Collectors.toMap(GroupTO::getKey, GroupTO::getName)));
+                        }
+                    }
+
+                    // set group names in membership TOs and remove membership not assignable
+                    noname.stream().
+                            filter(m -> assignedGroups.containsKey(m.getGroupKey())).
+                            forEach(m -> m.setGroupName(assignedGroups.get(m.getGroupKey())));
+                    current.removeIf(m -> m.getGroupName() == null);
+                } catch (Exception e) {
+                    LOG.warn("Could not resolve group names for memberships", e);
+                    // preserve memberships when the caller is not authorized to search groups
+                    noname.stream().
+                            filter(m -> m.getGroupName() == null).
+                            forEach(m -> m.setGroupName(m.getGroupKey()));
                 }
             }
 
-            // set group names in membership TOs and remove membership not assignable
-            GroupableRelatableTO.class.cast(anyTO).getMemberships().stream().
-                    filter(m -> m.getGroupName() == null && assignedGroups.containsKey(m.getGroupKey())).
-                    forEach(m -> m.setGroupName(assignedGroups.get(m.getGroupKey())));
-            GroupableRelatableTO.class.cast(anyTO).getMemberships().removeIf(m -> m.getGroupName() == null);
-
-            memberships = GroupableRelatableTO.class.cast(anyTO).getMemberships();
+            memberships = current;
             memberships.sort(Comparator.comparing(MembershipTO::getGroupName));
         }
     }
