@@ -46,6 +46,10 @@ public class AuthProfileLogic extends AbstractAuthProfileLogic {
         return update.stream().anyMatch(Predicate.not(current::contains));
     }
 
+    protected static <T> boolean updateIsNotSameAsCurrent(final List<T> current, final List<T> update) {
+        return updateIsNotSubsetOfCurrent(current, update) || updateIsNotSubsetOfCurrent(update, current);
+    }
+
     public AuthProfileLogic(
             final AuthProfileDataBinder binder,
             final AuthProfileDAO authProfileDAO,
@@ -103,21 +107,21 @@ public class AuthProfileLogic extends AbstractAuthProfileLogic {
                 orElseThrow(() -> new DelegatedAdministrationException(
                         SyncopeConstants.ROOT_REALM, AnyTypeKind.USER.name(), authProfileTO.getOwner()));
 
-        if (updateIsNotSubsetOfCurrent(
+        if (updateIsNotSameAsCurrent(
                 authProfile.getImpersonationAccounts(), authProfileTO.getImpersonationAccounts())
-                || updateIsNotSubsetOfCurrent(
+                || updateIsNotSameAsCurrent(
                         authProfile.getGoogleMfaAuthTokens(), authProfileTO.getGoogleMfaAuthTokens())
-                || updateIsNotSubsetOfCurrent(
+                || updateIsNotSameAsCurrent(
                         authProfile.getGoogleMfaAuthAccounts(), authProfileTO.getGoogleMfaAuthAccounts())
-                || updateIsNotSubsetOfCurrent(
+                || updateIsNotSameAsCurrent(
                         authProfile.getMfaTrustedDevices(), authProfileTO.getMfaTrustedDevices())
-                || updateIsNotSubsetOfCurrent(
+                || updateIsNotSameAsCurrent(
                         authProfile.getWebAuthnDeviceCredentials(), authProfileTO.getWebAuthnDeviceCredentials())
                 || updateIsNotSubsetOfCurrent(
                         authProfile.getConsentDecisions(), authProfileTO.getConsentDecisions())) {
 
             SyncopeClientException sce = SyncopeClientException.build(ClientExceptionType.InvalidRequest);
-            sce.getElements().add("Self update can only remove existing profile items");
+            sce.getElements().add("Self update can only remove existing consent decisions");
             throw sce;
         }
 
@@ -127,11 +131,5 @@ public class AuthProfileLogic extends AbstractAuthProfileLogic {
     @PreAuthorize("hasRole('" + AMEntitlement.AUTH_PROFILE_DELETE + "') ")
     public void delete(final String key) {
         authProfileDAO.deleteById(key);
-    }
-
-    @PreAuthorize("isAuthenticated() and not(hasRole('" + IdRepoEntitlement.ANONYMOUS + "'))")
-    public void selfDelete() {
-        delete(authProfileDAO.findByOwner(AuthContextUtils.getUsername()).
-                orElseThrow(() -> new NotFoundException("AuthProfile for " + AuthContextUtils.getUsername())).getKey());
     }
 }

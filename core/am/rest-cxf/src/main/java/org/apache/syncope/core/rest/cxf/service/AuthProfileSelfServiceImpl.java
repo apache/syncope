@@ -39,9 +39,4 @@ public class AuthProfileSelfServiceImpl extends AbstractService implements AuthP
     public void update(final AuthProfileTO authProfileTO) {
         logic.selfUpdate(authProfileTO);
     }
-
-    @Override
-    public void delete() {
-        logic.selfDelete();
-    }
 }
