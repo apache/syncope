@@ -36,6 +36,7 @@ import org.apache.syncope.common.lib.to.OrgUnit;
 import org.apache.syncope.common.lib.to.Provision;
 import org.apache.syncope.common.lib.to.ResourceTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
+import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.ConnConfPropSchema;
 import org.apache.syncope.common.lib.types.ConnConfProperty;
 import org.apache.syncope.common.lib.types.ConnectorCapability;
@@ -43,9 +44,11 @@ import org.apache.syncope.common.lib.types.IdMImplementationType;
 import org.apache.syncope.common.lib.types.ImplementationEngine;
 import org.apache.syncope.common.lib.types.MappingPurpose;
 import org.apache.syncope.common.lib.types.TraceLevel;
+import org.apache.syncope.core.persistence.api.dao.ConnInstanceDAO;
 import org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO;
 import org.apache.syncope.core.persistence.api.dao.ImplementationDAO;
 import org.apache.syncope.core.persistence.api.dao.PlainSchemaDAO;
+import org.apache.syncope.core.persistence.api.entity.ConnInstance;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.persistence.api.entity.ExternalResource;
 import org.apache.syncope.core.persistence.api.entity.Implementation;
@@ -71,6 +74,9 @@ class ResourceDataBinderTest extends AbstractDataBinderTest {
 
     @Autowired
     private ExternalResourceDAO resourceDAO;
+
+    @Autowired
+    private ConnInstanceDAO connInstanceDAO;
 
     @Autowired
     private ResourceDataBinder binder;
@@ -115,6 +121,10 @@ class ResourceDataBinderTest extends AbstractDataBinderTest {
         return property;
     }
 
+    protected ConnInstance connector() {
+        return connInstanceDAO.findById(CONNECTOR_KEY).orElseThrow();
+    }
+
     @Test
     void issue42() {
         PlainSchema userId = plainSchemaDAO.findById("userId").orElseThrow();
@@ -144,7 +154,7 @@ class ResourceDataBinderTest extends AbstractDataBinderTest {
         item.setMandatoryCondition("false");
         mapping.setConnObjectKeyItem(item);
 
-        ExternalResource resource = binder.create(resourceTO);
+        ExternalResource resource = binder.create(resourceTO, connector());
         resource = resourceDAO.save(resource);
         entityManager.flush();
 
@@ -249,7 +259,7 @@ class ResourceDataBinderTest extends AbstractDataBinderTest {
         orgUnit.add(item("name", "description", MappingPurpose.BOTH));
         resourceTO.setOrgUnit(orgUnit);
 
-        ExternalResource resource = binder.create(resourceTO);
+        ExternalResource resource = binder.create(resourceTO, connector());
         resourceDAO.save(resource);
         entityManager.flush();
 
@@ -437,7 +447,7 @@ class ResourceDataBinderTest extends AbstractDataBinderTest {
         Provision provision = new Provision();
         provision.setAnyType(AnyTypeKind.USER.name());
         nullObjectClass.getProvisions().add(provision);
-        assertThrows(SyncopeClientException.class, () -> binder.create(nullObjectClass));
+        assertThrows(SyncopeClientException.class, () -> binder.create(nullObjectClass, connector()));
 
         ResourceTO nullIntAttrName = new ResourceTO();
         nullIntAttrName.setKey("resource-invalid");
@@ -448,7 +458,7 @@ class ResourceDataBinderTest extends AbstractDataBinderTest {
         provisionTO.setMapping(new Mapping());
         provisionTO.getMapping().setConnObjectKeyItem(new Item());
         nullIntAttrName.getProvisions().add(provisionTO);
-        assertThrows(SyncopeClientException.class, () -> binder.create(nullIntAttrName));
+        assertThrows(SyncopeClientException.class, () -> binder.create(nullIntAttrName, connector()));
 
         ResourceTO wrongDerivedPurpose = new ResourceTO();
         wrongDerivedPurpose.setKey("resource-invalid");
@@ -462,12 +472,24 @@ class ResourceDataBinderTest extends AbstractDataBinderTest {
         wrongDerivedPurposeProvision.getMapping().add(
                 item("cn", "cn", MappingPurpose.BOTH));
         wrongDerivedPurpose.getProvisions().add(wrongDerivedPurposeProvision);
-        assertThrows(SyncopeClientException.class, () -> binder.create(wrongDerivedPurpose));
+        assertThrows(SyncopeClientException.class, () -> binder.create(wrongDerivedPurpose, connector()));
 
         ResourceTO invalidOrgUnit = new ResourceTO();
         invalidOrgUnit.setKey("resource-invalid");
         invalidOrgUnit.setConnector(CONNECTOR_KEY);
         invalidOrgUnit.setOrgUnit(new OrgUnit());
-        assertThrows(SyncopeClientException.class, () -> binder.create(invalidOrgUnit));
+        assertThrows(SyncopeClientException.class, () -> binder.create(invalidOrgUnit, connector()));
+    }
+
+    @Test
+    void updateConnectorNotAllowed() {
+        ExternalResource resource = resourceDAO.findById("ws-target-resource-update").orElseThrow();
+        ResourceTO resourceTO = binder.getResourceTO(resource);
+        resourceTO.setConnector("5ffbb4ac-a8c3-4b44-b699-11b398a1ba08");
+
+        SyncopeClientException e = assertThrows(SyncopeClientException.class,
+                () -> binder.update(resource, resourceTO));
+        assertEquals(ClientExceptionType.InvalidExternalResource, e.getType());
+        assertTrue(e.getElements().iterator().next().contains("Connector cannot be changed"));
     }
 }

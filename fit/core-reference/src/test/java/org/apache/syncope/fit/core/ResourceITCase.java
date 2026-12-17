@@ -18,6 +18,7 @@
  */
 package org.apache.syncope.fit.core;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -33,18 +34,23 @@ import java.util.Optional;
 import java.util.Set;
 import org.apache.syncope.client.lib.SyncopeClient;
 import org.apache.syncope.common.lib.SyncopeClientException;
+import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.common.lib.request.AnyObjectCR;
+import org.apache.syncope.common.lib.request.UserCR;
 import org.apache.syncope.common.lib.to.AnyObjectTO;
 import org.apache.syncope.common.lib.to.Item;
 import org.apache.syncope.common.lib.to.Mapping;
 import org.apache.syncope.common.lib.to.OrgUnit;
 import org.apache.syncope.common.lib.to.Provision;
 import org.apache.syncope.common.lib.to.ResourceTO;
+import org.apache.syncope.common.lib.to.RoleTO;
+import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.ConnConfPropSchema;
 import org.apache.syncope.common.lib.types.ConnConfProperty;
 import org.apache.syncope.common.lib.types.EntityViolationType;
+import org.apache.syncope.common.lib.types.IdMEntitlement;
 import org.apache.syncope.common.lib.types.IdMImplementationType;
 import org.apache.syncope.common.lib.types.MappingPurpose;
 import org.apache.syncope.common.lib.types.TraceLevel;
@@ -339,7 +345,7 @@ public class ResourceITCase extends AbstractITCase {
         String resourceKey = RESOURCE_NAME_UPDATE;
         ResourceTO resourceTO = new ResourceTO();
         resourceTO.setKey(resourceKey);
-        resourceTO.setConnector("5aa5b8be-7521-481a-9651-c557aea078c1");
+        resourceTO.setConnector("88a7a819-dab5-46b4-9b90-0b9769eabdb8");
 
         Provision provisionTO = new Provision();
         provisionTO.setAnyType(AnyTypeKind.USER.name());
@@ -530,6 +536,70 @@ public class ResourceITCase extends AbstractITCase {
             ResourceTO scriptedsql = RESOURCE_SERVICE.read(RESOURCE_NAME_DBSCRIPTED);
             scriptedsql.setCreateTraceLevel(TraceLevel.ALL);
             RESOURCE_SERVICE.update(scriptedsql);
+        }
+    }
+
+    @Test
+    public void updateConnectorNotAllowed() {
+        RoleTO readRole = new RoleTO();
+        readRole.setKey("resourceRead_" + getUUIDString());
+        readRole.getEntitlements().add(IdMEntitlement.RESOURCE_READ);
+        readRole.getRealms().add("/even/two");
+        readRole = createRole(readRole);
+
+        RoleTO updateRole = new RoleTO();
+        updateRole.setKey("resourceUpdate_" + getUUIDString());
+        updateRole.getEntitlements().add(IdMEntitlement.RESOURCE_UPDATE);
+        updateRole.getRealms().add("/even/two");
+        updateRole = createRole(updateRole);
+
+        RoleTO connectorReadRole = new RoleTO();
+        connectorReadRole.setKey("connectorRead_" + getUUIDString());
+        connectorReadRole.getEntitlements().add(IdMEntitlement.CONNECTOR_READ);
+        connectorReadRole.getRealms().add(SyncopeConstants.ROOT_REALM);
+        connectorReadRole = createRole(connectorReadRole);
+
+        UserCR userCR = UserITCase.getUniqueSample("resourceAdmin@syncope.apache.org");
+        userCR.setRealm("/even/two");
+        userCR.getRoles().add(readRole.getKey());
+        userCR.getRoles().add(updateRole.getKey());
+        userCR.getRoles().add(connectorReadRole.getKey());
+        UserTO user = createUser(userCR).getEntity();
+
+        Integer originalPriority = RESOURCE_SERVICE.read(RESOURCE_NAME_REST).getPropagationPriority();
+
+        try {
+            ResourceService userService = CLIENT_FACTORY.create(user.getUsername(), DEFAULT_PASSWORD).
+                    getService(ResourceService.class);
+
+            // 1. attempt to change the connector of a resource: fail
+            ResourceTO resource = userService.read(RESOURCE_NAME_REST);
+            resource.setConnector("5ffbb4ac-a8c3-4b44-b699-11b398a1ba08");
+            resource.setPropagationPriority(1);
+
+            SyncopeClientException e = assertThrows(SyncopeClientException.class,
+                    () -> userService.update(resource));
+            assertEquals(ClientExceptionType.InvalidExternalResource, e.getType());
+            assertTrue(e.getElements().iterator().next().contains("Connector cannot be changed"));
+
+            ResourceTO unchanged = RESOURCE_SERVICE.read(RESOURCE_NAME_REST);
+            assertEquals("44c02549-19c3-483c-8025-4919c3283c37", unchanged.getConnector());
+            assertEquals(originalPriority, unchanged.getPropagationPriority());
+
+            // 2. update without changing the connector: succeed
+            ResourceTO allowed = userService.read(RESOURCE_NAME_REST);
+            allowed.setPropagationPriority(1);
+            assertDoesNotThrow(() -> userService.update(allowed));
+            assertEquals(1, RESOURCE_SERVICE.read(RESOURCE_NAME_REST).getPropagationPriority());
+        } finally {
+            ResourceTO rest = RESOURCE_SERVICE.read(RESOURCE_NAME_REST);
+            rest.setPropagationPriority(originalPriority);
+            RESOURCE_SERVICE.update(rest);
+
+            USER_SERVICE.delete(user.getKey());
+            ROLE_SERVICE.delete(readRole.getKey());
+            ROLE_SERVICE.delete(updateRole.getKey());
+            ROLE_SERVICE.delete(connectorReadRole.getKey());
         }
     }
 

@@ -40,9 +40,7 @@ import org.apache.syncope.common.lib.types.MappingPurpose;
 import org.apache.syncope.common.lib.types.SchemaType;
 import org.apache.syncope.core.persistence.api.dao.AnyTypeClassDAO;
 import org.apache.syncope.core.persistence.api.dao.AnyTypeDAO;
-import org.apache.syncope.core.persistence.api.dao.ConnInstanceDAO;
 import org.apache.syncope.core.persistence.api.dao.ImplementationDAO;
-import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.PlainSchemaDAO;
 import org.apache.syncope.core.persistence.api.dao.PolicyDAO;
 import org.apache.syncope.core.persistence.api.entity.AnyType;
@@ -75,8 +73,6 @@ public class ResourceDataBinderImpl implements ResourceDataBinder {
 
     protected final AnyTypeDAO anyTypeDAO;
 
-    protected final ConnInstanceDAO connInstanceDAO;
-
     protected final PolicyDAO policyDAO;
 
     protected final AnyTypeClassDAO anyTypeClassDAO;
@@ -95,7 +91,6 @@ public class ResourceDataBinderImpl implements ResourceDataBinder {
 
     public ResourceDataBinderImpl(
             final AnyTypeDAO anyTypeDAO,
-            final ConnInstanceDAO connInstanceDAO,
             final PolicyDAO policyDAO,
             final AnyTypeClassDAO anyTypeClassDAO,
             final ImplementationDAO implementationDAO,
@@ -106,7 +101,6 @@ public class ResourceDataBinderImpl implements ResourceDataBinder {
             final JexlTools jexlTools) {
 
         this.anyTypeDAO = anyTypeDAO;
-        this.connInstanceDAO = connInstanceDAO;
         this.policyDAO = policyDAO;
         this.anyTypeClassDAO = anyTypeClassDAO;
         this.implementationDAO = implementationDAO;
@@ -118,18 +112,23 @@ public class ResourceDataBinderImpl implements ResourceDataBinder {
     }
 
     @Override
-    public ExternalResource create(final ResourceTO resourceTO) {
-        return update(entityFactory.newEntity(ExternalResource.class), resourceTO);
+    public ExternalResource create(final ResourceTO resourceTO, final ConnInstance connInstance) {
+        ExternalResource resource = entityFactory.newEntity(ExternalResource.class);
+        resource.setConnector(connInstance);
+
+        return update(resource, resourceTO);
     }
 
     @Override
     public ExternalResource update(final ExternalResource resource, final ResourceTO resourceTO) {
         resource.setKey(resourceTO.getKey());
 
-        if (resourceTO.getConnector() != null) {
-            ConnInstance connector = connInstanceDAO.findById(resourceTO.getConnector()).
-                    orElseThrow(() -> new NotFoundException("ConnInstance " + resourceTO.getConnector()));
-            resource.setConnector(connector);
+        if (resourceTO.getConnector() != null
+                && !resource.getConnector().getKey().equals(resourceTO.getConnector())) {
+
+            SyncopeClientException sce = SyncopeClientException.build(ClientExceptionType.InvalidExternalResource);
+            sce.getElements().add("Connector cannot be changed");
+            throw sce;
         }
 
         resource.setEnforceMandatoryCondition(resourceTO.isEnforceMandatoryCondition());
