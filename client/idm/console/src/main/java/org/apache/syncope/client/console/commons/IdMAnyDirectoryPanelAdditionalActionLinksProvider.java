@@ -170,6 +170,7 @@ public class IdMAnyDirectoryPanelAdditionalActionLinksProvider
         mergeAccounts.setEntitlements("%s,%s,%s,%s".formatted(
                 IdRepoEntitlement.USER_READ, IdRepoEntitlement.USER_UPDATE, IdRepoEntitlement.USER_DELETE,
                 IdMEntitlement.RESOURCE_GET_CONNOBJECT));
+        mergeAccounts.setRealm(realm);
         actions.add(mergeAccounts);
 
         return actions;

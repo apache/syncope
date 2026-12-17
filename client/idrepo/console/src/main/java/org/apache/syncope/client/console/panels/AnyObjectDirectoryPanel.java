@@ -20,6 +20,7 @@ package org.apache.syncope.client.console.panels;
 
 import java.io.Serializable;
 import java.util.List;
+import java.util.Optional;
 import org.apache.commons.lang3.SerializationUtils;
 import org.apache.syncope.client.console.SyncopeConsoleSession;
 import org.apache.syncope.client.console.SyncopeWebApplication;
@@ -106,7 +107,8 @@ public class AnyObjectDirectoryPanel extends AnyDirectoryPanel<AnyObjectTO, AnyO
 
     @Override
     public ActionsPanel<AnyObjectTO> getActions(final IModel<AnyObjectTO> model) {
-        final ActionsPanel<AnyObjectTO> panel = super.getActions(model);
+        ActionsPanel<AnyObjectTO> panel = super.getActions(model);
+        String actionRealm = Optional.ofNullable(model.getObject().getRealm()).orElse(realm);
 
         panel.add(new ActionLink<>() {
 
@@ -120,13 +122,13 @@ public class AnyObjectDirectoryPanel extends AnyDirectoryPanel<AnyObjectTO, AnyO
             }
         }, ActionType.EDIT,
                 "%s,%s".formatted(AnyEntitlement.READ.getFor(type), AnyEntitlement.UPDATE.getFor(type))).
-                setRealm(realm);
+                setRealm(actionRealm);
 
         if (wizardInModal) {
             SyncopeWebApplication.get().getAnyDirectoryPanelAdditionalActionLinksProvider().get(
                     type,
                     model.getObject(),
-                    realm,
+                    actionRealm,
                     altDefaultModal,
                     getString("any.edit", new Model<>(new AnyObjectWrapper(model.getObject()))),
                     this,
@@ -202,7 +204,7 @@ public class AnyObjectDirectoryPanel extends AnyDirectoryPanel<AnyObjectTO, AnyO
             }
         }, ActionType.VIEW_AUDIT_HISTORY,
                 "%s,%s".formatted(AnyEntitlement.READ.getFor(type), IdRepoEntitlement.AUDIT_LIST)).
-                setRealm(realm);
+                setRealm(actionRealm);
 
         panel.add(new ActionLink<>() {
 
@@ -220,7 +222,7 @@ public class AnyObjectDirectoryPanel extends AnyDirectoryPanel<AnyObjectTO, AnyO
             protected boolean statusCondition(final AnyObjectTO modelObject) {
                 return addAjaxLink.isVisibleInHierarchy() && realm.startsWith(SyncopeConstants.ROOT_REALM);
             }
-        }, ActionType.CLONE, AnyEntitlement.CREATE.getFor(type)).setRealm(realm);
+        }, ActionType.CLONE, AnyEntitlement.CREATE.getFor(type)).setRealm(actionRealm);
 
         panel.add(new ActionLink<>() {
 
@@ -243,7 +245,7 @@ public class AnyObjectDirectoryPanel extends AnyDirectoryPanel<AnyObjectTO, AnyO
             protected boolean statusCondition(final AnyObjectTO modelObject) {
                 return realm.startsWith(SyncopeConstants.ROOT_REALM);
             }
-        }, ActionType.DELETE, AnyEntitlement.DELETE.getFor(type), true).setRealm(realm);
+        }, ActionType.DELETE, AnyEntitlement.DELETE.getFor(type), true).setRealm(actionRealm);
 
         return panel;
     }

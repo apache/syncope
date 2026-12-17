@@ -66,10 +66,14 @@ import org.apache.wicket.model.PropertyModel;
 import org.apache.wicket.model.ResourceModel;
 import org.apache.wicket.model.util.ListModel;
 import org.apache.wicket.spring.injection.annot.SpringBean;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class Management extends WizardStep implements ICondition {
 
     private static final long serialVersionUID = 855618618337931784L;
+
+    protected static final Logger LOG = LoggerFactory.getLogger(Management.class);
 
     @SpringBean
     protected AnyTypeRestClient anyTypeRestClient;
@@ -217,12 +221,16 @@ public class Management extends WizardStep implements ICondition {
                     return StringUtils.EMPTY;
                 }
 
-                UserTO userTO = userRestClient.read(anyWrapper.getInnerObject().getuManager());
-                if (userTO == null) {
-                    return StringUtils.EMPTY;
+                try {
+                    UserTO userTO = userRestClient.read(anyWrapper.getInnerObject().getuManager());
+                    if (userTO != null) {
+                        return "[%s] %s".formatted(userTO.getKey(), userTO.getUsername());
+                    }
+                } catch (Exception e) {
+                    LOG.warn("Could not read user manager {}", anyWrapper.getInnerObject().getuManager(), e);
                 }
 
-                return "[%s] %s".formatted(userTO.getKey(), userTO.getUsername());
+                return "[%s]".formatted(anyWrapper.getInnerObject().getuManager());
             }
 
             @Override
@@ -264,14 +272,18 @@ public class Management extends WizardStep implements ICondition {
             public String getObject() {
                 if (anyWrapper.getInnerObject().getgManager() == null) {
                     return StringUtils.EMPTY;
-                } else {
+                }
+
+                try {
                     GroupTO groupTO = groupRestClient.read(anyWrapper.getInnerObject().getgManager());
-                    if (groupTO == null) {
-                        return StringUtils.EMPTY;
-                    } else {
+                    if (groupTO != null) {
                         return "[%s] %s".formatted(groupTO.getKey(), groupTO.getName());
                     }
+                } catch (Exception e) {
+                    LOG.warn("Could not read group manager {}", anyWrapper.getInnerObject().getgManager(), e);
                 }
+
+                return "[%s]".formatted(anyWrapper.getInnerObject().getgManager());
             }
 
             @Override
