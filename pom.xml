@@ -466,7 +466,7 @@ under the License.
     <pac4j.version>6.3.3</pac4j.version>
     <opensaml.version>5.2.2</opensaml.version>
 
-    <cas.version>7.3.9</cas.version>
+    <cas.version>7.3.10</cas.version>
     <cas-client.version>4.1.1</cas-client.version>
     <!-- pinned: pulled in by material-components-web (via CAS themes) with the open range [2.1.0,3) -->
     <tslib.version>2.9.1</tslib.version>
