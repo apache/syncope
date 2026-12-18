@@ -2,6 +2,29 @@ Apache Syncope - CHANGES
 Licensed under Apache License 2.0 - http://www.apache.org/licenses/LICENSE-2.0
 --------------------------------------------------------------------------------
 
+Release Notes - Syncope - Version 4.1.5
+================================================================================
+
+** Bug
+    * [SYNCOPE-2004] - OIDC C4UI back-channel logout fails during logout token validation
+    * [SYNCOPE-2006] - Delete propagation task fails due to missing user when priority is null
+    * [SYNCOPE-2008] - Managed users and groups ids are returned into the x-syncope-entitlements header on self request
+    * [SYNCOPE-2010] - DefaultPasswordGenerator#merge ignores usernameAllowed
+    * [SYNCOPE-2013] - Attributes set as uidOnCreate are not correctly filled on concurrent multiple propagations
+    * [SYNCOPE-2014] - Handle mandatory password change during SAML 2.0 and OIDC Console and Enduser login
+    * [SYNCOPE-2016] - JWT token authorization state synchronization issues
+    * [SYNCOPE-2017] - SCIM PATCH value-path filters are evaluated as JEXL expressions
+    * [SYNCOPE-2019] - Inconsistent node identifiers cause missing connections in the Topology
+
+** Improvement
+    * [SYNCOPE-2007] - JCache-based pac4j SessionStore with OpenID Connect Client for UI
+    * [SYNCOPE-2009] - Support JWT access token signing algorithm, refresh token renewal, token expiration and audience for OIDC client applications
+    * [SYNCOPE-2012] - Add configurable Token Exchange policies for OIDC client applications
+    * [SYNCOPE-2015] - Harden UEL expression evaluation in Flowable BPMN definitions
+    * [SYNCOPE-2018] - Refactor Groovy Sandbox Security from Blacklist to Whitelist Approach
+    * [SYNCOPE-2022] - Integrate ConnId configured encryptor for GuardedString serialization
+    * [SYNCOPE-2023] - Improve column selection and default configuration in DirectoryPanels
+
 Release Notes - Syncope - Version 4.1.4
 ================================================================================
 
