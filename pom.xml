@@ -464,7 +464,7 @@ under the License.
 
     <pac4j.version>6.5.9</pac4j.version>
 
-    <cas.version>8.0.5</cas.version>
+    <cas.version>8.0.6</cas.version>
     <cas-client.version>4.1.1</cas-client.version>
     <!-- pinned: pulled in by material-components-web (via CAS themes) with the open range [2.1.0,3) -->
     <tslib.version>2.9.1</tslib.version>
