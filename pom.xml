@@ -481,7 +481,7 @@ under the License.
     <chartjs.version>4.6.3</chartjs.version>
 
     <wicket.version>11.1.0</wicket.version>
-    <wicketstuff.version>11.0.0</wicketstuff.version>
+    <wicketstuff.version>11.1.0</wicketstuff.version>
     <wicket-bootstrap.version>8.0.1</wicket-bootstrap.version>
     <wicket-spring-boot.version>5.0.0</wicket-spring-boot.version>
 
