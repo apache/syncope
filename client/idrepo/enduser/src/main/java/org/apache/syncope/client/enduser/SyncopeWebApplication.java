@@ -24,9 +24,11 @@ import de.agilecoders.wicket.core.settings.BootstrapSettings;
 import de.agilecoders.wicket.core.settings.IBootstrapSettings;
 import de.agilecoders.wicket.core.settings.SingleThemeProvider;
 import java.io.InputStream;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.apache.syncope.client.enduser.init.ClassPathScanImplementationLookup;
 import org.apache.syncope.client.enduser.layout.UserFormLayoutInfo;
 import org.apache.syncope.client.enduser.layout.UserFormLayouts;
@@ -314,6 +316,12 @@ public class SyncopeWebApplication extends WicketBootSecuredWebApplication imple
 
     public Class<? extends BasePage> getPageClass(final String name, final Class<? extends BasePage> defaultValue) {
         return props.getPage().getOrDefault(name, defaultValue);
+    }
+
+    public Set<Class<? extends BasePage>> getPageClasses() {
+        Set<Class<? extends BasePage>> pageClasses = new HashSet<>(props.getPage().values());
+        pageClasses.add(Dashboard.class);
+        return pageClasses;
     }
 
     @Override
