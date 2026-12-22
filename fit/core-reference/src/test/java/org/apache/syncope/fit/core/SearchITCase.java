@@ -284,11 +284,20 @@ public class SearchITCase extends AbstractITCase {
     }
 
     @Test
-    public void searchByBooleanAnyCond() {
+    public void searchByBooleanAttrCond() {
         PagedResult<GroupTO> groups = GROUP_SERVICE.search(new AnyQuery.Builder().realm(SyncopeConstants.ROOT_REALM).
                 fiql(SyncopeClient.getGroupSearchConditionBuilder().is("show").equalTo("true").query()).build());
         assertNotNull(groups);
         assertFalse(groups.getResult().isEmpty());
+    }
+
+    @Test
+    public void searchByBooleanAnyCond() {
+        PagedResult<UserTO> users = USER_SERVICE.search(new AnyQuery.Builder().realm(SyncopeConstants.ROOT_REALM).
+                fiql(SyncopeClient.getUserSearchConditionBuilder().is("suspended").equalTo("false")
+                .query()).build());
+        assertNotNull(users);
+        assertFalse(users.getResult().isEmpty());
     }
 
     @Test

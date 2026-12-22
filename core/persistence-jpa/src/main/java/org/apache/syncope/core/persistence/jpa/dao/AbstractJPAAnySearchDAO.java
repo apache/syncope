@@ -86,11 +86,7 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
 
     protected static void fillWithParameters(final Query query, final List<Object> parameters) {
         for (int i = 0; i < parameters.size(); i++) {
-            if (parameters.get(i) instanceof Boolean aBoolean) {
-                query.setParameter(i + 1, aBoolean ? 1 : 0);
-            } else {
-                query.setParameter(i + 1, parameters.get(i));
-            }
+            query.setParameter(i + 1, parameters.get(i));
         }
     }
 
