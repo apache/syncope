@@ -200,8 +200,8 @@ class GroovyImplementationAnnotationsTest {
     void transactionalPlaceholderAfterMetaAnnotationIsRejected() {
         assertRejected("""
                 import org.springframework.transaction.annotation.Transactional
-                import org.apache.syncope.core.spring.implementation.GroovyImplementationAnnotationsTest.*
-                @MetaTransactional
+                import org.apache.syncope.core.spring.implementation.GroovyImplementationAnnotationsTest
+                @GroovyImplementationAnnotationsTest.MetaTransactional
                 class MetaTransactionalPlaceholderImplementation {
                     @Transactional(timeoutString = '${poc.timeout}')
                     void execute() {
