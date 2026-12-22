@@ -26,7 +26,7 @@ import org.apache.syncope.client.enduser.pages.Dashboard;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.junit.jupiter.api.Test;
 
-public class BookmarkablePageLinkBuilderTest extends AbstractTest {
+class BookmarkablePageLinkBuilderTest extends AbstractTest {
 
     @Test
     void buildWithKeyAndDefaultPageClass() {

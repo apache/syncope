@@ -33,11 +33,11 @@ import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.junit.jupiter.api.Test;
 
-public class SelfResultTest extends AbstractTest {
+class SelfResultTest extends AbstractTest {
 
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean();
 
-    private static class UnsafeLandingPage extends WebPage {
+    private static final class UnsafeLandingPage extends WebPage {
 
         private static final long serialVersionUID = 1L;
 
@@ -55,7 +55,7 @@ public class SelfResultTest extends AbstractTest {
     }
 
     @Test
-    public void landingPageNotAllowed() {
+    void landingPageNotAllowed() {
         TESTER.startPage(SelfResult.class, parameters(UnsafeLandingPage.class.getName()));
         TESTER.assertRenderedPage(SelfResult.class);
 
@@ -67,7 +67,7 @@ public class SelfResultTest extends AbstractTest {
     }
 
     @Test
-    public void landingPageDefaultAllowed() {
+    void landingPageDefaultAllowed() {
         TESTER.startPage(SelfResult.class, parameters(Dashboard.class.getName()));
         TESTER.assertRenderedPage(SelfResult.class);
 
@@ -77,7 +77,7 @@ public class SelfResultTest extends AbstractTest {
     }
 
     @Test
-    public void landingPageConfigured() {
+    void landingPageConfigured() {
         PROPS.getPage().put("edituser", EditUser.class);
         try {
             TESTER.startPage(SelfResult.class, parameters(EditUser.class.getName()));

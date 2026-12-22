@@ -78,7 +78,7 @@ public abstract class AbstractTest {
 
     @ImportAutoConfiguration
     @Configuration(proxyBeanMethods = false)
-    public static class SyncopeEnduserWebApplicationTestConfig {
+    static class SyncopeEnduserWebApplicationTestConfig {
 
         @Bean
         public EnduserProperties enduserProperties() {
@@ -154,9 +154,9 @@ public abstract class AbstractTest {
         }
     }
 
-    public static class TestSyncopeWebApplication extends SyncopeWebApplication {
+    static class TestSyncopeWebApplication extends SyncopeWebApplication {
 
-        public TestSyncopeWebApplication(
+        TestSyncopeWebApplication(
                 final ResourceLoader resourceLoader,
                 final EnduserProperties props,
                 final ClassPathScanImplementationLookup lookup,
@@ -297,7 +297,7 @@ public abstract class AbstractTest {
     protected static WicketTester TESTER;
 
     @BeforeAll
-    public static void setupTester() throws IOException {
+    static void setupTester() throws IOException {
         AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext();
         ctx.register(SyncopeEnduserWebApplicationTestConfig.class);
         ctx.register(TestSyncopeWebApplication.class);

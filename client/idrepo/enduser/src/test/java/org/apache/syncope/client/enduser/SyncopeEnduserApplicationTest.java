@@ -39,10 +39,10 @@ import org.apache.wicket.feedback.FeedbackMessage;
 import org.apache.wicket.util.tester.FormTester;
 import org.junit.jupiter.api.Test;
 
-public class SyncopeEnduserApplicationTest extends AbstractTest {
+class SyncopeEnduserApplicationTest extends AbstractTest {
 
     @Test
-    public void securityHeaders() throws IOException {
+    void securityHeaders() throws IOException {
         Map<String, String> securityHeaders = PROPS.getSecurityHeaders();
         assertEquals(4, securityHeaders.size());
 
@@ -62,7 +62,7 @@ public class SyncopeEnduserApplicationTest extends AbstractTest {
     }
 
     @Test
-    public void errors() {
+    void errors() {
         SyncopeEnduserSession session = SyncopeEnduserSession.get();
 
         assertNull(session.getFeedbackMessages().first());
