@@ -42,28 +42,35 @@ public class SelfResult extends BasePage {
 
     private static final String RESULT_PAGE = "page.resultPage";
 
+    protected static Class<? extends WebPage> resolveLandingPage(final PageParameters parameters) {
+        String landingPage = parameters.get(EnduserConstants.LANDING_PAGE).toString(Login.class.getName());
+        if (Login.class.getName().equals(landingPage)) {
+            return Login.class;
+        }
+
+        for (Class<? extends BasePage> clazz : SyncopeWebApplication.get().getPageClasses()) {
+            if (clazz.getName().equals(landingPage)) {
+                return clazz;
+            }
+        }
+
+        LOG.debug("Requested landing page not allowed, falling back to Login");
+        return Login.class;
+    }
+
     public SelfResult(final PageParameters parameters) {
         this(null, parameters);
     }
 
-    @SuppressWarnings("unchecked")
     public SelfResult(final ProvisioningResult<UserTO> provisioningResult, final PageParameters parameters) {
         super(parameters, RESULT_PAGE);
 
         WebMarkupContainer content = new WebMarkupContainer("content");
         content.setOutputMarkupId(true);
         contentWrapper.add(content);
-        Class<? extends WebPage> page;
-        try {
-            page = (Class<? extends WebPage>) Class.forName(parameters.get(EnduserConstants.LANDING_PAGE).
-                    toString("org.apache.syncope.client.enduser.pages.Login"));
-        } catch (ClassNotFoundException e) {
-            LOG.debug("Login page not found", e);
-            page = Login.class;
-        }
+        Class<? extends WebPage> page = resolveLandingPage(parameters);
         if (page.equals(Login.class)) {
-            BookmarkablePageLink<WebPage> login =
-                    new BookmarkablePageLink<>("login", Login.class);
+            BookmarkablePageLink<WebPage> login = new BookmarkablePageLink<>("login", Login.class);
             content.add(login.setOutputMarkupId(true));
             disableSidebarAndNavbar();
         } else {
@@ -87,7 +94,7 @@ public class SelfResult extends BasePage {
                     (Serializable) provisioningResult.getPropagationStatuses().stream()
                             .filter(ps -> ExecStatus.SUCCESS != ps.getStatus())
                             .map(ps -> StatusUtils.getStatusBean(provisioningResult.getEntity(), ps.getResource(),
-                            ps.getAfterObj(), false)).collect(Collectors.toList()))
+                                    ps.getAfterObj(), false)).collect(Collectors.toList()))
                     .setOutputMarkupId(true)
                     .setVisible(SyncopeWebApplication.get().isReportPropagationErrorDetails()));
         }
