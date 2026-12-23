@@ -20,6 +20,11 @@ package org.apache.syncope.core.persistence.jpa.dao;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.StringWriter;
+import java.sql.Clob;
+import java.sql.SQLException;
 import java.util.List;
 import org.apache.syncope.core.persistence.api.dao.JobStatusDAO;
 import org.apache.syncope.core.persistence.api.entity.JobStatus;
@@ -85,7 +90,24 @@ public class JPAJobStatusDAO implements JobStatusDAO {
 
         @SuppressWarnings("unchecked")
         List<Object> result = query.getResultList();
-        return result.isEmpty() ? UNKNOWN_STATUS : result.getFirst().toString();
+        if (result.isEmpty()) {
+            return UNKNOWN_STATUS;
+        }
+
+        Object value = result.getFirst();
+        if (value instanceof Clob clob) {
+            // Oracle returns oracle.sql.CLOB for LOB columns: read the actual content
+            try (Reader reader = clob.getCharacterStream();
+                    StringWriter writer = new StringWriter()) {
+
+                reader.transferTo(writer);
+                return writer.toString();
+            } catch (IOException | SQLException e) {
+                LOG.debug("Could not read job status CLOB for {}", key, e);
+                return UNKNOWN_STATUS;
+            }
+        }
+        return value.toString();
     }
 
     @Transactional(readOnly = true)
