@@ -28,9 +28,11 @@ import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.core.persistence.api.dao.AnyTypeClassDAO;
 import org.apache.syncope.core.persistence.api.dao.AnyTypeDAO;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
+import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.AnyTypeClass;
 import org.apache.syncope.core.persistence.api.entity.group.Group;
 import org.apache.syncope.core.persistence.api.entity.group.GroupTypeExtension;
+import org.apache.syncope.core.persistence.api.entity.user.User;
 import org.apache.syncope.core.persistence.jpa.MasterDomain;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -67,6 +69,9 @@ class VerifySyncope41Test {
     @Autowired
     private AnyTypeClassDAO anyTypeClassDAO;
 
+    @Autowired
+    private UserDAO userDAO;
+
     @Test
     void groups() {
         Group group = groupDAO.findById("f779c0d4-633b-4be5-8f57-32eb478a3ca5").orElseThrow();
@@ -76,5 +81,12 @@ class VerifySyncope41Test {
         assertFalse(te.getAuxClasses().isEmpty());
         AnyTypeClass other = anyTypeClassDAO.findById("other").orElseThrow();
         assertTrue(te.getAuxClasses().stream().anyMatch(other::equals));
+    }
+
+    @Test
+    void users() {
+        User user = userDAO.findByUsername("rossini").orElseThrow();
+        assertFalse(user.isSuspended());
+        assertFalse(user.isMustChangePassword());
     }
 }
