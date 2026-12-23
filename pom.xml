@@ -439,7 +439,7 @@ under the License.
 
     <jasypt.version>1.9.3</jasypt.version>
 
-    <zxing.version>3.5.4</zxing.version>
+    <zxing.version>3.6.0</zxing.version>
 
     <groovy.version>7.0.0-alpha-1</groovy.version>
 
