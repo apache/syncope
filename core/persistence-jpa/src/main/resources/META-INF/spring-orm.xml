@@ -36,6 +36,7 @@ under the License.
     <attributes>
       <basic name="plainAttrs">
         <column column-definition="jsonb"/>
+        <lob/>
       </basic>
     </attributes>
   </entity>
@@ -44,6 +45,7 @@ under the License.
     <attributes>
       <basic name="plainAttrs">
         <column column-definition="jsonb"/>
+        <lob/>
       </basic>
     </attributes>
   </entity>
@@ -52,6 +54,7 @@ under the License.
     <attributes>
       <basic name="plainAttrs">
         <column column-definition="jsonb"/>
+        <lob/>
       </basic>
     </attributes>
   </entity>
@@ -60,6 +63,7 @@ under the License.
     <attributes>
       <basic name="plainAttrs">
         <column column-definition="jsonb"/>
+        <lob/>
       </basic>
     </attributes>
   </entity>
@@ -68,6 +72,7 @@ under the License.
     <attributes>
       <basic name="plainAttrs">
         <column column-definition="jsonb"/>
+        <lob/>
       </basic>
     </attributes>
   </entity>
