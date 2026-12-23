@@ -523,7 +523,7 @@ under the License.
     <table name="JobStatus">
       <pk column="id"/>
       <column name="id" type="varchar" not-null="true" size="255"/>
-      <column name="jobStatus" type="varchar" size="255"/>
+      <column name="jobStatus" type="clob" size="-1"/>
     </table>
     <table name="LinkedAccount">
       <pk column="id"/>

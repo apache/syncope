@@ -28,6 +28,7 @@ public class PostgreSQLUpgradeStatements extends AbstractUpgradeStatements {
                 ALTER TABLE SyncopeUser ALTER COLUMN securityAnswer TYPE TEXT;
                 ALTER TABLE LinkedAccount ALTER COLUMN password TYPE TEXT;
                 ALTER TABLE ConnInstance ALTER COLUMN poolConf TYPE TEXT;
+                ALTER TABLE JobStatus ALTER COLUMN jobStatus TYPE TEXT;
 
                 ALTER TABLE AccountPolicy
                     ALTER COLUMN propagateSuspension TYPE BOOLEAN USING propagateSuspension::text::boolean;

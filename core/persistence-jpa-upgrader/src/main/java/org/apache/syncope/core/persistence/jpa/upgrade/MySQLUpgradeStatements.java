@@ -28,6 +28,7 @@ public class MySQLUpgradeStatements extends AbstractUpgradeStatements {
                 ALTER TABLE SyncopeUser MODIFY COLUMN securityAnswer TEXT;
                 ALTER TABLE LinkedAccount MODIFY COLUMN password TEXT;
                 ALTER TABLE ConnInstance MODIFY COLUMN poolConf TEXT;
+                ALTER TABLE JobStatus MODIFY COLUMN jobStatus TEXT;
                 """;
 
         return commonStatements() + mysqlUpgradeStatements;

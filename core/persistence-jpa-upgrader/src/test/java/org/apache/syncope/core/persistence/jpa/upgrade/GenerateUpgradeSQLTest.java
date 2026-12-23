@@ -70,6 +70,7 @@ class GenerateUpgradeSQLTest {
         assertEquals("text", columnType("syncopeuser", "securityanswer"));
         assertEquals("text", columnType("linkedaccount", "password"));
         assertEquals("text", columnType("conninstance", "poolconf"));
+        assertEquals("text", columnType("jobstatus", "jobstatus"));
     }
 
     @Test

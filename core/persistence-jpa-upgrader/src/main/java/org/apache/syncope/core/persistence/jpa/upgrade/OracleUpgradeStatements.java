@@ -28,6 +28,7 @@ public class OracleUpgradeStatements extends AbstractUpgradeStatements {
                 ALTER TABLE SyncopeUser MODIFY securityAnswer CLOB;
                 ALTER TABLE LinkedAccount MODIFY password CLOB;
                 ALTER TABLE ConnInstance MODIFY poolConf CLOB;
+                ALTER TABLE JobStatus MODIFY jobStatus CLOB;
                 """;
 
         return commonStatements() + oracleUpgradeStatements;

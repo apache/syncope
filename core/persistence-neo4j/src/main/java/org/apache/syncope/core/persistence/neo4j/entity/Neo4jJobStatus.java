@@ -18,7 +18,6 @@
  */
 package org.apache.syncope.core.persistence.neo4j.entity;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.core.persistence.api.entity.JobStatus;
 import org.springframework.data.neo4j.core.schema.Node;
 
@@ -29,8 +28,6 @@ public class Neo4jJobStatus extends AbstractProvidedKeyNode implements JobStatus
 
     public static final String NODE = "JobStatus";
 
-    private static final int STATUS_MAX_LENGTH = 255;
-
     private String jobStatus;
 
     @Override
@@ -40,6 +37,6 @@ public class Neo4jJobStatus extends AbstractProvidedKeyNode implements JobStatus
 
     @Override
     public void setStatus(final String status) {
-        jobStatus = StringUtils.abbreviate(status, STATUS_MAX_LENGTH);
+        jobStatus = status;
     }
 }
