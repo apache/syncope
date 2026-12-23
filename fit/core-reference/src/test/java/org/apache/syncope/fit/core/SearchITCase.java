@@ -294,8 +294,7 @@ public class SearchITCase extends AbstractITCase {
     @Test
     public void searchByBooleanAnyCond() {
         PagedResult<UserTO> users = USER_SERVICE.search(new AnyQuery.Builder().realm(SyncopeConstants.ROOT_REALM).
-                fiql(SyncopeClient.getUserSearchConditionBuilder().is("suspended").equalTo("false")
-                .query()).build());
+                fiql(SyncopeClient.getUserSearchConditionBuilder().is("suspended").equalTo("false").query()).build());
         assertNotNull(users);
         assertFalse(users.getResult().isEmpty());
     }

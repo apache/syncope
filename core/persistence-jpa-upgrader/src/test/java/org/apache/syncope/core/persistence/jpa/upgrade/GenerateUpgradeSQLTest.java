@@ -22,11 +22,37 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 class GenerateUpgradeSQLTest {
+
+    private static final Map<String, List<String>> BOOLEAN_COLUMNS = Map.ofEntries(
+            Map.entry("accountpolicy", List.of("propagatesuspension")),
+            Map.entry("attrreleasepolicy", List.of("status")),
+            Map.entry("auditconf", List.of("active")),
+            Map.entry("externalresource", List.of("enforcemandatorycondition")),
+            Map.entry("formpropertydef", List.of(
+                    "dropdownfreeform", "dropdownsingleselection", "readable", "required", "writable")),
+            Map.entry("linkedaccount", List.of("suspended")),
+            Map.entry("livesynctask", List.of(
+                    "active", "performcreate", "performdelete", "performupdate", "syncstatus", "remediation")),
+            Map.entry("macrotask", List.of("active", "continueonerror", "saveexecs")),
+            Map.entry("notification", List.of("active", "selfasrecipient")),
+            Map.entry("notificationtask", List.of("executed")),
+            Map.entry("passwordpolicy", List.of("allownullpassword")),
+            Map.entry("plainschema", List.of("multivalue", "readonly", "uniqueconstraint")),
+            Map.entry("propagationpolicy", List.of("fetcharoundprovisioning", "updatedelta")),
+            Map.entry("pulltask", List.of(
+                    "active", "performcreate", "performdelete", "performupdate", "syncstatus", "remediation")),
+            Map.entry("pushtask", List.of(
+                    "active", "performcreate", "performdelete", "performupdate", "syncstatus")),
+            Map.entry("report", List.of("active")),
+            Map.entry("schedtask", List.of("active")),
+            Map.entry("syncopeuser", List.of("mustchangepassword", "suspended")));
 
     @BeforeAll
     static void upgrade() {
@@ -44,6 +70,58 @@ class GenerateUpgradeSQLTest {
         assertEquals("text", columnType("syncopeuser", "securityanswer"));
         assertEquals("text", columnType("linkedaccount", "password"));
         assertEquals("text", columnType("conninstance", "poolconf"));
+    }
+
+    @Test
+    void booleanColumnsConverted() {
+        BOOLEAN_COLUMNS.forEach((table, columns) -> columns.forEach(column ->
+                assertEquals("boolean", columnType(table, column), table + "." + column)));
+    }
+
+    @Test
+    void booleanValuesPreserved() {
+        assertTrue(jdbcTemplate().queryForObject(
+                "SELECT selfAsRecipient FROM notification WHERE id = ?",
+                Boolean.class, "e00945b5-1184-4d43-8e45-4318a8dcdfd4"));
+        assertFalse(jdbcTemplate().queryForObject(
+                "SELECT selfAsRecipient FROM notification WHERE id = ?",
+                Boolean.class, "9e2b911c-25de-4c77-bcea-b86ed9451050"));
+        assertFalse(jdbcTemplate().queryForObject(
+                "SELECT suspended FROM syncopeuser WHERE username = ?",
+                Boolean.class, "rossini"));
+    }
+
+    @Test
+    void booleanColumnsQueryable() {
+        assertTrue(jdbcTemplate().queryForObject(
+                "SELECT COUNT(0) FROM syncopeuser WHERE suspended = ?",
+                Integer.class, false) > 0);
+    }
+
+    @Test
+    void booleanConversionHandlesExistingBooleanColumns() {
+        JdbcTemplate jdbcTemplate = jdbcTemplate();
+        jdbcTemplate.execute("DROP TABLE IF EXISTS boolean_conversion_test");
+        jdbcTemplate.execute("CREATE TABLE boolean_conversion_test ("
+                + "id INTEGER, int_value INTEGER, bool_value BOOLEAN)");
+        try {
+            jdbcTemplate.update("INSERT INTO boolean_conversion_test VALUES "
+                    + "(1, 0, FALSE), (2, 1, TRUE), (3, NULL, NULL)");
+            jdbcTemplate.execute("ALTER TABLE boolean_conversion_test "
+                    + "ALTER COLUMN int_value TYPE BOOLEAN USING int_value::text::boolean, "
+                    + "ALTER COLUMN bool_value TYPE BOOLEAN USING bool_value::text::boolean");
+
+            assertEquals(Boolean.FALSE, jdbcTemplate.queryForObject(
+                    "SELECT int_value FROM boolean_conversion_test WHERE id = 1", Boolean.class));
+            assertEquals(Boolean.TRUE, jdbcTemplate.queryForObject(
+                    "SELECT int_value FROM boolean_conversion_test WHERE id = 2", Boolean.class));
+            assertEquals(Boolean.TRUE, jdbcTemplate.queryForObject(
+                    "SELECT bool_value FROM boolean_conversion_test WHERE id = 2", Boolean.class));
+            assertEquals(Boolean.FALSE, jdbcTemplate.queryForObject(
+                    "SELECT bool_value FROM boolean_conversion_test WHERE id = 1", Boolean.class));
+        } finally {
+            jdbcTemplate.execute("DROP TABLE IF EXISTS boolean_conversion_test");
+        }
     }
 
     @Test
