@@ -20,14 +20,20 @@ package org.apache.syncope.core.workflow.java;
 
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.Set;
 import org.apache.syncope.common.lib.request.AnyCR;
 import org.apache.syncope.common.lib.request.AnyUR;
 import org.apache.syncope.common.lib.request.MembershipUR;
+import org.apache.syncope.common.lib.request.StringPatchItem;
+import org.apache.syncope.common.lib.request.UserCR;
+import org.apache.syncope.common.lib.request.UserUR;
 import org.apache.syncope.common.lib.to.MembershipTO;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
+import org.apache.syncope.core.persistence.api.dao.RoleDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.Any;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
+import org.apache.syncope.core.spring.security.SecurityProperties;
 import org.springframework.context.ApplicationEventPublisher;
 
 public abstract class AbstractWorkflowAdapter {
@@ -36,6 +42,10 @@ public abstract class AbstractWorkflowAdapter {
 
     protected final GroupDAO groupDAO;
 
+    protected final RoleDAO roleDAO;
+
+    protected final SecurityProperties securityProperties;
+
     protected final EntityFactory entityFactory;
 
     protected final ApplicationEventPublisher publisher;
@@ -43,18 +53,22 @@ public abstract class AbstractWorkflowAdapter {
     protected AbstractWorkflowAdapter(
             final UserDAO userDAO,
             final GroupDAO groupDAO,
+            final RoleDAO roleDAO,
+            final SecurityProperties securityProperties,
             final EntityFactory entityFactory,
             final ApplicationEventPublisher publisher) {
 
         this.userDAO = userDAO;
         this.groupDAO = groupDAO;
+        this.roleDAO = roleDAO;
+        this.securityProperties = securityProperties;
         this.entityFactory = entityFactory;
         this.publisher = publisher;
     }
 
     /**
-     * Checks memberships and managers requested by a create operation against the full set of realms the caller is
-     * authorized for: they can belong to realms other than the one of the entity being created.
+     * Checks memberships, managers and roles requested by a create operation against the full set of realms the caller
+     * is authorized for: they can belong to realms other than the one of the entity being created.
      *
      * @param entitlement entitlement to read the caller's authorized realms from
      * @param memberships memberships requested for the entity being created
@@ -65,13 +79,22 @@ public abstract class AbstractWorkflowAdapter {
             final Collection<MembershipTO> memberships,
             final AnyCR anyCR) {
 
+        Collection<String> roles = anyCR instanceof UserCR userCR ? userCR.getRoles() : Set.of();
         WorkflowSecurityChecks.create(
-                userDAO, groupDAO, entitlement, memberships, anyCR.getuManager(), anyCR.getgManager());
+                userDAO,
+                groupDAO,
+                roleDAO,
+                securityProperties.getAdminUser(),
+                entitlement,
+                memberships,
+                roles,
+                anyCR.getuManager(),
+                anyCR.getgManager());
     }
 
     /**
-     * Checks memberships and managers requested by an update operation against the full set of realms the caller is
-     * authorized for: they can belong to realms other than the one of the entity being updated.
+     * Checks memberships, managers and roles requested by an update operation against the full set of realms the caller
+     * is authorized for: they can belong to realms other than the one of the entity being updated.
      *
      * @param entitlement entitlement to read the caller's authorized realms from
      * @param memberships memberships requested for the entity being updated
@@ -82,11 +105,15 @@ public abstract class AbstractWorkflowAdapter {
             final Collection<MembershipUR> memberships,
             final AnyUR anyUR) {
 
+        Collection<StringPatchItem> roles = anyUR instanceof UserUR userUR ? userUR.getRoles() : Set.of();
         WorkflowSecurityChecks.update(
                 userDAO,
                 groupDAO,
+                roleDAO,
+                securityProperties.getAdminUser(),
                 entitlement,
                 memberships,
+                roles,
                 anyUR.getuManager() == null ? null : anyUR.getuManager().getValue(),
                 anyUR.getgManager() == null ? null : anyUR.getgManager().getValue());
     }

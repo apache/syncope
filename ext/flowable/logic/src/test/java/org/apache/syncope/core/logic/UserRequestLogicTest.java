@@ -49,6 +49,7 @@ import org.apache.syncope.core.flowable.api.BpmnProcessManager;
 import org.apache.syncope.core.flowable.api.UserRequestHandler;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
+import org.apache.syncope.core.persistence.api.dao.RoleDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.user.User;
 import org.apache.syncope.core.provisioning.api.PropagationByResource;
@@ -58,6 +59,7 @@ import org.apache.syncope.core.provisioning.api.propagation.PropagationManager;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationReporter;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationTaskExecutor;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
+import org.apache.syncope.core.spring.security.SecurityProperties;
 import org.apache.syncope.core.spring.security.SyncopeGrantedAuthority;
 import org.flowable.engine.runtime.ProcessInstance;
 import org.junit.jupiter.api.BeforeEach;
@@ -89,10 +91,20 @@ class UserRequestLogicTest {
         taskExecutor = mock(PropagationTaskExecutor.class);
         binder = mock(UserDataBinder.class);
         userDAO = mock(UserDAO.class);
-        GroupDAO groupDAO = mock(GroupDAO.class);
+
+        SecurityProperties securityProperties = new SecurityProperties();
+        securityProperties.setAdminUser("admin");
 
         logic = new UserRequestLogic(
-                bpmnProcessManager, userRequestHandler, propagationManager, taskExecutor, binder, userDAO, groupDAO);
+                bpmnProcessManager,
+                userRequestHandler,
+                propagationManager,
+                taskExecutor,
+                binder,
+                userDAO,
+                mock(GroupDAO.class),
+                mock(RoleDAO.class),
+                securityProperties);
     }
 
     @Test
