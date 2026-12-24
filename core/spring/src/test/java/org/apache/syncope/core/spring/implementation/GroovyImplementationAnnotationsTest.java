@@ -197,6 +197,30 @@ class GroovyImplementationAnnotationsTest {
     }
 
     @Test
+    void transactionalWithTransactionManagerPlaceholderIsRejected() {
+        assertRejected("""
+                import org.springframework.transaction.annotation.Transactional
+                class TransactionalTransactionManagerPlaceholderImplementation {
+                    @Transactional(transactionManager = '${poc.transactionManager}')
+                    void execute() {
+                    }
+                }
+                """);
+    }
+
+    @Test
+    void transactionalWithTransactionManagerSpelIsRejected() {
+        assertRejected("""
+                import org.springframework.transaction.annotation.Transactional
+                class TransactionalTransactionManagerSpelImplementation {
+                    @Transactional(transactionManager = '#{T(java.lang.Runtime).getRuntime().exec("id")}')
+                    void execute() {
+                    }
+                }
+                """);
+    }
+
+    @Test
     void transactionalPlaceholderAfterMetaAnnotationIsRejected() {
         assertRejected("""
                 import org.springframework.transaction.annotation.Transactional
