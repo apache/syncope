@@ -20,6 +20,7 @@ package org.apache.syncope.core.logic;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -246,17 +247,37 @@ public class ConnectorLogic extends AbstractTransactionalLogic<ConnInstanceTO> {
         }).toList();
     }
 
+    protected Set<String> getEffectiveRealms(final String realm) {
+        Set<String> effectiveRealms = new HashSet<>();
+        for (String entitlement : List.of(IdMEntitlement.CONNECTOR_CREATE, IdMEntitlement.CONNECTOR_UPDATE)) {
+            Set<String> realms = AuthContextUtils.getAuthorizations().getOrDefault(entitlement, Set.of());
+            if (!realms.isEmpty()) {
+                effectiveRealms.addAll(RealmUtils.getEffective(realms, realm));
+            }
+        }
+        return effectiveRealms;
+    }
+
     @PreAuthorize("hasRole('" + IdMEntitlement.CONNECTOR_READ + "') "
             + "and (hasRole('" + IdMEntitlement.CONNECTOR_CREATE + "') "
             + "or hasRole('" + IdMEntitlement.CONNECTOR_UPDATE + "'))")
     @Transactional(readOnly = true)
     public void check(final ConnInstanceTO connInstanceTO) {
-        Optional.ofNullable(connInstanceTO.getKey()).flatMap(connInstanceDAO::findById).ifPresent(connInstance -> {
+        ConnInstance connInstance = connInstanceTO.getKey() == null
+                ? null
+                : connInstanceDAO.authFind(connInstanceTO.getKey());
+
+        if (connInstance != null) {
+            String realm = connInstance.getAdminRealm().getFullPath();
+            securityChecks(getEffectiveRealms(realm), realm, connInstance.getKey());
+
             List<ConnConfProperty> newConf =
                     ConnInstanceDataBinder.newConf(connInstance.getConf(), connInstanceTO.getConf());
             connInstanceTO.getConf().clear();
             connInstanceTO.getConf().addAll(newConf);
-        });
+        } else if (connInstanceTO.getAdminRealm() != null) {
+            securityChecks(getEffectiveRealms(connInstanceTO.getAdminRealm()), connInstanceTO.getAdminRealm(), null);
+        }
 
         connectorManager.createConnector(binder.create(connInstanceTO)).test();
     }
