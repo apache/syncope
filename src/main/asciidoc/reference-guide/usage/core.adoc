@@ -391,6 +391,26 @@ allowing the representation of multiple parts within a single request.
 Batch requests are handled by the `/batch` REST endpoint: via HTTP `POST` method to submit requests, via HTTP `GET`
 method to fetch responses <<asynchronous-batch-processing,asynchronously>>.
 
+To prevent resource exhaustion, batch request payloads are bounded by the following properties:
+
+[cols="1,1,3",options="header"]
+|===
+|Property
+|Default
+|Description
+|`rest.batch.maxPayloadSize`
+|`10485760` (10 MiB)
+|Maximum total batch request payload size, in bytes.
+|`rest.batch.maxLineLength`
+|`1048576` (1 MiB)
+|Maximum length of any single line in a batch request payload, in bytes.
+|`rest.batch.maxLines`
+|`100000`
+|Maximum number of lines in a batch request payload.
+|===
+
+Batch requests exceeding any of these limits are rejected with `400 Bad Request`.
+
 [NOTE]
 The specification and implementation of batch processing in Apache Syncope is inspired by the standards defined
 by http://docs.oasis-open.org/odata/odata/v4.0/os/part1-protocol/odata-v4.0-os-part1-protocol.html#_Toc372793748[OData 4.0^]
