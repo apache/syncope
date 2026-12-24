@@ -28,6 +28,7 @@ import org.apache.syncope.common.lib.request.MembershipUR;
 import org.apache.syncope.common.lib.types.AnyEntitlement;
 import org.apache.syncope.core.persistence.api.dao.AnyObjectDAO;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
+import org.apache.syncope.core.persistence.api.dao.RoleDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.persistence.api.entity.anyobject.AMembership;
@@ -37,6 +38,7 @@ import org.apache.syncope.core.provisioning.api.WorkflowResult;
 import org.apache.syncope.core.provisioning.api.data.AnyObjectDataBinder;
 import org.apache.syncope.core.provisioning.api.event.EntityLifecycleEvent;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
+import org.apache.syncope.core.spring.security.SecurityProperties;
 import org.apache.syncope.core.workflow.api.AnyObjectWorkflowAdapter;
 import org.identityconnectors.framework.common.objects.SyncDeltaType;
 import org.springframework.context.ApplicationEventPublisher;
@@ -55,11 +57,13 @@ public abstract class AbstractAnyObjectWorkflowAdapter
             final AnyObjectDataBinder dataBinder,
             final UserDAO userDAO,
             final GroupDAO groupDAO,
+            final RoleDAO roleDAO,
             final AnyObjectDAO anyObjectDAO,
             final EntityFactory entityFactory,
+            final SecurityProperties securityProperties,
             final ApplicationEventPublisher publisher) {
 
-        super(userDAO, groupDAO, entityFactory, publisher);
+        super(userDAO, groupDAO, roleDAO, securityProperties, entityFactory, publisher);
         this.dataBinder = dataBinder;
         this.anyObjectDAO = anyObjectDAO;
     }

@@ -24,10 +24,12 @@ import org.apache.syncope.core.fluxnova.api.WorkflowTaskManager;
 import org.apache.syncope.core.fluxnova.support.DomainProcessEngine;
 import org.apache.syncope.core.logic.init.FluxnovaLoader;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
+import org.apache.syncope.core.persistence.api.dao.RoleDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.provisioning.api.data.UserDataBinder;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationManager;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationTaskExecutor;
+import org.apache.syncope.core.spring.security.SecurityProperties;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
@@ -62,7 +64,9 @@ public class FluxnovaLogicContext {
             final PropagationTaskExecutor taskExecutor,
             final UserDataBinder binder,
             final UserDAO userDAO,
-            final GroupDAO groupDAO) {
+            final GroupDAO groupDAO,
+            final RoleDAO roleDAO,
+            final SecurityProperties securityProperties) {
 
         return new UserRequestLogic(
                 bpmnProcessManager,
@@ -71,7 +75,9 @@ public class FluxnovaLogicContext {
                 taskExecutor,
                 binder,
                 userDAO,
-                groupDAO);
+                groupDAO,
+                roleDAO,
+                securityProperties);
     }
 
     @ConditionalOnMissingBean

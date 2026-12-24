@@ -37,6 +37,7 @@ import org.apache.syncope.core.fluxnova.api.BpmnProcessManager;
 import org.apache.syncope.core.fluxnova.api.UserRequestHandler;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
+import org.apache.syncope.core.persistence.api.dao.RoleDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.user.User;
 import org.apache.syncope.core.provisioning.api.UserWorkflowResult;
@@ -46,6 +47,7 @@ import org.apache.syncope.core.provisioning.api.propagation.PropagationReporter;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationTaskExecutor;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationTaskInfo;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
+import org.apache.syncope.core.spring.security.SecurityProperties;
 import org.apache.syncope.core.workflow.java.WorkflowSecurityChecks;
 import org.finos.fluxnova.bpm.engine.runtime.ProcessInstance;
 import org.springframework.data.domain.Page;
@@ -69,6 +71,10 @@ public class UserRequestLogic extends AbstractTransactionalLogic<EntityTO> {
 
     protected final GroupDAO groupDAO;
 
+    protected final RoleDAO roleDAO;
+
+    protected final SecurityProperties securityProperties;
+
     public UserRequestLogic(
             final BpmnProcessManager bpmnProcessManager,
             final UserRequestHandler userRequestHandler,
@@ -76,7 +82,9 @@ public class UserRequestLogic extends AbstractTransactionalLogic<EntityTO> {
             final PropagationTaskExecutor taskExecutor,
             final UserDataBinder binder,
             final UserDAO userDAO,
-            final GroupDAO groupDAO) {
+            final GroupDAO groupDAO,
+            final RoleDAO roleDAO,
+            final SecurityProperties securityProperties) {
 
         this.bpmnProcessManager = bpmnProcessManager;
         this.userRequestHandler = userRequestHandler;
@@ -85,6 +93,8 @@ public class UserRequestLogic extends AbstractTransactionalLogic<EntityTO> {
         this.binder = binder;
         this.userDAO = userDAO;
         this.groupDAO = groupDAO;
+        this.roleDAO = roleDAO;
+        this.securityProperties = securityProperties;
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -215,12 +225,15 @@ public class UserRequestLogic extends AbstractTransactionalLogic<EntityTO> {
             return;
         }
 
-        // memberships and managers can belong to realms other than the user's one
+        // memberships, managers and roles can belong to realms other than the user's one
         WorkflowSecurityChecks.update(
                 userDAO,
                 groupDAO,
+                roleDAO,
+                securityProperties.getAdminUser(),
                 IdRepoEntitlement.USER_UPDATE,
                 userUR.getMemberships(),
+                userUR.getRoles(),
                 userUR.getuManager() == null ? null : userUR.getuManager().getValue(),
                 userUR.getgManager() == null ? null : userUR.getgManager().getValue());
     }

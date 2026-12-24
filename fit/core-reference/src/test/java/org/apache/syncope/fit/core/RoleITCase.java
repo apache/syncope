@@ -21,21 +21,28 @@ package org.apache.syncope.fit.core;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import jakarta.ws.rs.core.GenericType;
 import jakarta.ws.rs.core.Response;
 import java.util.List;
 import org.apache.syncope.client.lib.SyncopeClient;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.SyncopeConstants;
+import org.apache.syncope.common.lib.request.StringPatchItem;
 import org.apache.syncope.common.lib.request.UserCR;
+import org.apache.syncope.common.lib.request.UserUR;
+import org.apache.syncope.common.lib.to.ProvisioningResult;
 import org.apache.syncope.common.lib.to.RoleTO;
 import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.FluxnovaEntitlement;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
+import org.apache.syncope.common.lib.types.PatchOperation;
 import org.apache.syncope.common.rest.api.service.RoleService;
+import org.apache.syncope.common.rest.api.service.UserService;
 import org.apache.syncope.fit.AbstractITCase;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -156,6 +163,121 @@ public class RoleITCase extends AbstractITCase {
         } finally {
             USER_SERVICE.delete(user.getKey());
             ROLE_SERVICE.delete(creator.getKey());
+        }
+    }
+
+    @Test
+    public void roleAssignmentDelegatedAdministration() {
+        RoleTO adminRole = new RoleTO();
+        adminRole.setKey("roleAdmin_" + getUUIDString());
+        adminRole.getEntitlements().add(IdRepoEntitlement.USER_CREATE);
+        adminRole.getEntitlements().add(IdRepoEntitlement.USER_UPDATE);
+        adminRole.getEntitlements().add(IdRepoEntitlement.USER_READ);
+        adminRole.getEntitlements().add(IdRepoEntitlement.USER_SEARCH);
+        adminRole.getRealms().add("/even");
+        adminRole = createRole(adminRole);
+
+        RoleTO evenRole = new RoleTO();
+        evenRole.setKey("evenRole_" + getUUIDString());
+        evenRole.getEntitlements().add(IdRepoEntitlement.USER_READ);
+        evenRole.getRealms().add("/even");
+        evenRole = createRole(evenRole);
+
+        RoleTO subEvenRole = new RoleTO();
+        subEvenRole.setKey("subEvenRole_" + getUUIDString());
+        subEvenRole.getEntitlements().add(IdRepoEntitlement.USER_READ);
+        subEvenRole.getRealms().add("/even/two");
+        subEvenRole = createRole(subEvenRole);
+
+        RoleTO oddRole = new RoleTO();
+        oddRole.setKey("oddRole_" + getUUIDString());
+        oddRole.getEntitlements().add(IdRepoEntitlement.USER_READ);
+        oddRole.getRealms().add("/odd");
+        oddRole = createRole(oddRole);
+
+        RoleTO privilegedRole = new RoleTO();
+        privilegedRole.setKey("privilegedRole_" + getUUIDString());
+        privilegedRole.getEntitlements().add(IdRepoEntitlement.ROLE_CREATE);
+        privilegedRole.getRealms().add("/even");
+        privilegedRole = createRole(privilegedRole);
+
+        UserCR adminCR = UserITCase.getUniqueSample("roleAdmin@syncope.apache.org");
+        adminCR.setRealm("/even");
+        adminCR.getRoles().add(adminRole.getKey());
+        UserTO admin = createUser(adminCR).getEntity();
+
+        UserTO target = null;
+        try {
+            UserService service = CLIENT_FACTORY.create(admin.getUsername(), DEFAULT_PASSWORD).
+                    getService(UserService.class);
+
+            // role within the delegated admin's authorities can be assigned on create
+            UserCR targetCR = UserITCase.getUniqueSample("roleTarget@syncope.apache.org");
+            targetCR.setRealm("/even");
+            targetCR.getRoles().add(evenRole.getKey());
+            Response response = service.create(targetCR);
+            assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus());
+            target = response.readEntity(new GenericType<ProvisioningResult<UserTO>>() {
+            }).getEntity();
+            assertTrue(target.getRoles().contains(evenRole.getKey()));
+            final String targetKey = target.getKey();
+            final String privilegedRoleKey = privilegedRole.getKey();
+            final String oddRoleKey = oddRole.getKey();
+
+            // role on a different realm cannot be assigned on create
+            UserCR deniedCR = UserITCase.getUniqueSample("roleDenied@syncope.apache.org");
+            deniedCR.setRealm("/even");
+            deniedCR.getRoles().add(oddRoleKey);
+            SyncopeClientException e = assertThrows(SyncopeClientException.class, () -> service.create(deniedCR));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+
+            // role with an entitlement not owned by the delegated admin cannot be assigned on update
+            e = assertThrows(SyncopeClientException.class, () -> service.update(new UserUR.Builder(targetKey).
+                    role(new StringPatchItem.Builder().
+                            operation(PatchOperation.ADD_REPLACE).
+                            value(privilegedRoleKey).
+                            build()).
+                    build()));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+            assertFalse(USER_SERVICE.read(targetKey).getRoles().contains(privilegedRoleKey));
+
+            // role on a different realm cannot be assigned on update
+            e = assertThrows(SyncopeClientException.class, () -> service.update(new UserUR.Builder(targetKey).
+                    role(new StringPatchItem.Builder().
+                            operation(PatchOperation.ADD_REPLACE).
+                            value(oddRoleKey).
+                            build()).
+                    build()));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+            assertFalse(USER_SERVICE.read(targetKey).getRoles().contains(oddRoleKey));
+
+            // role within the delegated admin's authorities can be assigned on update
+            service.update(new UserUR.Builder(targetKey).
+                    role(new StringPatchItem.Builder().
+                            operation(PatchOperation.ADD_REPLACE).
+                            value(subEvenRole.getKey()).
+                            build()).
+                    build());
+            assertTrue(USER_SERVICE.read(targetKey).getRoles().contains(subEvenRole.getKey()));
+
+            // role within the delegated admin's authorities can be removed
+            service.update(new UserUR.Builder(targetKey).
+                    role(new StringPatchItem.Builder().
+                            operation(PatchOperation.DELETE).
+                            value(evenRole.getKey()).
+                            build()).
+                    build());
+            assertFalse(USER_SERVICE.read(targetKey).getRoles().contains(evenRole.getKey()));
+        } finally {
+            if (target != null) {
+                USER_SERVICE.delete(target.getKey());
+            }
+            USER_SERVICE.delete(admin.getKey());
+            ROLE_SERVICE.delete(adminRole.getKey());
+            ROLE_SERVICE.delete(evenRole.getKey());
+            ROLE_SERVICE.delete(subEvenRole.getKey());
+            ROLE_SERVICE.delete(oddRole.getKey());
+            ROLE_SERVICE.delete(privilegedRole.getKey());
         }
     }
 

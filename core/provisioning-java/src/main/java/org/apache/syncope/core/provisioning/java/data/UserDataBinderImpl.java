@@ -89,6 +89,8 @@ import org.apache.syncope.core.provisioning.api.jexl.JexlTools;
 import org.apache.syncope.core.provisioning.java.pushpull.OutboundMatcher;
 import org.apache.syncope.core.spring.security.AccessTokenManager;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
+import org.apache.syncope.core.spring.security.DelegatedAdministrationException;
+import org.apache.syncope.core.spring.security.RoleAuthorizationUtils;
 import org.apache.syncope.core.spring.security.SecurityProperties;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -221,6 +223,15 @@ public class UserDataBinderImpl extends AnyDataBinder implements UserDataBinder 
         }
     }
 
+    protected void checkRoleAllowed(final Role role) {
+        if (!RoleAuthorizationUtils.isRoleAllowed(role, securityProperties.getAdminUser())) {
+            throw new DelegatedAdministrationException(
+                    role.getRealms().stream().map(Realm::getFullPath).toList().toString(),
+                    Role.class.getSimpleName(),
+                    role.getKey());
+        }
+    }
+
     protected void setCipherAlgorithm(final User user) {
         if (user.getCipherAlgorithm() == null) {
             user.setCipherAlgorithm(CipherAlgorithm.valueOf(confParamOps.get(AuthContextUtils.getDomain(),
@@ -308,7 +319,12 @@ public class UserDataBinderImpl extends AnyDataBinder implements UserDataBinder 
 
         // roles
         userCR.getRoles().forEach(roleKey -> roleDAO.findById(roleKey).ifPresentOrElse(
-                user::add,
+                role -> {
+                    if (!securityProperties.getAnonymousUser().equals(AuthContextUtils.getUsername())) {
+                        checkRoleAllowed(role);
+                    }
+                    user.add(role);
+                },
                 () -> LOG.warn("Ignoring unknown role with id {}", roleKey)));
 
         // realm
@@ -432,6 +448,9 @@ public class UserDataBinderImpl extends AnyDataBinder implements UserDataBinder 
         for (StringPatchItem patch : userUR.getRoles()) {
             roleDAO.findById(patch.getValue()).ifPresentOrElse(
                     role -> {
+                        if (!securityProperties.getAnonymousUser().equals(AuthContextUtils.getUsername())) {
+                            checkRoleAllowed(role);
+                        }
                         switch (patch.getOperation()) {
                             case ADD_REPLACE:
                                 user.add(role);

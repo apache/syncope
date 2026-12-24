@@ -38,6 +38,7 @@ import org.apache.syncope.core.fluxnova.support.DomainProcessEngine;
 import org.apache.syncope.core.persistence.api.EncryptorManager;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.RealmDAO;
+import org.apache.syncope.core.persistence.api.dao.RoleDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.persistence.api.entity.user.User;
@@ -74,6 +75,7 @@ public class FluxnovaUserWorkflowAdapter extends AbstractUserWorkflowAdapter imp
             final UserDAO userDAO,
             final RealmDAO realmDAO,
             final GroupDAO groupDAO,
+            final RoleDAO roleDAO,
             final EntityFactory entityFactory,
             final SecurityProperties securityProperties,
             final RuleProvider ruleProvider,
@@ -87,6 +89,7 @@ public class FluxnovaUserWorkflowAdapter extends AbstractUserWorkflowAdapter imp
                 userDAO,
                 realmDAO,
                 groupDAO,
+                roleDAO,
                 entityFactory,
                 securityProperties,
                 ruleProvider,
