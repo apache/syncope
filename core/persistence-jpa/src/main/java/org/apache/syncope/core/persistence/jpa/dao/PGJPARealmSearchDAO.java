@@ -42,15 +42,22 @@ public class PGJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
     protected static final String REGEX_CHARS = "!$()*+.:<=>?[\\]^{|}-";
 
     protected static String escapeForLikeRegex(final String input) {
-        String output = input;
-        for (char toEscape : REGEX_CHARS.toCharArray()) {
-            output = output.replace(String.valueOf(toEscape), "\\" + toEscape);
+        StringBuilder output = new StringBuilder(input.length());
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            if (REGEX_CHARS.indexOf(c) >= 0) {
+                output.append('\\');
+            }
+            output.append(c);
         }
-        return output.replace("'", "''");
+        // a double quote would otherwise terminate the JSON path string; the single quote is doubled for SQL
+        return output.toString().replace("\"", "\\\"").replace("'", "''");
     }
 
     protected static String escapeIfString(final String value, final boolean isStr) {
-        return isStr ? '"' + value.replace("'", "''") + '"' : value;
+        return isStr
+                ? '"' + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("'", "''") + '"'
+                : value;
     }
 
     public PGJPARealmSearchDAO(
@@ -98,7 +105,10 @@ public class PGJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
         boolean lower = false;
         if (schema.getType() == AttrSchemaType.String || schema.getType() == AttrSchemaType.Enum) {
             lower = cond.getType() == AttrCond.Type.IEQ || cond.getType() == AttrCond.Type.ILIKE;
-        } else if (schema.getType() != AttrSchemaType.Date) {
+        } else if (schema.getType() == AttrSchemaType.Long
+                || schema.getType() == AttrSchemaType.Double
+                || schema.getType() == AttrSchemaType.Boolean) {
+
             try {
                 switch (schema.getType()) {
                     case Long ->
@@ -143,7 +153,7 @@ public class PGJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
                         append(" ? (");
                 if (StringUtils.containsAny(value, REGEX_CHARS) || lower) {
                     clause.append("@.").append(key).append(" like_regex \"^").
-                            append(escapeForLikeRegex(value).replace("'", "''")).append("$\"");
+                            append(escapeForLikeRegex(value)).append("$\"");
                 } else if (isStr) {
                     clause.append("@.").append(key).append(" == ").append(escapeIfString(value, true));
                 } else {
