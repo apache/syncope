@@ -28,7 +28,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -41,8 +43,43 @@ import org.springframework.transaction.annotation.Transactional;
  * JWT authorisation for access tokens issued by Microsoft Entra (formerly Azure)
  * for Microsoft Entra-only applications (v1.0 tokens)
  * cf. https://learn.microsoft.com/en-us/entra/identity-platform/access-tokens
+ *
+ * <p>
+ * Used to allow calls to Syncope REST endpoints with a Bearer token obtained from Microsoft Entra.
+ * Tokens matching the configured tenant, audience and validity window are mapped to the single configured
+ * {@code authUsername}; optional required roles and scopes can further restrict which tokens are accepted.
+ * </p>
  */
 public class MSEntraJWTSSOProvider implements JWTSSOProvider {
+
+    protected static Set<String> claimValues(final JWTClaimsSet jwtClaims, final String claimName) {
+        Set<String> values = new HashSet<>();
+        switch (jwtClaims.getClaim(claimName)) {
+            case null -> {
+            }
+            case String value -> {
+                for (String token : value.split("\\s+")) {
+                    if (!token.isBlank()) {
+                        values.add(token);
+                    }
+                }
+            }
+            case Collection<?> collection -> {
+                for (Object item : collection) {
+                    if (item instanceof String value && !value.isBlank()) {
+                        values.add(value);
+                    }
+                }
+            }
+            default -> {
+            }
+        }
+        return values;
+    }
+
+    protected static boolean matchesRequiredValues(final Set<String> required, final Set<String> actual) {
+        return required.stream().allMatch(actual::contains);
+    }
 
     protected final UserDAO userDAO;
 
@@ -58,6 +95,10 @@ public class MSEntraJWTSSOProvider implements JWTSSOProvider {
 
     protected final MSEntraAccessTokenJWSVerifier verifier;
 
+    protected final Set<String> requiredRoles;
+
+    protected final Set<String> requiredScopes;
+
     public MSEntraJWTSSOProvider(
             final UserDAO userDAO,
             final AuthDataAccessor authDataAccessor,
@@ -67,6 +108,20 @@ public class MSEntraJWTSSOProvider implements JWTSSOProvider {
             final Duration clockSkew,
             final MSEntraAccessTokenJWSVerifier verifier) {
 
+        this(userDAO, authDataAccessor, tenantId, appId, authUsername, clockSkew, verifier, Set.of(), Set.of());
+    }
+
+    public MSEntraJWTSSOProvider(
+            final UserDAO userDAO,
+            final AuthDataAccessor authDataAccessor,
+            final String tenantId,
+            final String appId,
+            final String authUsername,
+            final Duration clockSkew,
+            final MSEntraAccessTokenJWSVerifier verifier,
+            final Set<String> requiredRoles,
+            final Set<String> requiredScopes) {
+
         this.userDAO = userDAO;
         this.authDataAccessor = authDataAccessor;
         this.tenantId = tenantId;
@@ -74,6 +129,8 @@ public class MSEntraJWTSSOProvider implements JWTSSOProvider {
         this.authUsername = authUsername;
         this.clockSkew = clockSkew;
         this.verifier = verifier;
+        this.requiredRoles = Optional.ofNullable(requiredRoles).map(Set::copyOf).orElse(Set.of());
+        this.requiredScopes = Optional.ofNullable(requiredScopes).map(Set::copyOf).orElse(Set.of());
     }
 
     @Override
@@ -114,6 +171,10 @@ public class MSEntraJWTSSOProvider implements JWTSSOProvider {
     @Transactional(readOnly = true)
     @Override
     public Optional<ResolvedClaims> resolve(final JWTClaimsSet jwtClaims) {
+        if (!getIssuer().equals(jwtClaims.getIssuer())) {
+            return Optional.empty();
+        }
+
         User authUser = userDAO.findByUsername(authUsername).orElse(null);
         if (authUser == null) {
             return Optional.empty();
@@ -136,6 +197,12 @@ public class MSEntraJWTSSOProvider implements JWTSSOProvider {
         if (!now.isAfter(issued.minus(clockSkew))
                 || !now.isAfter(notBefore.minus(clockSkew))
                 || !now.isBefore(expired.plus(clockSkew))) {
+
+            return Optional.empty();
+        }
+
+        if (!matchesRequiredValues(requiredRoles, claimValues(jwtClaims, "roles"))
+                || !matchesRequiredValues(requiredScopes, claimValues(jwtClaims, "scp"))) {
 
             return Optional.empty();
         }
