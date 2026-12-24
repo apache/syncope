@@ -18,9 +18,11 @@
  */
 package org.apache.syncope.common.rest.api.batch;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.ws.rs.core.MediaType;
@@ -28,6 +30,8 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 import org.apache.syncope.common.rest.api.RESTHeaders;
@@ -116,6 +120,29 @@ class BatchPayloadLineReaderTest {
         assertEquals("POST", parsed.getFirst().getMethod());
         assertEquals("/users", parsed.getFirst().getRequestURI());
         assertFalse(parsed.getFirst().getContent().isEmpty());
+    }
+
+    @Test
+    void parsesAdversarialHeaderLineInLinearTime() throws IOException {
+        String boundary = "--batch_" + UUID.randomUUID();
+        BatchRequestItem item = new BatchRequestItem();
+        item.setMethod("POST");
+        item.setRequestURI("/users");
+        item.setHeaders(new HashMap<>());
+        item.getHeaders().put("a", List.of(" ".repeat(100_000) + "\u2028"));
+        item.setContent("{}");
+
+        String payload = BatchPayloadGenerator.generate(List.of(item), boundary);
+        MediaType mediaType = MediaType.valueOf(RESTHeaders.multipartMixedWith(boundary.substring(2)));
+
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            List<BatchRequestItem> parsed = assertDoesNotThrow(() -> BatchPayloadParser.parse(
+                    new ByteArrayInputStream(payload.getBytes(StandardCharsets.UTF_8)),
+                    mediaType,
+                    new BatchRequestItem(),
+                    new BatchPayloadLimits(1_000_000, 1_000_000, 1000)));
+            assertEquals(1, parsed.size());
+        });
     }
 
     @Test
