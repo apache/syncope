@@ -42,6 +42,7 @@ import org.apache.syncope.common.lib.types.ResourceAssociationAction;
 import org.apache.syncope.common.lib.types.ResourceDeassociationAction;
 import org.apache.syncope.common.lib.types.StatusRType;
 import org.apache.syncope.common.rest.api.RESTHeaders;
+import org.apache.syncope.common.rest.api.batch.BatchPayloadLimits;
 import org.apache.syncope.common.rest.api.batch.BatchPayloadParser;
 import org.apache.syncope.common.rest.api.batch.BatchRequestItem;
 import org.apache.syncope.common.rest.api.batch.BatchResponseItem;
@@ -75,7 +76,10 @@ public abstract class AbstractAnyRestClient<TO extends AnyTO> extends BaseRestCl
 
     protected List<BatchResponseItem> parseBatchResponse(final Response response) throws IOException {
         return BatchPayloadParser.parse(
-                (InputStream) response.getEntity(), response.getMediaType(), new BatchResponseItem());
+                (InputStream) response.getEntity(),
+                response.getMediaType(),
+                new BatchResponseItem(),
+                BatchPayloadLimits.DEFAULT);
     }
 
     public Map<String, String> associate(

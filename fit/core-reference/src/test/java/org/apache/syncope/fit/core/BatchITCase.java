@@ -30,7 +30,6 @@ import jakarta.ws.rs.HttpMethod;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
@@ -54,7 +53,6 @@ import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.rest.api.Preference;
 import org.apache.syncope.common.rest.api.RESTHeaders;
 import org.apache.syncope.common.rest.api.batch.BatchPayloadGenerator;
-import org.apache.syncope.common.rest.api.batch.BatchPayloadParser;
 import org.apache.syncope.common.rest.api.batch.BatchRequestItem;
 import org.apache.syncope.common.rest.api.batch.BatchResponseItem;
 import org.apache.syncope.common.rest.api.service.GroupService;
@@ -196,17 +194,10 @@ public class BatchITCase extends AbstractITCase {
                 header(HttpHeaders.AUTHORIZATION, "Bearer " + ADMIN_CLIENT.jwtInfo().orElseThrow().value()).
                 type(RESTHeaders.multipartMixedWith(boundary.substring(2))).
                 post(requestBody(boundary));
-        assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
         assertTrue(response.getMediaType().toString().
                 startsWith(RESTHeaders.multipartMixedWith(boundary.substring(2))));
 
-        String body = response.readEntity(String.class);
-        LOG.debug("Batch response body:\n{}", body);
-
-        check(BatchPayloadParser.parse(
-                new ByteArrayInputStream(body.getBytes()),
-                response.getMediaType(),
-                new BatchResponseItem()));
+        check(parseBatchResponse(response));
     }
 
     @Test
@@ -240,17 +231,10 @@ public class BatchITCase extends AbstractITCase {
             }
         });
         response = holder.get();
-        assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
         assertTrue(response.getMediaType().toString().
                 startsWith(RESTHeaders.multipartMixedWith(boundary.substring(2))));
 
-        String body = response.readEntity(String.class);
-        LOG.debug("Batch response body:\n{}", body);
-
-        check(BatchPayloadParser.parse(
-                new ByteArrayInputStream(body.getBytes()),
-                response.getMediaType(),
-                new BatchResponseItem()));
+        check(parseBatchResponse(response));
 
         // check results again: removed since they were returned above
         response = WebClient.create(monitor).

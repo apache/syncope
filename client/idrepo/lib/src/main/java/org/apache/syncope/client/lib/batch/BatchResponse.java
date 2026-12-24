@@ -29,6 +29,7 @@ import org.apache.cxf.jaxrs.client.ClientConfiguration;
 import org.apache.cxf.jaxrs.client.WebClient;
 import org.apache.cxf.transport.http.HTTPConduit;
 import org.apache.syncope.common.rest.api.RESTHeaders;
+import org.apache.syncope.common.rest.api.batch.BatchPayloadLimits;
 import org.apache.syncope.common.rest.api.batch.BatchPayloadParser;
 import org.apache.syncope.common.rest.api.batch.BatchResponseItem;
 import org.slf4j.Logger;
@@ -83,7 +84,8 @@ public class BatchResponse {
         return BatchPayloadParser.parse(
                 new ByteArrayInputStream(body.getBytes()),
                 response.getMediaType(),
-                new BatchResponseItem());
+                new BatchResponseItem(),
+                BatchPayloadLimits.DEFAULT);
     }
 
     private final String boundary;

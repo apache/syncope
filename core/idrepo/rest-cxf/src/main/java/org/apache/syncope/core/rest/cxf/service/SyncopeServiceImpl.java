@@ -18,6 +18,7 @@
  */
 package org.apache.syncope.core.rest.cxf.service;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.HttpHeaders;
@@ -41,6 +42,7 @@ import org.apache.syncope.common.lib.to.TypeExtensionTO;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.rest.api.Preference;
 import org.apache.syncope.common.rest.api.RESTHeaders;
+import org.apache.syncope.common.rest.api.batch.BatchPayloadLimits;
 import org.apache.syncope.common.rest.api.batch.BatchPayloadParser;
 import org.apache.syncope.common.rest.api.batch.BatchRequestItem;
 import org.apache.syncope.common.rest.api.service.SyncopeService;
@@ -48,6 +50,7 @@ import org.apache.syncope.core.logic.SyncopeLogic;
 import org.apache.syncope.core.persistence.api.dao.BatchDAO;
 import org.apache.syncope.core.persistence.api.entity.Batch;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
+import org.apache.syncope.core.rest.cxf.RESTProperties;
 import org.apache.syncope.core.rest.cxf.batch.BatchProcess;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -67,6 +70,8 @@ public class SyncopeServiceImpl extends AbstractService implements SyncopeServic
 
     protected final BatchDAO batchDAO;
 
+    protected final BatchPayloadLimits batchLimits;
+
     protected final EntityFactory entityFactory;
 
     protected final ConfigurableApplicationContext ctx;
@@ -77,12 +82,17 @@ public class SyncopeServiceImpl extends AbstractService implements SyncopeServic
             final Bus bus,
             final BatchDAO batchDAO,
             final EntityFactory entityFactory,
+            final RESTProperties restProperties,
             final ConfigurableApplicationContext ctx) {
 
         this.logic = logic;
         this.batchExecutor = batchExecutor;
         this.bus = bus;
         this.batchDAO = batchDAO;
+        this.batchLimits = new BatchPayloadLimits(
+                restProperties.getBatch().getMaxPayloadSize(),
+                restProperties.getBatch().getMaxLineLength(),
+                restProperties.getBatch().getMaxLines());
         this.entityFactory = entityFactory;
         this.ctx = ctx;
     }
@@ -122,8 +132,16 @@ public class SyncopeServiceImpl extends AbstractService implements SyncopeServic
     @Override
     public Response batch(final InputStream input) {
         // parse Content-Type, expect appropriate boundary
-        MediaType mediaType = MediaType.valueOf(messageContext.getHttpServletRequest().getContentType());
+        HttpServletRequest request = messageContext.getHttpServletRequest();
+        MediaType mediaType = MediaType.valueOf(request.getContentType());
         String boundary = mediaType.getParameters().get(RESTHeaders.BOUNDARY_PARAMETER);
+
+        if (request.getContentLengthLong() > batchLimits.getMaxPayloadSize()) {
+            SyncopeClientException sce = SyncopeClientException.build(ClientExceptionType.InvalidEntity);
+            sce.getElements().add("Batch request with boundary " + boundary + " exceeds maximum payload size of "
+                    + batchLimits.getMaxPayloadSize() + " bytes");
+            throw sce;
+        }
 
         if (batchDAO.existsById(boundary)) {
             SyncopeClientException sce = SyncopeClientException.build(ClientExceptionType.EntityExists);
@@ -134,12 +152,12 @@ public class SyncopeServiceImpl extends AbstractService implements SyncopeServic
         // parse batch request
         List<BatchRequestItem> batchRequestItems;
         try {
-            batchRequestItems = BatchPayloadParser.parse(input, mediaType, new BatchRequestItem());
+            batchRequestItems = BatchPayloadParser.parse(input, mediaType, new BatchRequestItem(), batchLimits);
         } catch (IOException e) {
             LOG.error("Could not parse batch request with boundary {}", boundary, e);
 
             SyncopeClientException sce = SyncopeClientException.build(ClientExceptionType.InvalidEntity);
-            sce.getElements().add("Batch request with boundary " + boundary);
+            sce.getElements().add("Batch request with boundary " + boundary + ": " + e.getMessage());
             throw sce;
         }
 
