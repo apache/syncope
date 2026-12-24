@@ -1,5 +1,5 @@
 {
-  "password.cipher.algorithm": "SHA1",
+  "password.cipher.algorithm": "SSHA256",
   "token.length": 256,
   "token.expireTime": 60,
   "selfRegistration.allowed": true,
