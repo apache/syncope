@@ -52,8 +52,8 @@ execution status.
 .Propagate password values
 ====
 Password values are kept in the internal storage according to the `password.cipher.algorithm`
-<<configuration-parameters, configuration parameter>>, whose value is `SHA1` by default.
-`SHA1` is a hash algorithm: this means that, once stored, the cleartext value cannot be reverted any more.
+<<configuration-parameters, configuration parameter>>, whose value is `SSHA256` by default.
+`SSHA256` is a hash algorithm: this means that, once stored, the cleartext value cannot be reverted any more.
 
 During propagation, Syncope fetches all data of the given User, then prepares the attributes to propagate, according to
 the provided mapping; password has a special treatment:
