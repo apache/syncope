@@ -24,12 +24,11 @@ This document provides context and guidelines for AI agents interacting with the
 
 Apache Syncope is a unified identity management platform that enables consistent management of identities, attributes, group membership, relationships, and authorization across multiple applications and directories (LDAP, Active Directory, databases, SCIM, cloud IdPs).
 
-**Version:** 4.2.0-SNAPSHOT
 **License:** Apache-2.0
 **Inception Year:** 2010
 **Website:** https://syncope.apache.org/
 **Build JDK:** OpenJDK 25 (CI also runs on 28-ea)
-**Maven:** 3.9.x (CI uses 3.9.6)
+**Maven:** 3.9.5+ (CI uses 3.9.x)
 
 ## Architecture: Three Domains + Keymaster
 
@@ -47,7 +46,7 @@ Typical request flow: `client` → JAX-RS interface (`common/*/rest-api`) → im
 ## Multi-Module Maven Structure
 
 ```
-root (parent POM) [4.2.0-SNAPSHOT]
+root (parent POM)
 ├── common/
 │   ├── keymaster/            - Key management
 │   │   ├── client-api/
@@ -69,6 +68,7 @@ root (parent POM) [4.2.0-SNAPSHOT]
 │   ├── persistence-api/      - Entity + DAO interfaces
 │   ├── persistence-common/   - Shared persistence code
 │   ├── persistence-jpa/      - OpenJPA entities and DAOs
+│   ├── persistence-jpa-upgrader/ - JPA schema / data upgrade tooling
 │   ├── persistence-neo4j/    - Neo4j persistence
 │   ├── provisioning-api/     - Provisioning interfaces
 │   ├── provisioning-java/    - Provisioning managers, push/pull
@@ -108,57 +108,55 @@ Note: Kubernetes Helm charts are **not** a top-level module; they live under `do
 
 ## Key Technologies and Dependencies
 
-### Core stack (versions from root `pom.xml`)
+Exact dependency versions are defined in the root `pom.xml` (`<properties>` and
+`<dependencyManagement>`) and module POMs; consult those files, `mvn help:evaluate`, or
+`mvn dependency:tree` rather than duplicating version numbers here.
 
-| Component | Version | Notes |
-|-----------|---------|-------|
-| Java / `targetJdk` | 25 | `maven-compiler-plugin` `<release>25</release>` |
-| Spring Boot | 4.1.2 | Provides BOM, auto-configuration, embedded Tomcat |
-| Apache CXF | 4.2.4 | JAX-RS (REST) endpoints |
-| OpenJPA | 4.2.0-SNAPSHOT | JPA provider (not Hibernate) |
-| Spring Security | 7.x | Via `spring-boot-starter-security` |
-| Apache Wicket | 10.12.0 | Console / Enduser UIs (not React/Vue) |
-| Swagger / OpenAPI | 3.0.0 | + `swagger-ui` 5.34.1 |
-| Tomcat | 11.0.27 (from Spring Boot BOM line) | Embedded container |
+### Core stack
+
+- **Java 25 / Jakarta EE** - compiled with `<release>25</release>`.
+- **Spring Boot** - BOM, auto-configuration and embedded Tomcat.
+- **Apache CXF** - JAX-RS (REST) endpoints.
+- **OpenJPA** - JPA provider (not Hibernate).
+- **Spring Security** - authentication/authorization in core and clients (no Apache Shiro).
+- **Apache Wicket** - Console / Enduser UIs (not React/Vue/Angular).
+- **Swagger / OpenAPI** - annotations and Swagger UI.
 
 ### Security & identity protocols
 
-- **Spring Security 7** - authentication/authorization in core and clients (no Apache Shiro anymore)
-- **Pac4j 6.5.9** - SAML 2.0 (`ext/saml2sp4ui`) and OpenID Connect (`ext/oidcc4ui`)
-- **CAS 8.0.3** / CAS client 4.1.1 - used by the legacy `wa` module
-- **OpenFGA** (`openfga.version = v1`) - relationship-based authorization, `ext/openfga`
+- **Pac4j** - SAML 2.0 (`ext/saml2sp4ui`) and OpenID Connect (`ext/oidcc4ui`)
+- **CAS** / CAS client - used by the legacy `wa` module
+- **OpenFGA** - relationship-based authorization, `ext/openfga`
 - **SCIM v2** - `ext/scimv2`
-- **BouncyCastle 1.86**, **Nimbus JOSE+JWT 10.10** - crypto/JWT support
+- **BouncyCastle**, **Nimbus JOSE+JWT** - crypto/JWT support
 
 ### Persistence, search, workflow
 
-- **OpenJPA 4.2.0-SNAPSHOT** with `jakarta.persistence` annotations
+- **OpenJPA** with `jakarta.persistence` annotations
 - **Spring Data JPA** - `SyncopeJPARepository` extends `SimpleJpaRepository`
 - **Neo4j** - `core/persistence-neo4j`
-- **Elasticsearch** 9.4.9 / **OpenSearch** 3.9.0 (Java client 3.10.0) - optional persistence
-- **Flowable** 8.0.0 - workflow engine (`ext/flowable`); legacy 6.8.1 also referenced
-- **Debezium** 3.4 - CDC integration
+- **Elasticsearch / OpenSearch** - optional persistence
+- **Flowable** - workflow engine (`ext/flowable`); legacy Flowable UI modeler dependencies also referenced
+- **Debezium** - CDC integration
 
 ### Connectors (ConnId bundles, configured via `connid.*.version`)
 
-LDAP 1.5.11, Active Directory 1.4.0, Azure 3.0.0, SCIM 1.0.5, Okta 3.0.8,
-ServiceNow 1.0.4, Database 2.5.0, CSV directory 0.8.10, Kafka 1.0.0, REST 1.2.0, Google Apps 1.4.6.
+ConnId bundles in `fit/build-tools`: SOAP, REST, Database, CSV directory, LDAP, Active
+Directory, Google Apps, Azure, SCIM, ServiceNow, Okta, Kafka, LDUP.
 
-### Apache Commons (versions in parent POM)
+### Apache Commons
 
-`commons-lang3` 3.21.0, `commons-text` 1.15.0, `commons-codec` 1.22.1, `commons-jexl` 3.7.1;
-others (`commons-io`, `commons-collections4`, ...) managed transitively by the Spring Boot BOM.
+`commons-lang3`, `commons-text`, `commons-codec`, `commons-jexl3` are pinned in the root POM;
+others (`commons-io`, `commons-collections4`, ...) are managed transitively by the Spring Boot BOM.
 
 ### Testing stack
 
-| Framework | Version | Purpose |
-|-----------|---------|---------|
-| JUnit Jupiter | 6.x (Spring Boot BOM) | Unit/integration tests |
-| Mockito | 5.x | Mocking |
-| AssertJ | 3.x | Fluent assertions |
-| Spring Boot Test | 4.1.2 | Context/integration tests |
-| Testcontainers | via BOM | `core/persistence-jpa` and `ext/openfga` tests (FIT uses embedded PostgreSQL + Cargo instead) |
-| JaCoCo | | Coverage |
+- **JUnit Jupiter** + **Mockito** + **AssertJ** - unit tests
+- **Spring Boot Test** - context/integration tests
+- **Testcontainers** - `core/persistence-jpa` DB profiles and `ext/openfga/client-openfga`
+  (FIT uses embedded PostgreSQL + Cargo instead)
+- **Awaitility** - polling / waits in FIT
+- **JaCoCo** - coverage
 
 ## Agent Guidelines
 
@@ -199,6 +197,8 @@ others (`commons-io`, `commons-collections4`, ...) managed transitively by the S
      through `maven-failsafe-plugin` (integration tests), e.g.
      `mvn -pl core/persistence-neo4j -Pneo4j verify`. Use `-Dit.test=...` to select individual
      tests (surefire's `-Dtest=...` does not apply).
+   - **OpenFGA client tests** (`ext/openfga/client-openfga`) use Testcontainers and are excluded
+     by default: run `mvn -f ext/openfga/ -P openfga` (Docker daemon required).
 
 5. **No compiler warnings**
    - Produce clean compilation output: zero compiler warnings (unchecked, deprecation, raw types, etc.).
@@ -216,34 +216,40 @@ others (`commons-io`, `commons-collections4`, ...) managed transitively by the S
 ```java
 package org.apache.syncope.common.rest.api.service;
 
+@Tag(name = "Groups")
 @Path("groups")
-@Produces({ MediaType.APPLICATION_JSON, SyncopeConstants.APPLICATION_YAML })
-@Consumes({ MediaType.APPLICATION_JSON, SyncopeConstants.APPLICATION_YAML })
 public interface GroupService extends AnyService<GroupTO> {
-    @GET
-    @Path("{key}")
-    GroupTO read(@PathParam("key") String key);
+
+    @Override
+    GroupTO read(String key);
 }
 ```
+
+REST interfaces use standard JAX-RS annotations (`@GET`, `@POST`, `@PATCH`, `@Produces`, `@Consumes`)
+with `MediaType.APPLICATION_JSON` on individual methods where needed.
 
 #### REST implementation (`core/<domain>/rest-cxf/.../service`)
 
 ```java
-public class GroupServiceImpl extends AbstractAnyService<GroupTO, GroupCR, GroupUR>
-        implements GroupService {
+public class GroupServiceImpl extends AbstractAnyService<GroupTO, GroupCR, GroupUR> implements GroupService {
 
     protected final GroupDAO groupDAO;
+
     protected final GroupLogicOp logic;
 
-    public GroupServiceImpl(AnySearchCondVisitor v, GroupDAO groupDAO, GroupLogicOp logic) {
-        super(v);
+    public GroupServiceImpl(
+            final AnySearchCondVisitor searchCondVisitor,
+            final GroupDAO groupDAO,
+            final GroupLogicOp logic) {
+
+        super(searchCondVisitor);
         this.groupDAO = groupDAO;
         this.logic = logic;
     }
 }
 ```
 
-There are **no** `@RestResource` / `@RestMethod` annotations in 4.2; use standard JAX-RS plus the `JAXRSService` interfaces.
+There are **no** `@RestResource` / `@RestMethod` annotations; use standard JAX-RS plus the `JAXRSService` interfaces.
 
 #### JPA entity (`core/persistence-jpa/.../entity`)
 
@@ -254,6 +260,7 @@ package org.apache.syncope.core.persistence.jpa.entity;
 @Table(name = JPADelegation.TABLE, uniqueConstraints =
         @UniqueConstraint(columnNames = { "delegating_id", "delegated_id" }))
 @Cacheable
+@DelegationCheck
 public class JPADelegation extends AbstractGeneratedKeyEntity implements Delegation {
     public static final String TABLE = "Delegation";
 
@@ -284,7 +291,7 @@ public class DefaultGroupProvisioningManager implements GroupProvisioningManager
 
 #### Client UI (`client/<domain>`)
 
-The Console and Enduser are **Apache Wicket 10** applications on Spring Boot
+The Console and Enduser are **Apache Wicket** applications on Spring Boot
 (`wicket-spring-boot-starter`), not React/Vue/Angular.
 
 #### Unit tests in `core/spring`
@@ -341,10 +348,13 @@ mvn -pl core/spring -Dtest='MyTest,OtherTest' -DfailIfNoTests=false test
 # Disable Maven build cache (avoids stale results when verifying fixes)
 mvn -pl <module> ... -Dmaven.build.cache.enabled=false
 
-# JPA persistence tests against a real DBMS via Docker (default: embedded PostgreSQL)
+# JPA persistence tests against a real DBMS via Docker/Testcontainers (default: embedded PostgreSQL)
 mvn -pl core/persistence-jpa -Pmysql test
 mvn -pl core/persistence-jpa -Pmariadb test
 mvn -pl core/persistence-jpa -Poracle test
+
+# OpenFGA client tests (Testcontainers / Docker; excluded by default)
+mvn -f ext/openfga/ -P openfga
 
 # Static checks used by CI
 mvn checkstyle:check tools:verify-legal-files modernizer:modernizer apache-rat:check
@@ -359,9 +369,9 @@ mvn clean install -Pdocker
 ### Integration Tests (FIT)
 
 The `fit/` modules are part of the default reactor and are **not** unit tests: they start an
-embedded PostgreSQL, deploy WARs into an embedded Tomcat 11 (Cargo) and exercise the REST API,
-the Console (WicketTester, in-process) and the Enduser. A plain `mvn clean install` therefore
-runs them too - use `-DskipITs` (or `-DskipTests`) to skip them.
+embedded PostgreSQL, deploy WARs into a Cargo-managed Tomcat (`tomcat.version` in root POM) and
+exercise the REST API, the Console (WicketTester, in-process) and the Enduser. A plain
+`mvn clean install` therefore runs them too - use `-DskipITs` (or `-DskipTests`) to skip them.
 
 | Module | Content |
 |--------|---------|
@@ -398,14 +408,15 @@ mvn -f fit/core-reference/pom.xml verify -Dit.test=RESTITCase \
 
 Backend-specific runs use the `*-it` profiles below. They start containers with
 `docker-maven-plugin` (Docker daemon required). `elasticsearch-it`, `opensearch-it`,
-`mysql-it`, `mariadb-it`, `oracle-it`, `debezium-it` and `syncrepl-it` restrict failsafe to
-`org/apache/syncope/fit/core/*ITCase` (Console/Enduser ITs are not run); `zookeeper-it` and
-`neo4j-it` run the full suite:
+`mysql-it`, `mariadb-it` and `oracle-it` restrict failsafe to
+`org/apache/syncope/fit/core/*ITCase` (Console/Enduser ITs are not run); `debezium-it` and
+`syncrepl-it` run only `DebeziumITCase` / `SyncReplITCase`; `zookeeper-it` and `neo4j-it`
+run the full suite:
 
 | Profile | Spring profile / container |
 |---------|----------------------------|
 | `zookeeper-it` | `embedded,zookeeper` - ZooKeeper (keymaster) |
-| `elasticsearch-it` | `embedded,elasticsearch` - Elasticsearch + Kibana |
+| `elasticsearch-it` | `embedded,elasticsearch` - Elasticsearch |
 | `opensearch-it` | `embedded,opensearch` - OpenSearch |
 | `mysql-it` | `embedded,mysql` - MySQL |
 | `mariadb-it` | `embedded,mariadb` - MariaDB |
@@ -429,12 +440,12 @@ pass `refresh(Refresh.True)`. Changes therefore become searchable only after the
 interval (default 1s), which can be longer on loaded CI runners.
 
 This makes ITs that assert exact counts immediately after create / update / delete racy; the
-`awaitIfExtSearchEnabled()` helper in `AbstractITCase` is only a fixed ~2s sleep, not a real
-readiness check. Prefer Awaitility polling until the expected state is observed, re-reading all
-involved values inside the retry loop. Also note that with external search `orderBy` does not
-participate in `AnySearchDAO.count(...)`, so comparing two counts only checks whether the index
-changed between the two requests. These failures typically reproduce only in CI (containerised
-ES/OS with limited heap), not locally.
+`awaitIfExtSearchEnabled()` helper in `AbstractITCase` is a fixed ~3s wait (Awaitility with a
+no-op condition), not a real readiness check. Prefer polling until the expected state is observed,
+re-reading all involved values inside the retry loop. Also note that with external search
+`orderBy` does not participate in `AnySearchDAO.count(...)`, so comparing two counts only checks
+whether the index changed between the two requests. These failures typically reproduce only in
+CI (containerised ES/OS with limited heap), not locally.
 
 WA FIT deploys Core, Console, Enduser and WA WARs over HTTPS (9443) and starts
 `openfga` container:
@@ -449,11 +460,12 @@ cp fit/core-reference/src/test/resources/saml.keystore.jks fit/wa-reference/targ
 mvn -f fit/wa-reference/pom.xml verify -Dit.test=SAML2SP4UIITCase
 ```
 
-`-P debug` and `-P hotswap` (all `fit/*-reference` modules) change the default goal to
-`clean verify cargo:run`: the ITs are skipped and Tomcat stays in the foreground with JDWP on
-port 8000 for interactive debugging.
+`-P debug` (all `fit/*-reference` modules) and `-P hotswap` (`core-reference`,
+`console-reference`, `enduser-reference`) change the default goal to `clean verify cargo:run`:
+Tomcat stays in the foreground with JDWP on port 8000 for interactive debugging (`debug` also
+exists in `client/*`, `wa/starter` and `core/self-keymaster-starter`).
 
-Reports: `target/failsafe-reports/`; Cargo/Tomcat logs under `target/cargo/logs/`.
+Reports: `target/failsafe-reports/`; Cargo/Tomcat logs under `target/log/`.
 
 ### Profiles
 
@@ -463,12 +475,13 @@ Reports: `target/failsafe-reports/`; Cargo/Tomcat logs under `target/cargo/logs/
 | `docker` | Adds the `docker` module / image build |
 | `site` | AsciiDoc site generation and deployment |
 | `jdk27` | Auto-activates on JDK >= 27 to add ByteBuddy deps |
-| `mysql`, `mariadb`, `oracle` | `core/persistence-jpa` only: run its tests against the matching DBMS via Docker/Testcontainers instead of embedded PostgreSQL |
+| `jdk28` | Auto-activates on JDK >= 28 to set Objenesis compatibility JVM args |
+| `mysql`, `mariadb`, `oracle` | `core/persistence-jpa` only: run its tests against the matching DBMS via Testcontainers instead of embedded PostgreSQL |
+| `openfga` | `ext/openfga` only: re-enable `OpenFGAClientTest` via Testcontainers/Docker |
+| `neo4j` | `core/persistence-neo4j` only: run its tests via failsafe against Neo4j containers (Docker required) |
 | `zookeeper-it`, `elasticsearch-it`, `opensearch-it`, `mysql-it`, `mariadb-it`, `oracle-it`, `neo4j-it`, `debezium-it`, `syncrepl-it` | `fit/core-reference` only: run FIT against the matching backend/container - see [Integration Tests (FIT)](#integration-tests-fit) |
 | `debug`, `hotswap` | `fit/*-reference` only: start the container for interactive debugging instead of running ITs |
-
-OpenJPA is a **snapshot** dependency: if resolution fails, ensure the Apache snapshots
-repository is enabled (CI uses `-P 'skipTests,all'`).
+| `all` | `fit/core-reference` only: active by default, adds extension modules and enables `embedded,all` Spring profile |
 
 ### Docker Compose
 
@@ -516,9 +529,10 @@ CI is on **GitHub Actions** (`.github/workflows/`), not Jenkins:
 
 - `crosschecks.yml` - build + validate + test matrix on JDK 25 and 28-ea, Linux/Windows/macOS
 - `codeql-analysis.yml` - CodeQL security analysis
-- `dockerhub.yml` - Docker image publication
-- `fit_*.yml` - FIT suites: `fit_Tomcat_PostgreSQL.yml` (default `fit/core-reference`), `fit_Elasticsearch.yml`, `fit_OpenSearch.yml`, `fit_Zookeeper.yml`, `fit_Tomcat_LiveSync.yml` (`debezium-it` + `syncrepl-it`), `fit_WA_*.yml`
-- `mysql.yml`, `mariadb.yml`, `oracle.yml`, `neo4j.yml` - `core/persistence-jpa` (or `-neo4j`) unit tests + the matching `fit/core-reference` `*-it` profile
+- `dockerhub.yml` - Docker image publication (`-P 'skipTests,all,docker'`)
+- `fit_Tomcat_PostgreSQL.yml` (default `fit/core-reference`), `fit_Elasticsearch.yml`, `fit_OpenSearch.yml`, `fit_Zookeeper.yml`, `fit_Tomcat_LiveSync.yml` (`debezium-it` + `syncrepl-it`)
+- `fit_WA_OIDCC4UI.yml`, `fit_WA_OpenFGA.yml` (also runs `ext/openfga` tests with `-P openfga`), `fit_WA_SAML2SP4UI.yml`
+- `mysql.yml`, `mariadb.yml`, `oracle.yml`, `neo4j.yml` - `core/persistence-jpa` (or `-neo4j`) tests + the matching `fit/core-reference` `*-it` profile
 
 Every FIT job starts with `mvn -U -T 1C -P 'skipTests,all'` and then runs
 the corresponding `mvn -f fit/...` command (see [Integration Tests (FIT)](#integration-tests-fit)).
@@ -567,4 +581,4 @@ Quality tooling: Checkstyle, Modernizer, Apache RAT, JaCoCo, Maven Enforcer.
 
 ---
 
-*This AGENTS.md was generated for Apache Syncope 4.2.0-SNAPSHOT to assist AI agents and developers working with the codebase.*
+*This AGENTS.md was generated for Apache Syncope 4.x to assist AI agents and developers working with the codebase.*
