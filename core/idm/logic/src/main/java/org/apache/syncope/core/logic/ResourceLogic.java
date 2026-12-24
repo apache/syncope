@@ -36,7 +36,6 @@ import org.apache.syncope.common.lib.to.Item;
 import org.apache.syncope.common.lib.to.Provision;
 import org.apache.syncope.common.lib.to.ResourceTO;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
-import org.apache.syncope.common.lib.types.ConnConfProperty;
 import org.apache.syncope.common.lib.types.IdMEntitlement;
 import org.apache.syncope.core.persistence.api.dao.AnyTypeDAO;
 import org.apache.syncope.core.persistence.api.dao.ConnInstanceDAO;
@@ -443,21 +442,38 @@ public class ResourceLogic extends AbstractTransactionalLogic<ResourceTO> {
         return Pair.of(searchResult, connObjects);
     }
 
+    protected Set<String> getEffectiveRealms(final String realm) {
+        Set<String> effectiveRealms = new HashSet<>();
+        for (String entitlement : List.of(IdMEntitlement.CONNECTOR_CREATE, IdMEntitlement.CONNECTOR_UPDATE)) {
+            Set<String> realms = AuthContextUtils.getAuthorizations().getOrDefault(entitlement, Set.of());
+            if (!realms.isEmpty()) {
+                effectiveRealms.addAll(RealmUtils.getEffective(realms, realm));
+            }
+        }
+        return effectiveRealms;
+    }
+
     @PreAuthorize("hasRole('" + IdMEntitlement.CONNECTOR_READ + "') "
             + "and (hasRole('" + IdMEntitlement.CONNECTOR_CREATE + "') "
             + "or hasRole('" + IdMEntitlement.CONNECTOR_UPDATE + "'))")
     @Transactional(readOnly = true)
     public void check(final ResourceTO resourceTO) {
-        ConnInstance connInstance = connInstanceDAO.findById(resourceTO.getConnector()).
+        ConnInstance connInstance = Optional.ofNullable(connInstanceDAO.authFind(resourceTO.getConnector())).
                 orElseThrow(() -> new NotFoundException("Connector " + resourceTO.getConnector()));
 
-        Optional.ofNullable(resourceTO.getKey()).flatMap(resourceDAO::findById).
-                ifPresent(externalResource -> {
-                    Optional<List<ConnConfProperty>> newConfOverride =
-                            ResourceDataBinder.newConf(externalResource.getConfOverride(),
-                                    resourceTO.getConfOverride());
-                    resourceTO.setConfOverride(newConfOverride);
-                });
+        String connInstanceRealm = connInstance.getAdminRealm().getFullPath();
+        securityChecks(getEffectiveRealms(connInstanceRealm), connInstanceRealm, null);
+
+        Optional.ofNullable(resourceTO.getKey()).flatMap(resourceDAO::findById).ifPresent(resource -> {
+            ConnInstance resourceConn = Optional.ofNullable(connInstanceDAO.authFind(resource.getConnector().getKey())).
+                    orElseThrow(() -> new NotFoundException("Connector " + resource.getConnector().getKey()));
+
+            String resourceRealm = resourceConn.getAdminRealm().getFullPath();
+            securityChecks(getEffectiveRealms(resourceRealm), resourceRealm, resource.getKey());
+
+            resourceTO.setConfOverride(
+                    ResourceDataBinder.newConf(resource.getConfOverride(), resourceTO.getConfOverride()));
+        });
 
         connectorManager.createConnector(
                 connectorManager.buildConnInstanceOverride(

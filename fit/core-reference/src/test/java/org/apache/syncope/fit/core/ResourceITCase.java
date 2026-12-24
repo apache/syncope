@@ -540,6 +540,51 @@ public class ResourceITCase extends AbstractITCase {
     }
 
     @Test
+    public void checkDelegatedAdministration() {
+        RoleTO readRole = new RoleTO();
+        readRole.setKey("resourceCheckRead_" + getUUIDString());
+        readRole.getEntitlements().add(IdMEntitlement.CONNECTOR_READ);
+        readRole.getRealms().add("/even/two");
+        readRole = createRole(readRole);
+
+        RoleTO createEntitlementRole = new RoleTO();
+        createEntitlementRole.setKey("resourceCheckCreate_" + getUUIDString());
+        createEntitlementRole.getEntitlements().add(IdMEntitlement.CONNECTOR_CREATE);
+        createEntitlementRole.getRealms().add("/even/two");
+        createEntitlementRole = createRole(createEntitlementRole);
+
+        RoleTO updateEntitlementRole = new RoleTO();
+        updateEntitlementRole.setKey("resourceCheckUpdate_" + getUUIDString());
+        updateEntitlementRole.getEntitlements().add(IdMEntitlement.CONNECTOR_UPDATE);
+        updateEntitlementRole.getRealms().add("/even/two");
+        updateEntitlementRole = createRole(updateEntitlementRole);
+
+        UserCR userCR = UserITCase.getUniqueSample("resourceChecker@syncope.apache.org");
+        userCR.setRealm("/even/two");
+        userCR.getRoles().add(readRole.getKey());
+        userCR.getRoles().add(createEntitlementRole.getKey());
+        userCR.getRoles().add(updateEntitlementRole.getKey());
+        UserTO user = createUser(userCR).getEntity();
+
+        try {
+            ResourceService userService = CLIENT_FACTORY.create(user.getUsername(), DEFAULT_PASSWORD).
+                    getService(ResourceService.class);
+
+            ResourceTO victim = buildResourceTO("connector-check-victim");
+            victim.setConnector("5ffbb4ac-a8c3-4b44-b699-11b398a1ba08");
+
+            SyncopeClientException e = assertThrows(SyncopeClientException.class,
+                    () -> userService.check(victim));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+        } finally {
+            USER_SERVICE.delete(user.getKey());
+            ROLE_SERVICE.delete(readRole.getKey());
+            ROLE_SERVICE.delete(createEntitlementRole.getKey());
+            ROLE_SERVICE.delete(updateEntitlementRole.getKey());
+        }
+    }
+
+    @Test
     public void updateConnectorNotAllowed() {
         RoleTO readRole = new RoleTO();
         readRole.setKey("resourceRead_" + getUUIDString());
