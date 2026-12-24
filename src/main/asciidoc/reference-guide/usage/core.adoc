@@ -78,7 +78,17 @@ endif::[]
 ifeval::["{snapshotOrRelease}" == "snapshot"]
 https://github.com/apache/syncope/tree/4_1_X/core/spring/src/main/java/org/apache/syncope/core/spring/security/MSEntraJWTSSOProvider.java[MSEntraJWTSSOProvider^]
 endif::[]
-, to support authentication via Microsoft Entra.
+, to support authentication via Microsoft Entra. +
+[NOTE]
+====
+`MSEntraJWTSSOProvider` allows calls to Syncope REST endpoints with a Bearer token obtained from Microsoft Entra:
+every token matching the configured tenant, audience and validity window is mapped to the single configured
+Syncope user (`authUsername`). Optional `requiredRoles` and `requiredScopes` can be passed to restrict accepted
+tokens to those carrying the corresponding `roles` / `scp` claims.
+
+Which callers can obtain a token for the configured `appId` is controlled by the Microsoft Entra app registration
+(permissions / app roles / delegated scopes and consent).
+====
 
 ===== Authentiation Credentials
 
