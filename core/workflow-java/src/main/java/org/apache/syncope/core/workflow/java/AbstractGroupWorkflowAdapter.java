@@ -22,11 +22,13 @@ import org.apache.syncope.common.lib.request.GroupCR;
 import org.apache.syncope.common.lib.request.GroupUR;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
+import org.apache.syncope.core.persistence.api.dao.RoleDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.persistence.api.entity.group.Group;
 import org.apache.syncope.core.provisioning.api.WorkflowResult;
 import org.apache.syncope.core.provisioning.api.data.GroupDataBinder;
+import org.apache.syncope.core.spring.security.SecurityProperties;
 import org.apache.syncope.core.workflow.api.GroupWorkflowAdapter;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Propagation;
@@ -41,10 +43,12 @@ public abstract class AbstractGroupWorkflowAdapter extends AbstractWorkflowAdapt
             final GroupDataBinder dataBinder,
             final UserDAO userDAO,
             final GroupDAO groupDAO,
+            final RoleDAO roleDAO,
+            final SecurityProperties securityProperties,
             final EntityFactory entityFactory,
             final ApplicationEventPublisher publisher) {
 
-        super(userDAO, groupDAO, entityFactory, publisher);
+        super(userDAO, groupDAO, roleDAO, securityProperties, entityFactory, publisher);
 
         this.dataBinder = dataBinder;
     }

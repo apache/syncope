@@ -35,6 +35,7 @@ import org.apache.syncope.core.persistence.api.EncryptorManager;
 import org.apache.syncope.core.persistence.api.attrvalue.InvalidEntityException;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.RealmDAO;
+import org.apache.syncope.core.persistence.api.dao.RoleDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.Entity;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
@@ -69,8 +70,6 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
 
     protected final RealmDAO realmDAO;
 
-    protected final SecurityProperties securityProperties;
-
     protected final RuleProvider ruleProvider;
 
     protected final EncryptorManager encryptorManager;
@@ -80,17 +79,17 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
             final UserDAO userDAO,
             final RealmDAO realmDAO,
             final GroupDAO groupDAO,
+            final RoleDAO roleDAO,
             final EntityFactory entityFactory,
             final SecurityProperties securityProperties,
             final RuleProvider ruleEnforcer,
             final ApplicationEventPublisher publisher,
             final EncryptorManager encryptorManager) {
 
-        super(userDAO, groupDAO, entityFactory, publisher);
+        super(userDAO, groupDAO, roleDAO, securityProperties, entityFactory, publisher);
 
         this.dataBinder = dataBinder;
         this.realmDAO = realmDAO;
-        this.securityProperties = securityProperties;
         this.ruleProvider = ruleEnforcer;
         this.encryptorManager = encryptorManager;
     }

@@ -23,6 +23,7 @@ import org.apache.syncope.core.persistence.api.EncryptorManager;
 import org.apache.syncope.core.persistence.api.dao.AnyObjectDAO;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.RealmDAO;
+import org.apache.syncope.core.persistence.api.dao.RoleDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.provisioning.api.data.AnyObjectDataBinder;
@@ -49,6 +50,7 @@ public class WorkflowContext {
             final UserDAO userDAO,
             final RealmDAO realmDAO,
             final GroupDAO groupDAO,
+            final RoleDAO roleDAO,
             final EntityFactory entityFactory,
             final SecurityProperties securityProperties,
             final RuleProvider ruleProvider,
@@ -62,6 +64,7 @@ public class WorkflowContext {
                 userDAO,
                 realmDAO,
                 groupDAO,
+                roleDAO,
                 entityFactory,
                 securityProperties,
                 ruleProvider,
@@ -77,10 +80,13 @@ public class WorkflowContext {
             final GroupDataBinder groupDataBinder,
             final UserDAO userDAO,
             final GroupDAO groupDAO,
+            final RoleDAO roleDAO,
+            final SecurityProperties securityProperties,
             final EntityFactory entityFactory,
             final ApplicationEventPublisher publisher) {
 
-        return new DefaultGroupWorkflowAdapter(groupDataBinder, userDAO, groupDAO, entityFactory, publisher);
+        return new DefaultGroupWorkflowAdapter(
+                groupDataBinder, userDAO, groupDAO, roleDAO, securityProperties, entityFactory, publisher);
     }
 
     @ConditionalOnMissingBean
@@ -89,16 +95,20 @@ public class WorkflowContext {
             final AnyObjectDataBinder anyObjectDataBinder,
             final UserDAO userDAO,
             final GroupDAO groupDAO,
+            final RoleDAO roleDAO,
             final AnyObjectDAO anyObjectDAO,
             final EntityFactory entityFactory,
+            final SecurityProperties securityProperties,
             final ApplicationEventPublisher publisher) {
 
         return new DefaultAnyObjectWorkflowAdapter(
                 anyObjectDataBinder,
                 userDAO,
                 groupDAO,
+                roleDAO,
                 anyObjectDAO,
                 entityFactory,
+                securityProperties,
                 publisher);
     }
 }
