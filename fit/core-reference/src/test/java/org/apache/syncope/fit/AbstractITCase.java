@@ -124,6 +124,7 @@ import org.apache.syncope.common.lib.types.SchemaType;
 import org.apache.syncope.common.lib.types.TaskType;
 import org.apache.syncope.common.lib.types.TraceLevel;
 import org.apache.syncope.common.rest.api.RESTHeaders;
+import org.apache.syncope.common.rest.api.batch.BatchPayloadLimits;
 import org.apache.syncope.common.rest.api.batch.BatchPayloadParser;
 import org.apache.syncope.common.rest.api.batch.BatchResponseItem;
 import org.apache.syncope.common.rest.api.beans.AuditQuery;
@@ -812,7 +813,10 @@ public abstract class AbstractITCase {
     protected static List<BatchResponseItem> parseBatchResponse(final Response response) throws IOException {
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
         return BatchPayloadParser.parse(
-                (InputStream) response.getEntity(), response.getMediaType(), new BatchResponseItem());
+                (InputStream) response.getEntity(),
+                response.getMediaType(),
+                new BatchResponseItem(),
+                BatchPayloadLimits.DEFAULT);
     }
 
     protected static <E extends EntityTO> E getEntity(final ProvisioningResult<E> result) {

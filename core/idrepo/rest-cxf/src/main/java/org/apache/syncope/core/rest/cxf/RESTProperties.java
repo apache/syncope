@@ -21,6 +21,7 @@ package org.apache.syncope.core.rest.cxf;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.Set;
+import org.apache.syncope.common.rest.api.batch.BatchPayloadLimits;
 import org.apache.syncope.core.provisioning.java.ExecutorProperties;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.NestedConfigurationProperty;
@@ -93,13 +94,52 @@ public class RESTProperties {
         }
     }
 
+    public static class BatchProperties {
+
+        private long maxPayloadSize = BatchPayloadLimits.DEFAULT_MAX_PAYLOAD_SIZE;
+
+        private int maxLineLength = BatchPayloadLimits.DEFAULT_MAX_LINE_LENGTH;
+
+        private int maxLines = BatchPayloadLimits.DEFAULT_MAX_LINES;
+
+        public long getMaxPayloadSize() {
+            return maxPayloadSize;
+        }
+
+        public void setMaxPayloadSize(final long maxPayloadSize) {
+            this.maxPayloadSize = maxPayloadSize;
+        }
+
+        public int getMaxLineLength() {
+            return maxLineLength;
+        }
+
+        public void setMaxLineLength(final int maxLineLength) {
+            this.maxLineLength = maxLineLength;
+        }
+
+        public int getMaxLines() {
+            return maxLines;
+        }
+
+        public void setMaxLines(final int maxLines) {
+            this.maxLines = maxLines;
+        }
+    }
+
     @NestedConfigurationProperty
     private final ExecutorProperties batchExecutor = new ExecutorProperties();
+
+    private final BatchProperties batchProperties = new BatchProperties();
 
     private final RateLimitProperties rateLimitProperties = new RateLimitProperties();
 
     public ExecutorProperties getBatchExecutor() {
         return batchExecutor;
+    }
+
+    public BatchProperties getBatch() {
+        return batchProperties;
     }
 
     public RateLimitProperties getRateLimit() {

@@ -27,6 +27,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.apache.syncope.common.rest.api.RESTHeaders;
 import org.apache.syncope.common.rest.api.service.JAXRSService;
@@ -49,6 +50,8 @@ public class BatchPayloadLineReader implements AutoCloseable {
 
     private final MediaType multipartMixed;
 
+    private final BatchPayloadLimits limits;
+
     private final byte[] buffer = new byte[BUFFER_SIZE];
 
     private Charset currentCharset = DEFAULT_CHARSET;
@@ -59,9 +62,16 @@ public class BatchPayloadLineReader implements AutoCloseable {
 
     private int limit = 0;
 
-    public BatchPayloadLineReader(final InputStream in, final MediaType multipartMixed) {
+    private long totalBytesRead = 0;
+
+    public BatchPayloadLineReader(
+            final InputStream in,
+            final MediaType multipartMixed,
+            final BatchPayloadLimits limits) {
+
         this.in = in;
         this.multipartMixed = multipartMixed;
+        this.limits = Objects.requireNonNull(limits, "limits");
     }
 
     @Override
@@ -81,12 +91,37 @@ public class BatchPayloadLineReader implements AutoCloseable {
         return limit;
     }
 
+    private ByteBuffer appendByte(final ByteBuffer innerBuffer, final byte currentChar) throws IOException {
+        if (totalBytesRead >= limits.getMaxPayloadSize()) {
+            throw new IOException("Batch payload exceeds maximum size of "
+                    + limits.getMaxPayloadSize() + " bytes");
+        }
+        totalBytesRead++;
+
+        if (innerBuffer.position() >= limits.getMaxLineLength()) {
+            throw new IOException("Batch payload line exceeds maximum length of "
+                    + limits.getMaxLineLength() + " bytes");
+        }
+
+        ByteBuffer target = innerBuffer;
+        if (!target.hasRemaining()) {
+            target.flip();
+            long newCapacity = Math.min(limits.getMaxLineLength(), (long) target.limit() * 2);
+            ByteBuffer tmp = ByteBuffer.allocate((int) newCapacity);
+            tmp.put(target);
+            target = tmp;
+        }
+        target.put(currentChar);
+
+        return target;
+    }
+
     private String readLine() throws IOException {
         if (limit == EOF) {
             return null;
         }
 
-        ByteBuffer innerBuffer = ByteBuffer.allocate(BUFFER_SIZE);
+        ByteBuffer innerBuffer = ByteBuffer.allocate(Math.min(BUFFER_SIZE, limits.getMaxLineLength()));
         // EOF will be considered as line ending
         boolean foundLineEnd = false;
 
@@ -98,13 +133,7 @@ public class BatchPayloadLineReader implements AutoCloseable {
 
             if (!foundLineEnd) {
                 byte currentChar = buffer[offset++];
-                if (!innerBuffer.hasRemaining()) {
-                    innerBuffer.flip();
-                    ByteBuffer tmp = ByteBuffer.allocate(innerBuffer.limit() * 2);
-                    tmp.put(innerBuffer);
-                    innerBuffer = tmp;
-                }
-                innerBuffer.put(currentChar);
+                innerBuffer = appendByte(innerBuffer, currentChar);
 
                 if (currentChar == LF) {
                     foundLineEnd = true;
@@ -119,7 +148,7 @@ public class BatchPayloadLineReader implements AutoCloseable {
 
                     // Check if there is at least one character
                     if (limit != EOF && buffer[offset] == LF) {
-                        innerBuffer.put(LF);
+                        innerBuffer = appendByte(innerBuffer, LF);
                         offset++;
                     }
                 }
@@ -148,6 +177,17 @@ public class BatchPayloadLineReader implements AutoCloseable {
         }
     }
 
+    private void addLine(
+            final List<BatchPayloadLine> result,
+            final String content,
+            final int lineNumber) throws IOException {
+
+        if (result.size() >= limits.getMaxLines()) {
+            throw new IOException("Batch payload exceeds maximum number of lines of " + limits.getMaxLines());
+        }
+        result.add(new BatchPayloadLine(content, lineNumber));
+    }
+
     public List<BatchPayloadLine> read() throws IOException {
         List<BatchPayloadLine> result = new ArrayList<>();
 
@@ -155,10 +195,10 @@ public class BatchPayloadLineReader implements AutoCloseable {
         if (currentLine != null) {
             currentBoundary = currentLine.trim();
             int counter = 1;
-            result.add(new BatchPayloadLine(currentLine, counter++));
+            addLine(result, currentLine, counter++);
 
             while ((currentLine = readLine()) != null) {
-                result.add(new BatchPayloadLine(currentLine, counter++));
+                addLine(result, currentLine, counter++);
             }
         }
 

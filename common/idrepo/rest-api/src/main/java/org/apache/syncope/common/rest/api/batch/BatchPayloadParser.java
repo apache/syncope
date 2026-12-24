@@ -185,10 +185,11 @@ public final class BatchPayloadParser {
     public static <T extends BatchItem> List<T> parse(
             final InputStream in,
             final MediaType multipartMixed,
-            final T template) throws IOException {
+            final T template,
+            final BatchPayloadLimits limits) throws IOException {
 
         List<BatchPayloadLine> lines;
-        try (BatchPayloadLineReader lineReader = new BatchPayloadLineReader(in, multipartMixed)) {
+        try (BatchPayloadLineReader lineReader = new BatchPayloadLineReader(in, multipartMixed, limits)) {
             lines = lineReader.read();
         }
 

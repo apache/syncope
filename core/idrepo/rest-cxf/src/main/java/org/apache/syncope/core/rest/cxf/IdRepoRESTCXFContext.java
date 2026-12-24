@@ -269,15 +269,15 @@ public class IdRepoRESTCXFContext {
         JavaDocProvider javaDocProvider = JavaDocUtils.getJavaDocURLs().
                 map(JavaDocProvider::new).
                 orElseGet(() -> JavaDocUtils.getJavaDocPaths(env).
-                map(javaDocPaths -> {
-                    try {
-                        return new JavaDocProvider(javaDocPaths);
-                    } catch (Exception e) {
-                        LOG.error("Could not set javadoc paths from {}", List.of(javaDocPaths), e);
-                        return null;
-                    }
-                }).
-                orElse(null));
+                        map(javaDocPaths -> {
+                            try {
+                                return new JavaDocProvider(javaDocPaths);
+                            } catch (Exception e) {
+                                LOG.error("Could not set javadoc paths from {}", List.of(javaDocPaths), e);
+                                return null;
+                            }
+                        }).
+                        orElse(null));
 
         SyncopeOpenApiCustomizer openApiCustomizer = new SyncopeOpenApiCustomizer(domainHolder);
         openApiCustomizer.setDynamicBasePath(false);
@@ -489,9 +489,10 @@ public class IdRepoRESTCXFContext {
             final AsyncTaskExecutor batchExecutor,
             final BatchDAO batchDAO,
             final EntityFactory entityFactory,
+            final RESTProperties restProperties,
             final ConfigurableApplicationContext ctx) {
 
-        return new SyncopeServiceImpl(syncopeLogic, batchExecutor, bus, batchDAO, entityFactory, ctx);
+        return new SyncopeServiceImpl(syncopeLogic, batchExecutor, bus, batchDAO, entityFactory, restProperties, ctx);
     }
 
     @ConditionalOnMissingBean
