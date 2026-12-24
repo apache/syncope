@@ -144,6 +144,7 @@ final class GroovyImplementationAnnotations {
 
     private static void validateTransactional(final Transactional transactional) {
         rejectPlaceholders(transactional.value(), "value");
+        rejectPlaceholders(transactional.transactionManager(), "transactionManager");
         rejectPlaceholders(transactional.timeoutString(), "timeoutString");
         for (String label : transactional.label()) {
             rejectPlaceholders(label, "label");
