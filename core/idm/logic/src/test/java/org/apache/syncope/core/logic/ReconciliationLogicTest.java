@@ -21,25 +21,34 @@ package org.apache.syncope.core.logic;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.MappingIterator;
 import com.fasterxml.jackson.dataformat.csv.CsvMapper;
 import com.fasterxml.jackson.dataformat.csv.CsvSchema;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.common.lib.to.ProvisioningReport;
 import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.ResourceOperation;
 import org.apache.syncope.common.rest.api.beans.CSVPullSpec;
 import org.apache.syncope.common.rest.api.beans.CSVPushSpec;
+import org.apache.syncope.core.persistence.api.dao.UserDAO;
+import org.apache.syncope.core.persistence.api.entity.Any;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
+import org.apache.syncope.core.spring.security.DelegatedAdministrationException;
+import org.apache.syncope.core.spring.security.SyncopeGrantedAuthority;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -54,6 +63,9 @@ public class ReconciliationLogicTest extends AbstractTest {
 
     @Autowired
     private UserLogicOp userLogic;
+
+    @Autowired
+    private UserDAO userDAO;
 
     @Test
     public void pullFromCSV() {
@@ -82,6 +94,78 @@ public class ReconciliationLogicTest extends AbstractTest {
             assertEquals("Domenico Cimarosa", cimarosa.getPlainAttr("fullname").get().getValues().getFirst());
             assertEquals(2, cimarosa.getPlainAttr("loginDate").get().getValues().size());
         });
+    }
+
+    @Test
+    public void pullFromCSVWithoutProvisioningEntitlements() {
+        CSVPullSpec spec = new CSVPullSpec.Builder(AnyTypeKind.USER.name(), "username").
+                destinationRealm(SyncopeConstants.ROOT_REALM).build();
+
+        assertThrows(DelegatedAdministrationException.class, () -> AuthContextUtils.callAs(
+                SyncopeConstants.MASTER_DOMAIN,
+                "restricted",
+                List.of(new SyncopeGrantedAuthority(IdRepoEntitlement.TASK_EXECUTE, SyncopeConstants.ROOT_REALM)),
+                () -> reconciliationLogic.pull(spec, getClass().getResourceAsStream("/test1.csv"))));
+    }
+
+    @Test
+    public void exportCSVRejectsSensitiveFieldsAndSchemas() throws IOException {
+        CSVPushSpec spec = new CSVPushSpec.Builder(AnyTypeKind.USER.name()).ignorePaging(true).
+                field("username").
+                field("password").
+                field("securityAnswer").
+                field("token").
+                field("passwordHistory").
+                field("mfa").
+                plainAttr("obscure").
+                build();
+
+        ByteArrayOutputStream os = new ByteArrayOutputStream();
+        AuthContextUtils.runAsAdmin(SyncopeConstants.MASTER_DOMAIN, () -> reconciliationLogic.push(
+                null, PageRequest.of(0, 1), SyncopeConstants.ROOT_REALM, spec, os));
+
+        MappingIterator<Map<String, String>> reader = new CsvMapper().readerFor(Map.class).
+                with(CsvSchema.emptySchema().withHeader()).
+                readValues(new ByteArrayInputStream(os.toByteArray()));
+        assertTrue(reader.hasNext());
+        assertEquals(Set.of("username"), reader.next().keySet());
+    }
+
+    @Test
+    public void exportCSVRequiresTaskExecuteOnRealm() {
+        CSVPushSpec spec = new CSVPushSpec.Builder(AnyTypeKind.USER.name()).field("username").build();
+
+        assertThrows(DelegatedAdministrationException.class, () -> AuthContextUtils.callAs(
+                SyncopeConstants.MASTER_DOMAIN,
+                "restricted",
+                List.of(
+                        new SyncopeGrantedAuthority(IdRepoEntitlement.TASK_EXECUTE, "/odd"),
+                        new SyncopeGrantedAuthority(IdRepoEntitlement.USER_SEARCH, SyncopeConstants.ROOT_REALM)),
+                () -> reconciliationLogic.push(
+                        null,
+                        PageRequest.of(0, 1),
+                        SyncopeConstants.ROOT_REALM,
+                        spec,
+                        new ByteArrayOutputStream())));
+    }
+
+    @Test
+    public void entitySecurityChecks() {
+        Any user = AuthContextUtils.callAsAdmin(SyncopeConstants.MASTER_DOMAIN, () -> {
+            String key = userLogic.search(null, PageRequest.of(0, 1), SyncopeConstants.ROOT_REALM, true, false).
+                    getContent().getFirst().getKey();
+            return userDAO.findById(key).orElseThrow();
+        });
+
+        assertThrows(DelegatedAdministrationException.class, () -> AuthContextUtils.callAs(
+                SyncopeConstants.MASTER_DOMAIN,
+                "restricted",
+                List.of(new SyncopeGrantedAuthority(
+                        IdRepoEntitlement.TASK_EXECUTE, SyncopeConstants.ROOT_REALM)),
+                () -> {
+                    reconciliationLogic.securityChecks(user);
+                    return null;
+                }));
     }
 
     @Test

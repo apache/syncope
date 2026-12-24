@@ -30,6 +30,7 @@ import org.apache.commons.lang3.BooleanUtils;
 import org.apache.syncope.common.lib.Attr;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.SyncopeConstants;
+import org.apache.syncope.common.lib.search.SearchableFields;
 import org.apache.syncope.common.lib.to.ConnObject;
 import org.apache.syncope.common.lib.to.EntityTO;
 import org.apache.syncope.common.lib.to.Item;
@@ -40,6 +41,7 @@ import org.apache.syncope.common.lib.to.PushTaskTO;
 import org.apache.syncope.common.lib.to.ReconStatus;
 import org.apache.syncope.common.lib.types.AnyEntitlement;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
+import org.apache.syncope.common.lib.types.AttrSchemaType;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.IdMEntitlement;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
@@ -61,9 +63,9 @@ import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.dao.search.SearchCond;
 import org.apache.syncope.core.persistence.api.entity.Any;
 import org.apache.syncope.core.persistence.api.entity.AnyType;
-import org.apache.syncope.core.persistence.api.entity.AnyUtils;
 import org.apache.syncope.core.persistence.api.entity.AnyUtilsFactory;
 import org.apache.syncope.core.persistence.api.entity.ExternalResource;
+import org.apache.syncope.core.persistence.api.entity.PlainSchema;
 import org.apache.syncope.core.persistence.api.entity.Realm;
 import org.apache.syncope.core.persistence.api.entity.user.LinkedAccount;
 import org.apache.syncope.core.persistence.api.entity.user.User;
@@ -235,7 +237,7 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
                 orElseThrow(() -> new NotFoundException("Resource '" + resourceKey + '\''));
         Provision provision = resource.getProvisionByAnyType(anyType.getKey()).
                 orElseThrow(() -> new NotFoundException(
-                "Provision for " + anyType + " on Resource '" + resourceKey + "'"));
+                        "Provision for " + anyType + " on Resource '" + resourceKey + "'"));
         if (provision.getMapping() == null) {
             throw new NotFoundException("Mapping for " + anyType + " on Resource '" + resourceKey + "'");
         }
@@ -255,8 +257,8 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
 
         Item connObjectKeyItem = MappingUtils.getConnObjectKeyItem(info.provision()).
                 orElseThrow(() -> new NotFoundException(
-                "ConnObjectKey for " + info.anyType().getKey()
-                + " on resource '" + info.resource().getKey() + "'"));
+                        "ConnObjectKey for " + info.anyType().getKey()
+                        + " on resource '" + info.resource().getKey() + "'"));
 
         Any any = getAny(info.provision(), info.anyType().getKind(), anyKey);
 
@@ -318,6 +320,14 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
         return syncDeltaBuilder;
     }
 
+    protected void securityChecks(final Any any) {
+        anyUtilsFactory.getInstance(any.getType().getKind()).dao().authFind(any.getKey());
+    }
+
+    protected void securityChecks(final LinkedAccount account) {
+        anyUtilsFactory.getInstance(AnyTypeKind.USER).dao().authFind(account.getOwner().getKey());
+    }
+
     @PreAuthorize("hasRole('" + IdMEntitlement.RESOURCE_GET_CONNOBJECT + "')")
     @Transactional(readOnly = true)
     public ReconStatus status(
@@ -335,14 +345,16 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
         if (syncDeltaBuilder.getObject() != null) {
             Item connObjectKeyItem = MappingUtils.getConnObjectKeyItem(info.provision()).
                     orElseThrow(() -> new NotFoundException(
-                    "ConnObjectKey for " + info.anyType().getKey()
-                    + " on resource '" + info.resource().getKey() + "'"));
+                            "ConnObjectKey for " + info.anyType().getKey()
+                            + " on resource '" + info.resource().getKey() + "'"));
 
             inboundMatcher.match(
                     syncDeltaBuilder.build(), info.resource(), info.provision(), info.anyType().getKind()).
                     stream().findFirst().ifPresent(match -> {
 
                         if (match.getAny() != null) {
+                            securityChecks(match.getAny());
+
                             status.setMatchType(MatchType.ANY);
                             status.setAnyTypeKind(match.getAny().getType().getKind());
                             status.setAnyKey(match.getAny().getKey());
@@ -350,6 +362,8 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
                             status.setOnSyncope(getOnSyncope(
                                     match.getAny(), connObjectKeyItem, info.resource(), info.provision()));
                         } else if (match.getLinkedAccount() != null) {
+                            securityChecks(match.getLinkedAccount());
+
                             status.setMatchType(MatchType.LINKED_ACCOUNT);
                             status.setAnyTypeKind(AnyTypeKind.USER);
                             status.setAnyKey(match.getLinkedAccount().getOwner().getKey());
@@ -444,6 +458,9 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
 
                         try {
                             if (match.getMatchTarget() == MatchType.ANY) {
+                                securityChecks(effectiveRealms, match.getAny().getRealm().getFullPath(), null);
+                                securityChecks(match.getAny());
+
                                 results.addAll(singlePushExecutor().push(
                                         info.resource(),
                                         info.provision(),
@@ -457,6 +474,12 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
                                     sce.getElements().add(results.getFirst().getMessage());
                                 }
                             } else {
+                                securityChecks(
+                                        effectiveRealms,
+                                        match.getLinkedAccount().getOwner().getRealm().getFullPath(),
+                                        null);
+                                securityChecks(match.getLinkedAccount());
+
                                 ProvisioningReport result = singlePushExecutor().push(
                                         info.resource(),
                                         info.provision(),
@@ -484,9 +507,58 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
         return results;
     }
 
+    protected void securityChecks(final AnyType anyType, final String realm, final AnyEntitlement operation) {
+        String entitlement = switch (anyType.getKind()) {
+            case USER ->
+                switch (operation) {
+                    case CREATE ->
+                        IdRepoEntitlement.USER_CREATE;
+                    case UPDATE ->
+                        IdRepoEntitlement.USER_UPDATE;
+                    case DELETE ->
+                        IdRepoEntitlement.USER_DELETE;
+                    default ->
+                        throw new IllegalArgumentException("Unsupported operation " + operation);
+                };
+
+            case GROUP ->
+                switch (operation) {
+                    case CREATE ->
+                        IdRepoEntitlement.GROUP_CREATE;
+                    case UPDATE ->
+                        IdRepoEntitlement.GROUP_UPDATE;
+                    case DELETE ->
+                        IdRepoEntitlement.GROUP_DELETE;
+                    default ->
+                        throw new IllegalArgumentException("Unsupported operation " + operation);
+                };
+
+            case ANY_OBJECT ->
+                operation.getFor(anyType.getKey());
+        };
+
+        Set<String> effectiveRealms = RealmUtils.getEffective(
+                AuthContextUtils.getAuthorizations().getOrDefault(entitlement, Set.of()),
+                realm);
+        if (!RealmUtils.SubtreePredicate.of(effectiveRealms).test(realm)) {
+            throw new DelegatedAdministrationException(realm, anyType.getKey(), null);
+        }
+    }
+
+    protected void securityChecks(final AnyType anyType, final String realm, final PullTaskTO pullTask) {
+        if (pullTask.isPerformCreate()) {
+            securityChecks(anyType, realm, AnyEntitlement.CREATE);
+        }
+        if (pullTask.isPerformUpdate()) {
+            securityChecks(anyType, realm, AnyEntitlement.UPDATE);
+        }
+        if (pullTask.isPerformDelete()) {
+            securityChecks(anyType, realm, AnyEntitlement.DELETE);
+        }
+    }
+
     protected List<ProvisioningReport> pull(
-            final ExternalResource resource,
-            final Provision provision,
+            final ProvisioningInfo info,
             final ReconFilterBuilder reconFilterBuilder,
             final Set<String> moreAttrsToGet,
             final PullTaskTO pullTask) {
@@ -498,6 +570,7 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
                 AuthContextUtils.getAuthorizations().get(IdRepoEntitlement.TASK_EXECUTE),
                 destRealm.getFullPath());
         securityChecks(effectiveRealms, destRealm.getFullPath(), null);
+        securityChecks(info.anyType(), destRealm.getFullPath(), pullTask);
 
         SyncopeClientException sce = SyncopeClientException.build(ClientExceptionType.Reconciliation);
         List<ProvisioningReport> results = new ArrayList<>();
@@ -506,9 +579,9 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
                     ctx.getBeanFactory().createBean(SinglePullJobDelegate.class);
 
             results.addAll(executor.pull(
-                    resource,
-                    provision,
-                    connectorManager.getConnector(resource),
+                    info.resource(),
+                    info.provision(),
+                    connectorManager.getConnector(info.resource()),
                     reconFilterBuilder,
                     moreAttrsToGet,
                     pullTask,
@@ -547,12 +620,11 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
 
         String connObjectKeyValue = mappingManager.getConnObjectKeyValue(any, info.resource(), info.provision()).
                 orElseThrow(() -> new NotFoundException(
-                "ConnObjectKey for " + info.anyType().getKey()
-                + " on resource '" + info.resource().getKey() + "'"));
+                        "ConnObjectKey for " + info.anyType().getKey()
+                        + " on resource '" + info.resource().getKey() + "'"));
 
         return pull(
-                info.resource(),
-                info.provision(),
+                info,
                 new KeyValueReconFilterBuilder(
                         info.provision().getMapping().getConnObjectKeyItem().get().getExtAttrName(),
                         connObjectKeyValue),
@@ -571,8 +643,7 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
         ProvisioningInfo info = getProvisioningInfo(anyTypeKey, resourceKey);
 
         return pull(
-                info.resource(),
-                info.provision(),
+                info,
                 new ConstantReconFilterBuilder(filter),
                 moreAttrsToGet,
                 pullTask);
@@ -604,8 +675,6 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
         AnyType anyType = anyTypeDAO.findById(spec.getAnyTypeKey()).
                 orElseThrow(() -> new NotFoundException("AnyType " + spec.getAnyTypeKey()));
 
-        AnyUtils anyUtils = anyUtilsFactory.getInstance(anyType.getKind());
-
         String entitlement;
         switch (anyType.getKind()) {
             case GROUP:
@@ -624,6 +693,11 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
         Realm base = Optional.ofNullable(realm).
                 flatMap(realmSearchDAO::findByFullPath).
                 orElseThrow(() -> new NotFoundException("Realm " + realm));
+
+        Set<String> effectiveRealms = RealmUtils.getEffective(
+                AuthContextUtils.getAuthorizations().getOrDefault(IdRepoEntitlement.TASK_EXECUTE, Set.of()),
+                realm);
+        securityChecks(effectiveRealms, realm, null);
 
         Set<String> adminRealms = RealmUtils.getEffective(AuthContextUtils.getAuthorizations().get(entitlement), realm);
         SearchCond effectiveCond = searchCond == null ? anySearchDAO.getAllMatchingCond() : searchCond;
@@ -645,15 +719,24 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
             matching = anySearchDAO.search(base, true, adminRealms, effectiveCond, pageable, anyType.getKind());
         }
 
+        Set<String> exportableFields = SearchableFields.get(anyType.getKind().getTOClass()).keySet();
+
         List<String> columns = new ArrayList<>();
-        spec.getFields().forEach(item -> anyUtils.getField(item).ifPresentOrElse(
-                field -> columns.add(item),
-                () -> LOG.warn("Ignoring invalid field {}", item)));
-        spec.getPlainAttrs().forEach(item -> {
-            if (plainSchemaDAO.existsById(item)) {
+        spec.getFields().forEach(item -> {
+            if (exportableFields.contains(item)) {
                 columns.add(item);
             } else {
+                LOG.warn("Ignoring invalid field {}", item);
+            }
+        });
+        spec.getPlainAttrs().forEach(item -> {
+            PlainSchema schema = plainSchemaDAO.findById(item).orElse(null);
+            if (schema == null) {
                 LOG.warn("Ignoring invalid plain schema {}", item);
+            } else if (schema.getType() == AttrSchemaType.Encrypted) {
+                LOG.warn("Ignoring encrypted plain schema {}", item);
+            } else {
+                columns.add(item);
             }
         });
         spec.getDerAttrs().forEach(item -> {
@@ -710,10 +793,13 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
 
         PullTaskTO pullTask = new PullTaskTO();
         pullTask.setDestinationRealm(destRealm.getFullPath());
+        pullTask.setPerformCreate(true);
+        pullTask.setPerformUpdate(true);
         pullTask.setRemediation(spec.getRemediation());
         pullTask.setMatchingRule(spec.getMatchingRule());
         pullTask.setUnmatchingRule(spec.getUnmatchingRule());
         pullTask.getActions().addAll(spec.getProvisioningActions());
+        securityChecks(anyType, destRealm.getFullPath(), pullTask);
 
         try (CSVStreamConnector connector = new CSVStreamConnector(
                 spec.getKeyColumn(),

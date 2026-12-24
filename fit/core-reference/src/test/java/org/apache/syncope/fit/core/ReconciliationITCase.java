@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.MappingIterator;
@@ -40,16 +41,21 @@ import org.apache.cxf.jaxrs.client.Client;
 import org.apache.cxf.jaxrs.client.WebClient;
 import org.apache.syncope.client.lib.SyncopeClient;
 import org.apache.syncope.common.lib.Attr;
+import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.common.lib.request.AnyObjectCR;
+import org.apache.syncope.common.lib.request.UserCR;
 import org.apache.syncope.common.lib.to.AnyObjectTO;
 import org.apache.syncope.common.lib.to.PagedResult;
 import org.apache.syncope.common.lib.to.ProvisioningReport;
 import org.apache.syncope.common.lib.to.PullTaskTO;
 import org.apache.syncope.common.lib.to.PushTaskTO;
 import org.apache.syncope.common.lib.to.ReconStatus;
+import org.apache.syncope.common.lib.to.RoleTO;
 import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
+import org.apache.syncope.common.lib.types.ClientExceptionType;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.MatchType;
 import org.apache.syncope.common.lib.types.ResourceOperation;
 import org.apache.syncope.common.lib.types.UnmatchingRule;
@@ -224,6 +230,36 @@ public class ReconciliationITCase extends AbstractITCase {
     }
 
     @Test
+    public void importCSVDelegatedAdministration() {
+        RoleTO role = new RoleTO();
+        role.setKey("csvPullRole_" + getUUIDString());
+        role.getEntitlements().add(IdRepoEntitlement.TASK_EXECUTE);
+        role.getRealms().add("/even");
+        role = createRole(role);
+
+        UserCR userCR = UserITCase.getUniqueSample("csvPull@syncope.apache.org");
+        userCR.setRealm("/even");
+        userCR.getRoles().add(role.getKey());
+        UserTO user = createUser(userCR).getEntity();
+
+        try {
+            ReconciliationService service = CLIENT_FACTORY.create(user.getUsername(), DEFAULT_PASSWORD).
+                    getService(ReconciliationService.class);
+            WebClient.client(service).type(RESTHeaders.TEXT_CSV);
+
+            CSVPullSpec spec = new CSVPullSpec.Builder(AnyTypeKind.USER.name(), "username").
+                    destinationRealm("/even").build();
+
+            InputStream csv = getClass().getResourceAsStream("/test1.csv");
+            SyncopeClientException e = assertThrows(SyncopeClientException.class, () -> service.pull(spec, csv));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+        } finally {
+            USER_SERVICE.delete(user.getKey());
+            ROLE_SERVICE.delete(role.getKey());
+        }
+    }
+
+    @Test
     public void exportCSV() throws IOException {
         ReconciliationService service = ADMIN_CLIENT.getService(ReconciliationService.class);
         Client client = WebClient.client(service);
@@ -239,10 +275,15 @@ public class ReconciliationITCase extends AbstractITCase {
         CSVPushSpec spec = new CSVPushSpec.Builder(AnyTypeKind.USER.name()).ignorePaging(true).
                 field("username").
                 field("status").
+                field("securityAnswer").
+                field("token").
+                field("passwordHistory").
+                field("mfa").
                 plainAttr("firstname").
                 plainAttr("surname").
                 plainAttr("email").
                 plainAttr("loginDate").
+                plainAttr("obscure").
                 build();
 
         Response response = service.push(anyQuery, spec);
@@ -263,6 +304,11 @@ public class ReconciliationITCase extends AbstractITCase {
 
             assertEquals(users.getResult().get(rows).getUsername(), row.get("username"));
             assertEquals(users.getResult().get(rows).getStatus(), row.get("status"));
+            assertFalse(row.containsKey("securityAnswer"));
+            assertFalse(row.containsKey("token"));
+            assertFalse(row.containsKey("passwordHistory"));
+            assertFalse(row.containsKey("mfa"));
+            assertFalse(row.containsKey("obscure"));
 
             switch (row.get("username")) {
                 case "rossini":
