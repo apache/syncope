@@ -77,8 +77,6 @@ public class UserWorkflowTaskLogic extends AbstractTransactionalLogic<EntityTO> 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.USER_UPDATE + "')")
     public UserTO executeNextTask(final WorkflowTaskExecInput workflowTaskExecInput) {
         User user = userDAO.authFind(workflowTaskExecInput.getUserKey());
-
-        // security checks
         Set<String> authRealms = RealmUtils.getEffective(
                 AuthContextUtils.getAuthorizations().get(IdRepoEntitlement.USER_UPDATE),
                 user.getRealm().getFullPath());

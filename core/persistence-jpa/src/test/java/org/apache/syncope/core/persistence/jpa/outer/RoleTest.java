@@ -112,6 +112,6 @@ class RoleTest extends AbstractTest {
 
         entityManager.flush();
 
-        assertTrue(delegationDAO.findById(delegation.getKey()).orElseThrow().getRoles().isEmpty());
+        assertTrue(delegationDAO.findById(delegation.getKey()).isEmpty());
     }
 }
