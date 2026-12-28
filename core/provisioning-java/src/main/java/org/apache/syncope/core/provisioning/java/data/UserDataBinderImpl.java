@@ -380,6 +380,7 @@ public class UserDataBinderImpl extends AnyDataBinder implements UserDataBinder 
         // password
         String password = null;
         MutableBoolean passwordChanged = new MutableBoolean(false);
+        boolean passwordPropagation = false;
         Set<String> changePwdRes = new HashSet<>();
         if (userUR.getPassword() != null) {
             if (userUR.getPassword().getOperation() == PatchOperation.DELETE) {
@@ -398,9 +399,7 @@ public class UserDataBinderImpl extends AnyDataBinder implements UserDataBinder 
                 changePwdRes.addAll(userUR.getPassword().getResources());
             }
 
-            if (!changePwdRes.isEmpty()) {
-                propByRes.addAll(ResourceOperation.UPDATE, userUR.getPassword().getResources());
-            }
+            passwordPropagation = !changePwdRes.isEmpty();
         }
         if (passwordChanged.isTrue()) {
             accessTokenManager.invalidate(user.getUsername());
@@ -493,6 +492,19 @@ public class UserDataBinderImpl extends AnyDataBinder implements UserDataBinder 
                 propByRes,
                 anyUtils,
                 scce);
+
+        // ensure password is propagated only to resources actually assigned to the user
+        if (userUR.getPassword() != null) {
+            Set<String> assignedResources = new HashSet<>();
+            userDAO.findAllResources(user).forEach(resource -> assignedResources.add(resource.getKey()));
+
+            userUR.getPassword().getResources().retainAll(assignedResources);
+            changePwdRes.retainAll(assignedResources);
+
+            if (passwordPropagation) {
+                propByRes.addAll(ResourceOperation.UPDATE, userUR.getPassword().getResources());
+            }
+        }
 
         // linked accounts
         userUR.getLinkedAccounts().stream().filter(patch -> patch.getLinkedAccountTO() != null).forEach(patch -> {
