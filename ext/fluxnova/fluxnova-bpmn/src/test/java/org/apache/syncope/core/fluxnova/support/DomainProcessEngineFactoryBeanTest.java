@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -30,6 +31,7 @@ import static org.mockito.Mockito.when;
 import java.util.Map;
 import java.util.Set;
 import javax.sql.DataSource;
+import org.apache.syncope.core.fluxnova.impl.FluxnovaWorkflowUtils;
 import org.apache.syncope.core.persistence.api.DomainHolder;
 import org.finos.fluxnova.bpm.engine.ProcessEngine;
 import org.finos.fluxnova.bpm.engine.spring.SpringProcessEngineConfiguration;
@@ -71,6 +73,15 @@ class DomainProcessEngineFactoryBeanTest {
         verify(conf).setTransactionManager(transactionManager);
         verify(conf).setTransactionsExternallyManaged(true);
         verify(conf).buildProcessEngine();
+    }
+
+    @Test
+    void buildDoesNotInstantiateFluxnovaUtils() {
+        givenContext();
+
+        factoryBean.build(dataSource);
+
+        verify(ctx, never()).getBeansOfType(FluxnovaWorkflowUtils.class);
     }
 
     @Test

@@ -21,9 +21,12 @@ package org.apache.syncope.core.fluxnova.support;
 import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Method;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.apache.syncope.common.lib.request.UserCR;
@@ -35,6 +38,7 @@ import org.finos.fluxnova.bpm.impl.juel.jakarta.el.BeanELResolver;
 import org.finos.fluxnova.bpm.impl.juel.jakarta.el.ELContext;
 import org.finos.fluxnova.bpm.impl.juel.jakarta.el.MethodNotFoundException;
 import org.finos.fluxnova.bpm.impl.juel.jakarta.el.PropertyNotFoundException;
+import org.springframework.context.ApplicationContext;
 
 /**
  * {@link BeanELResolver} which only allows method invocation on a small, explicitly whitelisted set of Syncope types,
@@ -68,6 +72,34 @@ public class SandboxingBeanELResolver extends BeanELResolver {
             List.class, methodNames(List.class),
             Map.class, methodNames(Map.class));
 
+    protected final Supplier<Map<Class<?>, Set<String>>> extraAllowedMethods;
+
+    public SandboxingBeanELResolver(final ApplicationContext ctx) {
+        this.extraAllowedMethods = new Supplier<>() {
+
+            private final AtomicReference<Map<Class<?>, Set<String>>> cache = new AtomicReference<>();
+
+            @Override
+            public Map<Class<?>, Set<String>> get() {
+                Map<Class<?>, Set<String>> result = cache.get();
+                if (result == null) {
+                    Map<Class<?>, Set<String>> allowed = new HashMap<>();
+                    Map<String, FluxnovaWorkflowUtils> beans = ctx.getBeansOfType(FluxnovaWorkflowUtils.class);
+                    if (beans != null) {
+                        beans.values().forEach(bean -> allowed.put(
+                                bean.getClass(),
+                                methodNames(bean.getClass())));
+                    }
+                    result = allowed;
+                    if (!cache.compareAndSet(null, result)) {
+                        result = cache.get();
+                    }
+                }
+                return result;
+            }
+        };
+    }
+
     protected static final Set<Class<?>> FORBIDDEN_BASE_TYPES = Set.of(
             Class.class,
             ClassLoader.class,
@@ -87,13 +119,15 @@ public class SandboxingBeanELResolver extends BeanELResolver {
         return FORBIDDEN_BASE_TYPES.stream().anyMatch(type -> type.isInstance(base));
     }
 
-    protected static boolean isAllowedMethod(final Object base, final String method) {
+    protected boolean isAllowedMethod(final Object base, final String method) {
         if (base == null || method == null || FORBIDDEN_METHODS.contains(method)) {
             return false;
         }
 
         return ALLOWED_METHODS.entrySet().stream().
-                anyMatch(entry -> entry.getKey().isInstance(base) && entry.getValue().contains(method));
+                anyMatch(entry -> entry.getKey().isInstance(base) && entry.getValue().contains(method))
+                || extraAllowedMethods.get().entrySet().stream().
+                        anyMatch(entry -> entry.getKey().isInstance(base) && entry.getValue().contains(method));
     }
 
     protected static void checkProperty(final Object base, final Object property) {

@@ -29,6 +29,7 @@ import org.apache.syncope.core.fluxnova.support.DomainProcessEngine;
 import org.apache.syncope.core.fluxnova.support.DomainProcessEngineFactoryBean;
 import org.apache.syncope.core.fluxnova.support.SandboxedJuelExpressionManager;
 import org.apache.syncope.core.fluxnova.support.SandboxedScriptEngineResolver;
+import org.apache.syncope.core.fluxnova.support.SandboxingBeanELResolver;
 import org.apache.syncope.core.fluxnova.support.SyncopeFormTypes;
 import org.apache.syncope.core.fluxnova.support.SyncopeIdentityProviderFactory;
 import org.apache.syncope.core.fluxnova.support.SyncopeIdentityService;
@@ -137,7 +138,11 @@ public class FluxnovaWorkflowContext {
 
         AllowedBeansMap beans = new AllowedBeansMap(ctx);
         conf.setBeans(beans);
-        conf.setExpressionManager(new SandboxedJuelExpressionManager(beans));
+        // Public methods of any FluxnovaWorkflowUtils subclass registered as a Spring bean are allowed
+        // in UEL expressions, so extensions can add custom workflow utilities without modifying
+        // Syncope sources; they are resolved lazily to avoid creating beans while the engine is built.
+        conf.setExpressionManager(
+                new SandboxedJuelExpressionManager(beans, new SandboxingBeanELResolver(ctx)));
         conf.setScriptEngineResolver(new SandboxedScriptEngineResolver(
                 new FluxnovaScriptEngineManager(), groovyWhitelist));
 

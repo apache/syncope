@@ -38,8 +38,14 @@ import org.finos.fluxnova.bpm.impl.juel.jakarta.el.MapELResolver;
  */
 public class SandboxedJuelExpressionManager extends JuelExpressionManager {
 
-    public SandboxedJuelExpressionManager(final Map<Object, Object> beans) {
+    private final SandboxingBeanELResolver beanResolver;
+
+    public SandboxedJuelExpressionManager(
+            final Map<Object, Object> beans,
+            final SandboxingBeanELResolver beanResolver) {
+
         super(beans);
+        this.beanResolver = beanResolver;
     }
 
     @Override
@@ -55,7 +61,7 @@ public class SandboxedJuelExpressionManager extends JuelExpressionManager {
         elResolver.add(new ArrayELResolver());
         elResolver.add(new ListELResolver());
         elResolver.add(new MapELResolver());
-        elResolver.add(new SandboxingBeanELResolver());
+        elResolver.add(beanResolver);
         return elResolver;
     }
 }
