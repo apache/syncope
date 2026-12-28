@@ -71,7 +71,12 @@ public class DomainProcessEngineFactoryBean implements FactoryBean<DomainProcess
             conf.setBeans(new SpringBeanFactoryProxyMap(ctx));
         }
         // install a sandboxing BeanELResolver to prevent arbitrary method invocation (e.g. getClass()).
-        conf.setExpressionManager(new SandboxedProcessExpressionManager(new AllowedBeansMap(ctx)));
+        // Public methods of any FlowableWorkflowUtils subclass registered as a Spring bean are allowed
+        // in UEL expressions, so extensions can add custom workflow utilities without modifying
+        // Syncope sources; they are resolved lazily to avoid creating beans while the engine is built.
+        conf.setExpressionManager(new SandboxedProcessExpressionManager(
+                new AllowedBeansMap(ctx),
+                new SandboxingBeanELResolver(ctx)));
         if (EngineServiceUtil.getIdmEngineConfiguration(conf) == null) {
             SpringIdmEngineConfiguration spiec = ctx.getBean(SpringIdmEngineConfiguration.class);
             conf.addEngineConfiguration(spiec.getEngineCfgKey(), spiec.getEngineScopeType(), spiec);

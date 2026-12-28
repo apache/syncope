@@ -27,8 +27,11 @@ import org.flowable.engine.impl.el.ProcessExpressionManager;
  */
 public class SandboxedProcessExpressionManager extends ProcessExpressionManager {
 
-    public SandboxedProcessExpressionManager(final Map<Object, Object> beans) {
+    public SandboxedProcessExpressionManager(
+            final Map<Object, Object> beans,
+            final SandboxingBeanELResolver beanResolver) {
+
         super(beans);
-        setBeanResolver(new SandboxingBeanELResolver());
+        setBeanResolver(beanResolver);
     }
 }
