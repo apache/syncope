@@ -96,8 +96,8 @@ class SandboxedProcessExpressionManagerTest {
     @TempDir
     private Path tempDir;
 
-    private final SandboxedProcessExpressionManager expressionManager =
-            new SandboxedProcessExpressionManager(new HashMap<>());
+    private final SandboxedProcessExpressionManager expressionManager = new SandboxedProcessExpressionManager(
+            new HashMap<>(), new SandboxingBeanELResolver(mock(ApplicationContext.class)));
 
     private Object evaluate(final String expression, final VariableContainer variableContainer) {
         return expressionManager.createExpression(expression).getValue(variableContainer);
@@ -302,12 +302,12 @@ class SandboxedProcessExpressionManagerTest {
         doReturn(FlowableWorkflowUtils.class).when(ctx).getType("flowableUtils");
         when(ctx.getBean("flowableUtils")).thenReturn(flowableUtils);
 
-        SandboxedProcessExpressionManager manager =
-                new SandboxedProcessExpressionManager(new AllowedBeansMap(ctx));
+        SandboxedProcessExpressionManager manager = new SandboxedProcessExpressionManager(
+                new AllowedBeansMap(ctx), new SandboxingBeanELResolver(ctx));
         UserTO userTO = new UserTO();
 
-        assertEquals(false, manager.
-                createExpression("${flowableUtils.isUserIngroup(userTO, 'groupForWorkflowOptIn')}").
-                getValue(new TestVariableContainer(Map.of("userTO", userTO))));
+        assertEquals(false,
+                manager.createExpression("${flowableUtils.isUserIngroup(userTO, 'groupForWorkflowOptIn')}").
+                        getValue(new TestVariableContainer(Map.of("userTO", userTO))));
     }
 }

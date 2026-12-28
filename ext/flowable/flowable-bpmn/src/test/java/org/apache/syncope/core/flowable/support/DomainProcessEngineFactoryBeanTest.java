@@ -129,6 +129,13 @@ class DomainProcessEngineFactoryBeanTest {
     }
 
     @Test
+    void buildDoesNotInstantiateFlowableUtils() {
+        factoryBean.build(dataSource);
+
+        verify(ctx, never()).getBeansOfType(FlowableWorkflowUtils.class);
+    }
+
+    @Test
     void buildLeavesExistingBeansUntouched() {
         Map<Object, Object> existingBeans = new HashMap<>();
         existingBeans.put("someBean", new Object());
