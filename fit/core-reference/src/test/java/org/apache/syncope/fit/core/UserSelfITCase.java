@@ -57,11 +57,15 @@ import org.apache.syncope.common.lib.to.MembershipTO;
 import org.apache.syncope.common.lib.to.NotificationTaskTO;
 import org.apache.syncope.common.lib.to.PagedResult;
 import org.apache.syncope.common.lib.to.ProvisioningResult;
+import org.apache.syncope.common.lib.to.RoleTO;
 import org.apache.syncope.common.lib.to.UserRequestForm;
 import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.lib.to.WorkflowTask;
+import org.apache.syncope.common.lib.to.WorkflowTaskExecInput;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
+import org.apache.syncope.common.lib.types.FlowableEntitlement;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.PatchOperation;
 import org.apache.syncope.common.lib.types.TaskType;
 import org.apache.syncope.common.rest.api.beans.ExecSpecs;
@@ -71,6 +75,7 @@ import org.apache.syncope.common.rest.api.service.AccessTokenService;
 import org.apache.syncope.common.rest.api.service.UserRequestService;
 import org.apache.syncope.common.rest.api.service.UserSelfService;
 import org.apache.syncope.common.rest.api.service.UserService;
+import org.apache.syncope.common.rest.api.service.UserWorkflowTaskService;
 import org.apache.syncope.fit.AbstractITCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -88,7 +93,7 @@ public class UserSelfITCase extends AbstractITCase {
                     notification(notification).build());
             return tasks.getResult().stream().filter(t -> t.getRecipients().contains(email) && !t.isExecuted()).
                     findFirst().map(t -> TASK_SERVICE.execute(
-                    new ExecSpecs.Builder().key(t.getKey()).build()).getStatus() != null).
+                            new ExecSpecs.Builder().key(t.getKey()).build()).getStatus() != null).
                     orElse(false);
         });
         verifyMail("admin@syncope.apache.org", subject, email, MAX_WAIT_SECONDS);
@@ -746,6 +751,87 @@ public class UserSelfITCase extends AbstractITCase {
         assertTrue(tasks.stream().anyMatch(task -> "update".equals(task.getName())));
         assertTrue(tasks.stream().anyMatch(task -> "suspend".equals(task.getName())));
         assertTrue(tasks.stream().anyMatch(task -> "delete".equals(task.getName())));
+    }
+
+    @Test
+    public void executeNextTaskDelegatedAdministration() {
+        assumeTrue(IS_FLOWABLE_ENABLED);
+
+        // USER_READ on /odd: enough to read users there, but not to manage them
+        RoleTO readRole = new RoleTO();
+        readRole.setKey("workflowTaskRead" + getUUIDString());
+        readRole.getEntitlements().add(IdRepoEntitlement.USER_READ);
+        readRole.getRealms().add("/odd");
+        readRole = createRole(readRole);
+
+        // USER_UPDATE on /even only
+        RoleTO updateRole = new RoleTO();
+        updateRole.setKey("workflowTaskUpdate" + getUUIDString());
+        updateRole.getEntitlements().add(FlowableEntitlement.WORKFLOW_TASK_LIST);
+        updateRole.getEntitlements().add(IdRepoEntitlement.USER_UPDATE);
+        updateRole.getRealms().add("/even");
+        updateRole = createRole(updateRole);
+
+        UserCR delegatedCR = UserITCase.getUniqueSample("workflowTaskDelegated@syncope.apache.org");
+        delegatedCR.setRealm("/even");
+        delegatedCR.getRoles().add(readRole.getKey());
+        delegatedCR.getRoles().add(updateRole.getKey());
+        UserTO delegated = createUser(delegatedCR).getEntity();
+
+        UserTO victim = null;
+        try {
+            UserCR victimCR = UserITCase.getUniqueSample("workflowTaskVictim@syncope.apache.org");
+            victimCR.setRealm("/odd");
+            victim = createUser(victimCR).getEntity();
+
+            SyncopeClient delegatedClient = CLIENT_FACTORY.create(delegated.getUsername(), DEFAULT_PASSWORD);
+            UserWorkflowTaskService service = delegatedClient.getService(UserWorkflowTaskService.class);
+
+            // USER_READ on /odd allows listing the tasks available for the victim...
+            assertTrue(service.getAvailableTasks(victim.getKey()).stream().
+                    anyMatch(task -> "suspend".equals(task.getName())));
+
+            // ...but USER_UPDATE on /even only does not allow executing any task on the victim
+            WorkflowTaskExecInput input = new WorkflowTaskExecInput();
+            input.setUserKey(victim.getKey());
+            input.getVariables().put("task", "suspend");
+
+            SyncopeClientException e = assertThrows(SyncopeClientException.class,
+                    () -> service.executeNextTask(input));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+
+            // the victim was not suspended
+            assertFalse(USER_SERVICE.read(victim.getKey()).isSuspended());
+        } finally {
+            Optional.ofNullable(victim).ifPresent(v -> USER_SERVICE.delete(v.getKey()));
+            USER_SERVICE.delete(delegated.getKey());
+            ROLE_SERVICE.delete(readRole.getKey());
+            ROLE_SERVICE.delete(updateRole.getKey());
+        }
+    }
+
+    @Test
+    public void executeNextTaskInternalVariables() {
+        assumeTrue(IS_FLOWABLE_ENABLED);
+
+        UserTO user = createUser(UserITCase.getUniqueSample("workflowTaskInternal@syncope.apache.org")).getEntity();
+        try {
+            // even with full administration rights, internal workflow variables cannot be assigned from outside
+            WorkflowTaskExecInput input = new WorkflowTaskExecInput();
+            input.setUserKey(user.getKey());
+            input.getVariables().put("task", "confirmPasswordReset");
+            input.getVariables().put("password", "newPassword123");
+
+            SyncopeClientException e = assertThrows(SyncopeClientException.class,
+                    () -> USER_WORKFLOW_TASK_SERVICE.executeNextTask(input));
+            assertEquals(ClientExceptionType.InvalidValues, e.getType());
+
+            // ...and the user password was not touched
+            assertEquals(user.getUsername(),
+                    CLIENT_FACTORY.create(user.getUsername(), DEFAULT_PASSWORD).self().user().getUsername());
+        } finally {
+            USER_SERVICE.delete(user.getKey());
+        }
     }
 
     @Test

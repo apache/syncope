@@ -553,6 +553,8 @@ public class FlowableUserWorkflowAdapter extends AbstractUserWorkflowAdapter imp
     public UserWorkflowResult<String> executeNextTask(final WorkflowTaskExecInput workflowTaskExecInput) {
         User user = userDAO.authFind(workflowTaskExecInput.getUserKey());
 
+        FlowableRuntimeUtils.checkInternalVariables(workflowTaskExecInput.getVariables());
+
         String procInstID = FlowableRuntimeUtils.getWFProcInstID(engine, user.getKey());
 
         Map<String, Object> variables = new HashMap<>();

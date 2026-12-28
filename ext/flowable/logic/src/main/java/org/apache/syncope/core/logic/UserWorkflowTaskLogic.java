@@ -20,6 +20,7 @@ package org.apache.syncope.core.logic;
 
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.Set;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.syncope.common.lib.request.UserUR;
 import org.apache.syncope.common.lib.to.EntityTO;
@@ -31,6 +32,7 @@ import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.core.flowable.api.WorkflowTaskManager;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.user.User;
+import org.apache.syncope.core.persistence.api.utils.RealmUtils;
 import org.apache.syncope.core.provisioning.api.UserWorkflowResult;
 import org.apache.syncope.core.provisioning.api.data.UserDataBinder;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationManager;
@@ -74,6 +76,18 @@ public class UserWorkflowTaskLogic extends AbstractTransactionalLogic<EntityTO> 
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.USER_UPDATE + "')")
     public UserTO executeNextTask(final WorkflowTaskExecInput workflowTaskExecInput) {
+        User user = userDAO.authFind(workflowTaskExecInput.getUserKey());
+
+        // security checks
+        Set<String> authRealms = RealmUtils.getEffective(
+                AuthContextUtils.getAuthorizations().get(IdRepoEntitlement.USER_UPDATE),
+                user.getRealm().getFullPath());
+        userDAO.securityChecks(
+                authRealms,
+                user.getKey(),
+                user.getRealm().getFullPath(),
+                userDAO.findAllGroupKeys(user));
+
         UserWorkflowResult<String> updated = wfTaskManager.executeNextTask(workflowTaskExecInput);
 
         UserUR userUR = new UserUR.Builder(updated.getResult()).build();

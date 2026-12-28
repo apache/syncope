@@ -210,6 +210,7 @@ public class FlowableUserRequestHandler implements UserRequestHandler {
         variables.put(FlowableRuntimeUtils.USER, lazyLoad(user));
         variables.put(FlowableRuntimeUtils.USER_TO, dataBinder.getUserTO(user, true));
         if (inputVariables != null) {
+            FlowableRuntimeUtils.checkInternalVariables(inputVariables.getVariables());
             variables.putAll(inputVariables.getVariables());
         }
         ProcessInstance procInst = null;

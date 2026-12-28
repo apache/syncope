@@ -20,12 +20,14 @@ package org.apache.syncope.core.flowable.impl;
 
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.to.UserTO;
+import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.core.flowable.support.DomainProcessEngine;
 import org.apache.syncope.core.persistence.api.attrvalue.InvalidEntityException;
 import org.apache.syncope.core.persistence.api.attrvalue.ParsingValidationException;
@@ -77,6 +79,49 @@ public final class FlowableRuntimeUtils {
     public static final String ENCRYPTED_PWD = "encryptedPwd";
 
     public static final String EVENT = "event";
+
+    /**
+     * Variable names that are either set internally by the workflow adapters, or consumed by the default user
+     * workflow definition to drive transitions: they cannot be assigned from outside, e.g. via REST.
+     */
+    public static final Set<String> INTERNAL_VARIABLES = Set.of(
+            WF_EXECUTOR,
+            FORM_SUBMITTER,
+            USER,
+            USER_CR,
+            USER_TO,
+            USER_UR,
+            ENABLED,
+            TASK,
+            EVENT,
+            TOKEN,
+            PASSWORD,
+            PROP_BY_RESOURCE,
+            PROP_BY_LINKEDACCOUNT,
+            PROPAGATE_ENABLE,
+            ENCRYPTED_PWD,
+            "approve",
+            "approveCreate",
+            "approveUpdate",
+            "approveDelete",
+            "rejectReason");
+
+    /**
+     * Checks that no internal workflow variable (see {@link #INTERNAL_VARIABLES}) is assigned from outside.
+     *
+     * @param variables variables to check, possibly null
+     */
+    public static void checkInternalVariables(final Map<String, ?> variables) {
+        List<String> found = Optional.ofNullable(variables).stream().
+                flatMap(v -> v.keySet().stream()).
+                filter(INTERNAL_VARIABLES::contains).
+                toList();
+        if (!found.isEmpty()) {
+            SyncopeClientException sce = SyncopeClientException.build(ClientExceptionType.InvalidValues);
+            sce.getElements().add("Internal workflow variables cannot be assigned from outside: " + found);
+            throw sce;
+        }
+    }
 
     public static String encrypt(final String clear) {
         byte[] encrypted = EncryptorFactory.getInstance().getDefaultEncryptor().encrypt(clear.getBytes());
