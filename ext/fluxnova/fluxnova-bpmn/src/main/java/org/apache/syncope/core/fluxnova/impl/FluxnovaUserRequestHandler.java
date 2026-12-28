@@ -293,6 +293,7 @@ public class FluxnovaUserRequestHandler implements UserRequestHandler {
         variables.put(FluxnovaRuntimeUtils.USER, lazyLoad(user));
         variables.put(FluxnovaRuntimeUtils.USER_TO, dataBinder.getUserTO(user, true));
         if (inputVariables != null) {
+            FluxnovaRuntimeUtils.checkInternalVariables(inputVariables.getVariables());
             variables.putAll(inputVariables.getVariables());
         }
         ProcessInstance procInst = null;

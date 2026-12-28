@@ -555,6 +555,8 @@ public class FluxnovaUserWorkflowAdapter extends AbstractUserWorkflowAdapter imp
     public UserWorkflowResult<String> executeNextTask(final WorkflowTaskExecInput workflowTaskExecInput) {
         User user = userDAO.authFind(workflowTaskExecInput.getUserKey());
 
+        FluxnovaRuntimeUtils.checkInternalVariables(workflowTaskExecInput.getVariables());
+
         String procInstID = FluxnovaRuntimeUtils.getWFProcInstID(engine, user.getKey());
 
         Map<String, Object> variables = new HashMap<>();

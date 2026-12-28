@@ -45,7 +45,7 @@ public class PasswordReset extends FluxnovaServiceTask {
         String token = FluxnovaRuntimeUtils.getVariable(execution, FluxnovaRuntimeUtils.TOKEN, String.class);
         String password = FluxnovaRuntimeUtils.getVariable(execution, FluxnovaRuntimeUtils.PASSWORD, String.class);
 
-        if (!user.checkToken(token)) {
+        if (user.getToken() == null || !user.checkToken(token)) {
             throw new WorkflowException(new IllegalArgumentException("Wrong token: " + token + " for " + user));
         }
 
