@@ -78,7 +78,15 @@ public class RoleRepoExtImpl implements RoleRepoExt {
             accessTokenManager.evict(user.getUsername());
         });
 
-        delegationDAO.findByRoles(role).forEach(delegation -> delegation.getRoles().remove(role));
+        delegationDAO.findByRoles(role).forEach(delegation -> {
+            delegation.getRoles().remove(role);
+            if (delegation.getRoles().isEmpty()) {
+                // an empty-role delegation would grant all the delegating user's authorities;
+                // remove it instead of leaving a privilege-escalation vector
+                delegationDAO.delete(delegation);
+                accessTokenManager.invalidate(delegation.getDelegated().getUsername());
+            }
+        });
 
         entityManager.remove(role);
     }

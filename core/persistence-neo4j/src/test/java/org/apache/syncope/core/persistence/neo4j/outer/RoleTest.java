@@ -106,6 +106,6 @@ public class RoleTest extends AbstractTest {
 
         roleDAO.delete(reviewer);
 
-        assertTrue(delegationDAO.findById(delegation.getKey()).orElseThrow().getRoles().isEmpty());
+        assertTrue(delegationDAO.findById(delegation.getKey()).isEmpty());
     }
 }

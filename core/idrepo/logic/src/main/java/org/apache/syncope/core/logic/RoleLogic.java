@@ -20,6 +20,9 @@ package org.apache.syncope.core.logic;
 
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.common.lib.to.RoleTO;
@@ -28,7 +31,10 @@ import org.apache.syncope.core.persistence.api.dao.DuplicateException;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.RoleDAO;
 import org.apache.syncope.core.persistence.api.entity.Role;
+import org.apache.syncope.core.persistence.api.utils.RealmUtils;
 import org.apache.syncope.core.provisioning.api.data.RoleDataBinder;
+import org.apache.syncope.core.spring.security.AuthContextUtils;
+import org.apache.syncope.core.spring.security.DelegatedAdministrationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,11 +63,36 @@ public class RoleLogic extends AbstractTransactionalLogic<RoleTO> {
         return roleDAO.findAll().stream().map(binder::getRoleTO).toList();
     }
 
+    protected void securityChecks(final RoleTO roleTO) {
+        Map<String, Set<String>> callerAuthorizations = AuthContextUtils.getAuthorizations();
+
+        Set<String> missingEntitlements = roleTO.getEntitlements().stream().
+                filter(entitlement -> !callerAuthorizations.containsKey(entitlement)).
+                collect(Collectors.toSet());
+        if (!missingEntitlements.isEmpty()) {
+            throw new DelegatedAdministrationException(
+                    missingEntitlements.toString(), "entitlement", null);
+        }
+
+        for (String entitlement : roleTO.getEntitlements()) {
+            Set<String> callerRealms = callerAuthorizations.get(entitlement);
+            Set<String> missingRealms = roleTO.getRealms().stream().
+                    filter(realm -> !RealmUtils.SubtreePredicate.of(callerRealms).test(realm)).
+                    collect(Collectors.toSet());
+            if (!missingRealms.isEmpty()) {
+                throw new DelegatedAdministrationException(
+                        missingRealms.toString(), entitlement, null);
+            }
+        }
+    }
+
     @PreAuthorize("hasRole('" + IdRepoEntitlement.ROLE_CREATE + "')")
     public RoleTO create(final RoleTO roleTO) {
         if (roleTO.getKey() != null && roleDAO.existsById(roleTO.getKey())) {
             throw new DuplicateException("Role " + roleTO.getKey());
         }
+
+        securityChecks(roleTO);
 
         return binder.getRoleTO(binder.create(roleTO));
     }
@@ -70,6 +101,8 @@ public class RoleLogic extends AbstractTransactionalLogic<RoleTO> {
     public RoleTO update(final RoleTO roleTO) {
         Role role = roleDAO.findById(roleTO.getKey()).
                 orElseThrow(() -> new NotFoundException("Role " + roleTO.getKey()));
+
+        securityChecks(roleTO);
 
         return binder.getRoleTO(binder.update(role, roleTO));
     }
