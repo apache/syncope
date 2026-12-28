@@ -18,11 +18,13 @@
  */
 package org.apache.syncope.core.flowable.impl;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.Map;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
@@ -58,6 +60,25 @@ class FlowableRuntimeUtilsTest {
 
         assertThrows(WorkflowException.class, () -> FlowableRuntimeUtils.splitProcBusinessKey("process"));
         assertThrows(WorkflowException.class, () -> FlowableRuntimeUtils.splitProcBusinessKey("process:user:extra"));
+    }
+
+    @Test
+    void customVariablesAreAccepted() {
+        assertDoesNotThrow(() -> FlowableRuntimeUtils.checkInternalVariables(Map.of("providedVariable", "test")));
+    }
+
+    @Test
+    void nullVariablesAreAccepted() {
+        assertDoesNotThrow(() -> FlowableRuntimeUtils.checkInternalVariables(null));
+    }
+
+    @Test
+    void internalVariablesAreRejected() {
+        FlowableRuntimeUtils.INTERNAL_VARIABLES.forEach(name -> {
+            SyncopeClientException e = assertThrows(SyncopeClientException.class,
+                    () -> FlowableRuntimeUtils.checkInternalVariables(Map.of(name, "someValue")));
+            assertEquals(ClientExceptionType.InvalidValues, e.getType());
+        });
     }
 
     @Test

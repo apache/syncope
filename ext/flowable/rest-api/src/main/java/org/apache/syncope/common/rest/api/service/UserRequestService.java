@@ -73,7 +73,8 @@ public interface UserRequestService extends JAXRSService {
      *
      * @param bpmnProcess BPMN process
      * @param user if value looks like a UUID then it is interpreted as key otherwise as a username
-     * @param inputVariables initial request variables
+     * @param inputVariables initial request variables; note that internal workflow variables
+     * (such as task, token, password or approval flags) cannot be assigned via this method
      * @return data about the started request service, including execution id
      */
     @POST

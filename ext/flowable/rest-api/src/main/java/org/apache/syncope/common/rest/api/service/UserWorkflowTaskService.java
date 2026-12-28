@@ -58,7 +58,8 @@ public interface UserWorkflowTaskService extends JAXRSService {
     /**
      * Executes the next workflow task available, for matching user key.
      *
-     * @param workflowTaskExecInput input for task execution
+     * @param workflowTaskExecInput input for task execution; note that internal workflow variables
+     * (such as task, token, password or approval flags) cannot be assigned via this method
      * @return updated user
      */
     @Parameter(name = "userKey", description = "user key", in = ParameterIn.PATH, schema =

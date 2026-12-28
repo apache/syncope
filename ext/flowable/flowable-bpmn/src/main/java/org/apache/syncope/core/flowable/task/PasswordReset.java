@@ -45,7 +45,7 @@ public class PasswordReset extends FlowableServiceTask {
         String token = execution.getVariable(FlowableRuntimeUtils.TOKEN, String.class);
         String password = execution.getVariable(FlowableRuntimeUtils.PASSWORD, String.class);
 
-        if (!user.checkToken(token)) {
+        if (user.getToken() == null || !user.checkToken(token)) {
             throw new WorkflowException(new IllegalArgumentException("Wrong token: " + token + " for " + user));
         }
 
