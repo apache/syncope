@@ -38,7 +38,6 @@ import org.apache.syncope.common.lib.to.ProvisioningResult;
 import org.apache.syncope.common.lib.to.RoleTO;
 import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
-import org.apache.syncope.common.lib.types.FluxnovaEntitlement;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.PatchOperation;
 import org.apache.syncope.common.rest.api.service.RoleService;
@@ -287,16 +286,16 @@ public class RoleITCase extends AbstractITCase {
         role = createRole(role);
         assertNotNull(role);
 
-        assertFalse(role.getEntitlements().contains(FluxnovaEntitlement.WORKFLOW_TASK_LIST));
+        assertFalse(role.getEntitlements().contains(IdRepoEntitlement.ACCESS_TOKEN_LIST));
         assertFalse(role.getRealms().contains("/even/two"));
 
-        role.getEntitlements().add(FluxnovaEntitlement.WORKFLOW_TASK_LIST);
+        role.getEntitlements().add(IdRepoEntitlement.ACCESS_TOKEN_LIST);
         role.getRealms().add("/even/two");
 
         ROLE_SERVICE.update(role);
 
         role = ROLE_SERVICE.read(role.getKey());
-        assertTrue(role.getEntitlements().contains(FluxnovaEntitlement.WORKFLOW_TASK_LIST));
+        assertTrue(role.getEntitlements().contains(IdRepoEntitlement.ACCESS_TOKEN_LIST));
         assertTrue(role.getRealms().contains("/even/two"));
     }
 
