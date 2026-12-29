@@ -31,11 +31,13 @@ import java.util.stream.Stream;
 import org.apache.syncope.common.lib.Attr;
 import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.common.lib.request.AttrPatch;
+import org.apache.syncope.common.lib.request.LinkedAccountUR;
 import org.apache.syncope.common.lib.request.MembershipUR;
 import org.apache.syncope.common.lib.request.PasswordPatch;
 import org.apache.syncope.common.lib.request.RelationshipUR;
 import org.apache.syncope.common.lib.request.StringReplacePatchItem;
 import org.apache.syncope.common.lib.request.UserUR;
+import org.apache.syncope.common.lib.to.LinkedAccountTO;
 import org.apache.syncope.common.lib.to.RelationshipTypeTO;
 import org.apache.syncope.common.lib.to.TypeExtensionTO;
 import org.apache.syncope.common.lib.types.AnyEntitlement;
@@ -54,6 +56,8 @@ import org.apache.syncope.core.provisioning.api.UserWorkflowResult;
 import org.apache.syncope.core.provisioning.api.data.RelationshipTypeDataBinder;
 import org.apache.syncope.core.provisioning.api.data.UserDataBinder;
 import org.apache.syncope.core.provisioning.java.AbstractTest;
+import org.apache.syncope.core.spring.security.AuthContextUtils;
+import org.apache.syncope.core.spring.security.DelegatedAdministrationException;
 import org.apache.syncope.core.spring.security.SyncopeAuthenticationDetails;
 import org.apache.syncope.core.spring.security.SyncopeGrantedAuthority;
 import org.junit.jupiter.api.AfterAll;
@@ -69,6 +73,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserDataBinderTest extends AbstractTest {
 
     private static final String ROSSINI_KEY = "1417acbe-cbf6-4277-9372-e75e04f97000";
+
+    private static final String VERDI_KEY = "74cd8ece-715a-44a4-a736-e17b46c4e7e6";
+
+    private static final String RESOURCE_LDAP = "resource-ldap";
 
     @BeforeAll
     public static void setAuthContext() {
@@ -88,6 +96,18 @@ public class UserDataBinderTest extends AbstractTest {
     @AfterAll
     public static void unsetAuthContext() {
         SecurityContextHolder.getContext().setAuthentication(null);
+    }
+
+    private static UserUR linkedAccountUpdate(
+            final String userKey, final String connObjectKeyValue, final String username) {
+
+        UserUR userUR = new UserUR.Builder(userKey).build();
+        userUR.getLinkedAccounts().add(new LinkedAccountUR.Builder().
+                linkedAccountTO(new LinkedAccountTO.Builder(RESOURCE_LDAP, connObjectKeyValue).
+                        username(username).
+                        build()).
+                build());
+        return userUR;
     }
 
     @Autowired
@@ -148,6 +168,73 @@ public class UserDataBinderTest extends AbstractTest {
         assertEquals(List.of("ws-target-resource-2"), userUR.getPassword().getResources());
         assertFalse(result.user().get(ResourceOperation.UPDATE).contains("ws-target-resource-1"));
         assertTrue(result.user().get(ResourceOperation.UPDATE).contains("ws-target-resource-2"));
+    }
+
+    @Test
+    public void linkedAccountTakeoverRejectedForUnauthorizedCaller() {
+        String connObjectKeyValue = "takeover-" + System.nanoTime();
+        User verdi = userDAO.findById(VERDI_KEY).orElseThrow();
+        binder.update(verdi, linkedAccountUpdate(VERDI_KEY, connObjectKeyValue, "verdiLinked"));
+
+        User rossini = userDAO.findById(ROSSINI_KEY).orElseThrow();
+        List<GrantedAuthority> authorities = List.of(
+                new SyncopeGrantedAuthority(IdRepoEntitlement.USER_UPDATE, "/even"));
+
+        assertThrows(DelegatedAdministrationException.class, () -> AuthContextUtils.callAs(
+                SyncopeConstants.MASTER_DOMAIN,
+                "rossini",
+                authorities,
+                () -> {
+                    binder.update(rossini, linkedAccountUpdate(ROSSINI_KEY, connObjectKeyValue, "rossiniLinked"));
+                    return null;
+                }));
+    }
+
+    @Test
+    public void linkedAccountTakeoverNotRejectedForOwnerRealmAdministrator() {
+        String connObjectKeyValue = "takeover-admin-" + System.nanoTime();
+        User rossini = userDAO.findById(ROSSINI_KEY).orElseThrow();
+        binder.update(rossini, linkedAccountUpdate(ROSSINI_KEY, connObjectKeyValue, "rossiniLinked"));
+
+        User verdi = userDAO.findById(VERDI_KEY).orElseThrow();
+        List<GrantedAuthority> authorities = List.of(
+                new SyncopeGrantedAuthority(IdRepoEntitlement.USER_UPDATE, "/even"));
+
+        RuntimeException e = assertThrows(RuntimeException.class, () -> AuthContextUtils.callAs(
+                SyncopeConstants.MASTER_DOMAIN,
+                "verdi",
+                authorities,
+                () -> {
+                    binder.update(verdi, linkedAccountUpdate(VERDI_KEY, connObjectKeyValue, "verdiLinked"));
+                    return null;
+                }));
+
+        assertFalse(e instanceof DelegatedAdministrationException);
+    }
+
+    @Test
+    public void linkedAccountSameOwnerUpdateAllowed() {
+        String connObjectKeyValue = "same-owner-" + System.nanoTime();
+        User rossini = userDAO.findById(ROSSINI_KEY).orElseThrow();
+        binder.update(rossini, linkedAccountUpdate(ROSSINI_KEY, connObjectKeyValue, "rossiniLinked"));
+
+        List<GrantedAuthority> authorities = List.of(
+                new SyncopeGrantedAuthority(IdRepoEntitlement.USER_UPDATE, "/even"));
+
+        User updated = AuthContextUtils.callAs(
+                SyncopeConstants.MASTER_DOMAIN,
+                "rossini",
+                authorities,
+                () -> {
+                    binder.update(
+                            userDAO.findById(ROSSINI_KEY).orElseThrow(),
+                            linkedAccountUpdate(ROSSINI_KEY, connObjectKeyValue, "rossiniLinkedUpdated"));
+                    return userDAO.findById(ROSSINI_KEY).orElseThrow();
+                });
+
+        assertEquals(
+                "rossiniLinkedUpdated",
+                updated.getLinkedAccount(RESOURCE_LDAP, connObjectKeyValue).orElseThrow().getUsername());
     }
 
     @Test

@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
@@ -56,12 +57,14 @@ import org.apache.syncope.common.lib.to.PropagationTaskTO;
 import org.apache.syncope.common.lib.to.PullTaskTO;
 import org.apache.syncope.common.lib.to.PushTaskTO;
 import org.apache.syncope.common.lib.to.ResourceTO;
+import org.apache.syncope.common.lib.to.RoleTO;
 import org.apache.syncope.common.lib.to.TaskTO;
 import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.ExecStatus;
 import org.apache.syncope.common.lib.types.IdMImplementationType;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.ImplementationEngine;
 import org.apache.syncope.common.lib.types.MatchingRule;
 import org.apache.syncope.common.lib.types.PatchOperation;
@@ -73,6 +76,7 @@ import org.apache.syncope.common.lib.types.UnmatchingRule;
 import org.apache.syncope.common.rest.api.RESTHeaders;
 import org.apache.syncope.common.rest.api.beans.TaskQuery;
 import org.apache.syncope.common.rest.api.service.TaskService;
+import org.apache.syncope.common.rest.api.service.UserService;
 import org.apache.syncope.core.persistence.api.entity.task.PropagationData;
 import org.apache.syncope.core.provisioning.api.serialization.POJOHelper;
 import org.apache.syncope.fit.AbstractITCase;
@@ -175,6 +179,82 @@ public class LinkedAccountITCase extends AbstractITCase {
         assertEquals(ExecStatus.SUCCESS.name(), deletTask.orElseThrow().getLatestExecStatus());
 
         assertNull(getLdapRemoteObject("uid=" + connObjectKeyValue + ",ou=People,o=isp"));
+    }
+
+    @Test
+    public void linkedAccountTakeoverDelegatedAdministration() {
+        RoleTO role = new RoleTO();
+        role.setKey("linkedAccountAdmin_" + getUUIDString());
+        role.getEntitlements().add(IdRepoEntitlement.USER_CREATE);
+        role.getEntitlements().add(IdRepoEntitlement.USER_UPDATE);
+        role.getEntitlements().add(IdRepoEntitlement.USER_READ);
+        role.getEntitlements().add(IdRepoEntitlement.USER_SEARCH);
+        role.getRealms().add("/even");
+        role = createRole(role);
+
+        UserCR adminCR = UserITCase.getUniqueSample("linkedAccountAdmin@syncope.apache.org");
+        adminCR.setRealm("/even");
+        adminCR.getRoles().add(role.getKey());
+        UserTO admin = createUser(adminCR).getEntity();
+
+        UserCR ownerCR = UserITCase.getUniqueSample("linkedAccountOwner@syncope.apache.org");
+        ownerCR.setRealm("/odd");
+        UserTO owner = createUser(ownerCR).getEntity();
+
+        String connObjectKeyValue = "uid=" + owner.getUsername() + ",ou=People,o=isp";
+        UserUR ownerUR = new UserUR();
+        ownerUR.setKey(owner.getKey());
+        ownerUR.getLinkedAccounts().add(new LinkedAccountUR.Builder().
+                linkedAccountTO(new LinkedAccountTO.Builder(RESOURCE_NAME_LDAP, connObjectKeyValue).
+                        build()).
+                build());
+        owner = updateUser(ownerUR).getEntity();
+        assertEquals(1, owner.getLinkedAccounts().size());
+
+        UserCR targetCR = UserITCase.getUniqueSample("linkedAccountTarget@syncope.apache.org");
+        targetCR.setRealm("/even");
+        UserTO target = createUser(targetCR).getEntity();
+
+        try {
+            UserService service = CLIENT_FACTORY.create(admin.getUsername(), DEFAULT_PASSWORD).
+                    getService(UserService.class);
+
+            // attaching an account owned by a user in a realm not administered is rejected on create
+            UserCR takeoverCR = UserITCase.getUniqueSample("linkedAccountTakeover@syncope.apache.org");
+            takeoverCR.setRealm("/even");
+            takeoverCR.getLinkedAccounts().add(
+                    new LinkedAccountTO.Builder(RESOURCE_NAME_LDAP, connObjectKeyValue).build());
+
+            SyncopeClientException e = assertThrows(SyncopeClientException.class, () -> service.create(takeoverCR));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+
+            // attaching an account owned by a user in a realm not administered is rejected on update
+            UserUR takeoverUR = new UserUR();
+            takeoverUR.setKey(target.getKey());
+            takeoverUR.getLinkedAccounts().add(new LinkedAccountUR.Builder().
+                    linkedAccountTO(new LinkedAccountTO.Builder(RESOURCE_NAME_LDAP, connObjectKeyValue).
+                            build()).
+                    build());
+            e = assertThrows(SyncopeClientException.class, () -> service.update(takeoverUR));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+            assertTrue(USER_SERVICE.read(target.getKey()).getLinkedAccounts().isEmpty());
+
+            // owner can still update its own linked account
+            UserUR ownerUpdate = new UserUR();
+            ownerUpdate.setKey(owner.getKey());
+            ownerUpdate.getLinkedAccounts().add(new LinkedAccountUR.Builder().
+                    linkedAccountTO(new LinkedAccountTO.Builder(RESOURCE_NAME_LDAP, connObjectKeyValue).
+                            username("ownerLinked").
+                            build()).
+                    build());
+            owner = updateUser(ownerUpdate).getEntity();
+            assertEquals("ownerLinked", owner.getLinkedAccounts().getFirst().getUsername());
+        } finally {
+            USER_SERVICE.delete(target.getKey());
+            USER_SERVICE.delete(owner.getKey());
+            USER_SERVICE.delete(admin.getKey());
+            ROLE_SERVICE.delete(role.getKey());
+        }
     }
 
     @Test
