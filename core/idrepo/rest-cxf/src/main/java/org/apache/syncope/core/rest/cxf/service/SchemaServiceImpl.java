@@ -21,6 +21,7 @@ package org.apache.syncope.core.rest.cxf.service;
 import jakarta.ws.rs.core.Response;
 import java.net.URI;
 import java.util.List;
+import java.util.Objects;
 import org.apache.syncope.common.lib.Attr;
 import org.apache.syncope.common.lib.to.AnyTO;
 import org.apache.syncope.common.lib.to.RealmTO;
@@ -30,7 +31,6 @@ import org.apache.syncope.common.rest.api.RESTHeaders;
 import org.apache.syncope.common.rest.api.beans.SchemaQuery;
 import org.apache.syncope.common.rest.api.service.SchemaService;
 import org.apache.syncope.core.logic.SchemaLogic;
-import org.identityconnectors.common.CollectionUtil;
 
 public class SchemaServiceImpl extends AbstractService implements SchemaService {
 
@@ -58,7 +58,10 @@ public class SchemaServiceImpl extends AbstractService implements SchemaService 
     @Override
     public <T extends SchemaTO> List<T> search(final SchemaQuery query) {
         String keyword = query.getKeyword() == null ? null : query.getKeyword().replace('*', '%');
-        return logic.search(query.getType(), CollectionUtil.nullAsEmpty(query.getAnyTypeClasses()), keyword);
+        return logic.search(
+                query.getType(),
+                Objects.requireNonNullElseGet(query.getAnyTypeClasses(), () -> List.<String>of()),
+                keyword);
     }
 
     @Override
