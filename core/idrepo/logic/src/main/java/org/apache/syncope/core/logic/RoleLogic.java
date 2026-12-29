@@ -70,18 +70,16 @@ public class RoleLogic extends AbstractTransactionalLogic<RoleTO> {
                 filter(entitlement -> !callerAuthorizations.containsKey(entitlement)).
                 collect(Collectors.toSet());
         if (!missingEntitlements.isEmpty()) {
-            throw new DelegatedAdministrationException(
-                    missingEntitlements.toString(), "entitlement", null);
+            throw new DelegatedAdministrationException(missingEntitlements.toString(), "entitlement", null);
         }
 
         for (String entitlement : roleTO.getEntitlements()) {
-            Set<String> callerRealms = callerAuthorizations.get(entitlement);
+            Set<String> callerRealms = callerAuthorizations.getOrDefault(entitlement, Set.of());
             Set<String> missingRealms = roleTO.getRealms().stream().
                     filter(realm -> !RealmUtils.SubtreePredicate.of(callerRealms).test(realm)).
                     collect(Collectors.toSet());
             if (!missingRealms.isEmpty()) {
-                throw new DelegatedAdministrationException(
-                        missingRealms.toString(), entitlement, null);
+                throw new DelegatedAdministrationException(missingRealms.toString(), entitlement, null);
             }
         }
     }
