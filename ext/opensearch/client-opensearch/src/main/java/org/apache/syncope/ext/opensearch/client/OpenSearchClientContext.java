@@ -19,13 +19,13 @@
 package org.apache.syncope.ext.opensearch.client;
 
 import java.net.URISyntaxException;
+import java.util.List;
 import java.util.Objects;
 import org.apache.hc.core5.http.HttpHost;
 import org.apache.syncope.core.persistence.api.dao.AnyObjectDAO;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.PlainSchemaDAO;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
-import org.identityconnectors.common.CollectionUtil;
 import org.opensearch.client.opensearch.OpenSearchClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,8 +45,8 @@ public class OpenSearchClientContext {
     @ConditionalOnMissingBean
     @Bean
     public OpenSearchClientFactoryBean openSearchClientFactoryBean(final OpenSearchProperties props) {
-        return new OpenSearchClientFactoryBean(CollectionUtil.nullAsEmpty(props.getHosts()).stream().
-                map(host -> {
+        return new OpenSearchClientFactoryBean(
+                Objects.requireNonNullElseGet(props.getHosts(), () -> List.<String>of()).stream().map(host -> {
                     try {
                         return HttpHost.create(host);
                     } catch (URISyntaxException e) {
