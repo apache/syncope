@@ -48,10 +48,10 @@ import org.codehaus.groovy.control.customizers.CompilationCustomizer;
 import org.codehaus.groovy.syntax.Token;
 import org.codehaus.groovy.syntax.Types;
 import org.jenkinsci.plugins.scriptsecurity.sandbox.Whitelist;
+import org.jenkinsci.plugins.scriptsecurity.sandbox.groovy.CastCheckingSandboxTransformer;
 import org.jenkinsci.plugins.scriptsecurity.sandbox.groovy.RejectASTTransformsCustomizer;
 import org.jenkinsci.plugins.scriptsecurity.sandbox.groovy.SandboxInterceptor;
 import org.kohsuke.groovy.sandbox.GroovyInterceptor;
-import org.kohsuke.groovy.sandbox.SandboxTransformer;
 
 /**
  * Makes sure that executable code declared by sandboxed Groovy classes stays sandboxed even when invoked from outside
@@ -68,7 +68,7 @@ public final class GroovySandboxMethods {
         CompilerConfiguration cc = new CompilerConfiguration();
         cc.addCompilationCustomizers(
                 new RejectASTTransformsCustomizer(),
-                new SandboxTransformer(),
+                new CastCheckingSandboxTransformer(),
                 new ClosureInterceptorCustomizer(),
                 new MethodInterceptorCustomizer());
         cc.setDisabledGlobalASTTransformations(Set.of(GrabAnnotationTransformation.class.getName()));

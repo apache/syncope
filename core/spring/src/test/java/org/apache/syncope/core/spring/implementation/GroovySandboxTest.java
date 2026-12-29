@@ -454,6 +454,34 @@ class GroovySandboxTest {
         assertDenied(() -> delegate.execute(TaskType.SCHEDULED, null, null));
     }
 
+    @Test
+    void implicitCastFieldIsRejected() {
+        assertDenied(() -> build("implicitCastField", "/ImplicitCastFieldMacroActions.groovy"));
+    }
+
+    @Test
+    void implicitCastAssignmentIsRejected() throws Exception {
+        MacroActions actions = build(
+                "implicitCastAssignment", "/ImplicitCastAssignmentMacroActions.groovy");
+
+        assertDenied(() -> actions.afterAll(null, new StringBuilder()));
+    }
+
+    @Test
+    void implicitCastReturnIsRejected() throws Exception {
+        MacroActions actions = build("implicitCastReturn", "/ImplicitCastReturnMacroActions.groovy");
+
+        assertDenied(() -> actions.afterAll(null, new StringBuilder()));
+    }
+
+    @Test
+    void implicitCastDefaultParameterIsRejected() throws Exception {
+        MacroActions actions = build(
+                "implicitCastDefaultParameter", "/ImplicitCastDefaultParameterMacroActions.groovy");
+
+        assertDenied(() -> actions.afterAll(null, new StringBuilder()));
+    }
+
     @EnabledOnOs(OS.LINUX)
     @Test
     void valueAnnotationIsRejected() throws Exception {
@@ -466,6 +494,30 @@ class GroovySandboxTest {
                 "valueAnnotationRejected", "/ValueAnnotationRejectedMacroActions.groovy"));
 
         assertFalse(Files.exists(marker), "The @Value SpEL expression was evaluated");
+    }
+
+    @EnabledOnOs(OS.LINUX)
+    @Test
+    void valueAnnotationOnSiblingClassIsRejected() throws Exception {
+        Path marker = Path.of("/tmp/syncope-spel-sibling-poc");
+        Files.deleteIfExists(marker);
+
+        assertThrows(SecurityException.class, () -> build(
+                "valueAnnotationSibling", "/ValueAnnotationSiblingClassMacroActions.groovy"));
+
+        assertFalse(Files.exists(marker), "The @Value SpEL expression was evaluated");
+    }
+
+    @EnabledOnOs(OS.LINUX)
+    @Test
+    void implicitCastSpringAnnotationExploitIsRejected() throws Exception {
+        Path marker = Path.of("/tmp/m1");
+        Files.deleteIfExists(marker);
+
+        assertThrows(SecurityException.class, () -> build(
+                "implicitCastSpringAnnotation", "/ImplicitCastSpringAnnotationMacroActions.groovy"));
+
+        assertFalse(Files.exists(marker), "The implicit cast exploit executed a command");
     }
 
     @Test
