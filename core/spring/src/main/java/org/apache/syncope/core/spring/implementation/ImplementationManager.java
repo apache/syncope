@@ -27,8 +27,11 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.syncope.common.lib.command.CommandArgs;
 import org.apache.syncope.common.lib.policy.AccountRuleConf;
@@ -258,8 +261,21 @@ public final class ImplementationManager {
         Class<?> clazz;
         switch (impl.getEngine()) {
             case GROOVY:
-                clazz = GROOVY_CLASSLOADER.parseClass(impl.getBody());
-                GroovyImplementationAnnotations.validate(clazz);
+                synchronized (GROOVY_CLASSLOADER) {
+                    Set<Class<?>> loadedBefore = Stream.of(GROOVY_CLASSLOADER.getLoadedClasses()).
+                            map(loaded -> (Class<?>) loaded).
+                            collect(Collectors.toSet());
+
+                    clazz = GROOVY_CLASSLOADER.parseClass(impl.getBody());
+
+                    Set<Class<?>> classesToValidate = Stream.of(GROOVY_CLASSLOADER.getLoadedClasses()).
+                            map(loaded -> (Class<?>) loaded).
+                            collect(Collectors.toSet());
+                    classesToValidate.removeAll(loadedBefore);
+                    classesToValidate.add(clazz);
+
+                    GroovyImplementationAnnotations.validate(classesToValidate);
+                }
                 break;
 
             case JAVA:

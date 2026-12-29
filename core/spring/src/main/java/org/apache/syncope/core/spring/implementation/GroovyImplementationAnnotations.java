@@ -22,6 +22,7 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,9 +30,11 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Validates annotations declared by Groovy implementations before they are handed over to Spring for bean creation.
  *
- * <p>Spring processes several annotations with SpEL (for example {@code @Value}) or with lifecycle callbacks
+ * <p>
+ * Spring processes several annotations with SpEL (for example {@code @Value}) or with lifecycle callbacks
  * outside the Groovy sandbox. Untrusted Groovy classes must therefore only be allowed to use a small set of
- * annotations, currently the ones used for dependency injection and transaction management.</p>
+ * annotations, currently the ones used for dependency injection and transaction management.
+ * </p>
  */
 final class GroovyImplementationAnnotations {
 
@@ -62,6 +65,17 @@ final class GroovyImplementationAnnotations {
      */
     static void validate(final Class<?> clazz) {
         validateClass(clazz, new HashSet<>(), new HashSet<>());
+    }
+
+    /**
+     * Verifies that none of the given Groovy classes uses annotations that Spring would process outside the sandbox.
+     *
+     * @param classes Groovy classes to validate
+     */
+    static void validate(final Collection<Class<?>> classes) {
+        Set<Class<?>> visitedClasses = new HashSet<>();
+        Set<Class<? extends Annotation>> visitedAnnotations = new HashSet<>();
+        classes.forEach(clazz -> validateClass(clazz, visitedClasses, visitedAnnotations));
     }
 
     private static void validateClass(
