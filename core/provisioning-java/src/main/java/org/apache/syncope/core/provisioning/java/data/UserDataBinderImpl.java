@@ -47,6 +47,7 @@ import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.CipherAlgorithm;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.Mfa;
 import org.apache.syncope.common.lib.types.PatchOperation;
 import org.apache.syncope.common.lib.types.ResourceOperation;
@@ -78,6 +79,7 @@ import org.apache.syncope.core.persistence.api.entity.Role;
 import org.apache.syncope.core.persistence.api.entity.user.LinkedAccount;
 import org.apache.syncope.core.persistence.api.entity.user.SecurityQuestion;
 import org.apache.syncope.core.persistence.api.entity.user.User;
+import org.apache.syncope.core.persistence.api.utils.RealmUtils;
 import org.apache.syncope.core.provisioning.api.DerAttrHandler;
 import org.apache.syncope.core.provisioning.api.IntAttrNameParser;
 import org.apache.syncope.core.provisioning.api.MappingManager;
@@ -251,17 +253,40 @@ public class UserDataBinderImpl extends AnyDataBinder implements UserDataBinder 
             return;
         }
 
+        Map<String, Set<String>> callerAuthorizations = AuthContextUtils.getAuthorizations();
         LinkedAccount account = user.getLinkedAccount(resource.getKey(), accountTO.getConnObjectKeyValue()).
-                map(LinkedAccount.class::cast).orElseGet(() -> {
-            LinkedAccount acct = entityFactory.newEntity(LinkedAccount.class);
-            acct.setOwner(user);
-            user.add(acct);
+                map(LinkedAccount.class::cast).
+                orElseGet(() -> {
+                    // user.getLinkedAccount() only searches this user's accounts: an existing linked account
+                    // with the same resource and connObjectKeyValue may belong to a different user
+                    userDAO.findLinkedAccount(resource, accountTO.getConnObjectKeyValue()).ifPresent(existing -> {
+                        User owner = existing.getOwner();
+                        if (owner != null
+                                && owner != user
+                                && !Objects.equals(owner.getKey(), user.getKey())
+                                && !securityProperties.getAdminUser().equals(AuthContextUtils.getUsername())) {
 
-            acct.setConnObjectKeyValue(accountTO.getConnObjectKeyValue());
-            acct.setResource(resource);
+                            String ownerRealm = owner.getRealm().getFullPath();
+                            Set<String> authRealms = RealmUtils.getEffective(
+                                    callerAuthorizations.getOrDefault(IdRepoEntitlement.USER_UPDATE, Set.of()),
+                                    ownerRealm);
+                            userDAO.securityChecks(
+                                    authRealms,
+                                    owner.getKey(),
+                                    ownerRealm,
+                                    userDAO.findAllGroupKeys(owner));
+                        }
+                    });
 
-            return acct;
-        });
+                    LinkedAccount acct = entityFactory.newEntity(LinkedAccount.class);
+                    acct.setOwner(user);
+                    user.add(acct);
+
+                    acct.setConnObjectKeyValue(accountTO.getConnObjectKeyValue());
+                    acct.setResource(resource);
+
+                    return acct;
+                });
 
         account.setUsername(accountTO.getUsername());
         if (StringUtils.isBlank(accountTO.getPassword())) {
