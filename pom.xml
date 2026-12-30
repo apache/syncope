@@ -436,7 +436,7 @@ under the License.
 
     <spring-boot.version>4.1.4</spring-boot.version>
 
-    <openjpa.version>4.2.0</openjpa.version>
+    <openjpa.version>4.3.0</openjpa.version>
 
     <jasypt.version>1.9.3</jasypt.version>
 
