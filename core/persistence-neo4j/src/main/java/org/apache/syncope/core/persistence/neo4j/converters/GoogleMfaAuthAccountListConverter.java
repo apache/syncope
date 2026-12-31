@@ -22,7 +22,7 @@ import java.util.List;
 import org.apache.syncope.common.lib.wa.GoogleMfaAuthAccount;
 import tools.jackson.core.type.TypeReference;
 
-public class GoogleMfaAuthAccountListConverter extends SerializableListConverter<GoogleMfaAuthAccount> {
+public class GoogleMfaAuthAccountListConverter extends EncryptedSerializableListConverter<GoogleMfaAuthAccount> {
 
     protected static final TypeReference<List<GoogleMfaAuthAccount>> TYPEREF =
             new TypeReference<List<GoogleMfaAuthAccount>>() {

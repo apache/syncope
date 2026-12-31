@@ -24,7 +24,7 @@ import org.apache.syncope.common.lib.wa.ImpersonationAccount;
 import tools.jackson.core.type.TypeReference;
 
 @Converter
-public class ImpersonationAccountListConverter extends SerializableListConverter<ImpersonationAccount> {
+public class ImpersonationAccountListConverter extends EncryptedSerializableListConverter<ImpersonationAccount> {
 
     protected static final TypeReference<List<ImpersonationAccount>> TYPEREF =
             new TypeReference<List<ImpersonationAccount>>() {

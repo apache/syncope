@@ -26,6 +26,7 @@ import org.apache.syncope.core.persistence.api.dao.AuthProfileDAO;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.persistence.api.entity.am.AuthProfile;
+import org.apache.syncope.core.provisioning.api.Sensitive;
 import org.apache.syncope.core.provisioning.api.data.AuthProfileDataBinder;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -77,7 +78,7 @@ public class WebAuthnRegistrationLogic extends AbstractAuthProfileLogic {
     }
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.ANONYMOUS + "')")
-    public void create(final String owner, final WebAuthnAccount account) {
+    public void create(final String owner, @Sensitive final WebAuthnAccount account) {
         AuthProfile profile = authProfile(owner);
 
         profile.getWebAuthnDeviceCredentials().clear();
@@ -87,7 +88,7 @@ public class WebAuthnRegistrationLogic extends AbstractAuthProfileLogic {
     }
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.ANONYMOUS + "')")
-    public void update(final String owner, final WebAuthnAccount account) {
+    public void update(final String owner, @Sensitive final WebAuthnAccount account) {
         AuthProfile profile = authProfileDAO.findByOwner(owner).
                 orElseThrow(() -> new NotFoundException("Could not find account for Owner " + owner));
 

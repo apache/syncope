@@ -55,9 +55,10 @@ public class DefaultAuditManager implements AuditManager {
 
     protected static final Set<String> SENSITIVE_PROPERTY_NAMES = Set.of(
             OperationalAttributes.PASSWORD_NAME.toLowerCase(), "accesstoken", "adminmfasecret", "adminpassword",
-            "apikey", "bindcredential", "bindpassword", "clientsecret", "credential", "credentials", "jwt",
-            "keypassword", "otp", "password", "passwd", "privatekey", "recoverycodes", "refreshtoken", "resettoken",
-            "secret", "securityanswer", "token");
+            "apikey", "bindcredential", "bindpassword", "clientsecret", "credential", "credentials",
+            "json", "jwt", "keypassword", "otp", "password", "passwd", "privatekey", "recordkey", "recoverycodes",
+            "refreshtoken", "resettoken", "scratchcodes", "secret", "secretkey", "securityanswer", "token",
+            "validationcode");
 
     protected static String cacheKey(
             final String domain,
@@ -116,6 +117,13 @@ public class DefaultAuditManager implements AuditManager {
     protected static boolean isSensitive(final ObjectNode object, final String name, final JsonNode value) {
         String property = name.toLowerCase(Locale.ROOT);
         if (isSensitiveName(property)) {
+            return true;
+        }
+
+        // 'attributes' is only sensitive when holding a plain JSON string, e.g. WAConsentDecision's consented
+        // attribute values: collections of named attributes (like connector ones) are instead traversed, so that
+        // their names remain visible
+        if ("attributes".equals(property) && value.isValueNode()) {
             return true;
         }
 

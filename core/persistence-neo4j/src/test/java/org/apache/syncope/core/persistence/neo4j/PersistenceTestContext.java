@@ -23,7 +23,6 @@ import static org.mockito.Mockito.mock;
 import java.io.IOException;
 import javax.cache.CacheManager;
 import javax.cache.Caching;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.common.keymaster.client.api.ConfParamOps;
 import org.apache.syncope.common.keymaster.client.api.DomainOps;
 import org.apache.syncope.common.keymaster.client.api.model.Neo4jDomain;
@@ -64,6 +63,9 @@ public class PersistenceTestContext {
 
     @Value("${security.connIdEncKey}")
     private String connIdEncKey;
+
+    @Value("${security.aesSecretKey}")
+    private String aesSecretKey;
 
     @Bean
     public TestInitializer testInitializer(
@@ -120,7 +122,7 @@ public class PersistenceTestContext {
     @Bean
     public EncryptorManager encryptorManager() throws IOException {
         SecurityProperties securityProperties = new SecurityProperties();
-        securityProperties.setAesSecretKey(StringUtils.EMPTY);
+        securityProperties.setAesSecretKey(aesSecretKey);
         securityProperties.setProductionMode(false);
         return new DefaultEncryptorManager(new DefaultCredentialChecker("", "", "", "", "", false), securityProperties);
     }

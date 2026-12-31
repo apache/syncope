@@ -25,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDateTime;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,6 +43,12 @@ import org.apache.syncope.common.lib.types.ConnConfProperty;
 import org.apache.syncope.common.lib.types.Mfa;
 import org.apache.syncope.common.lib.types.MfaCheck;
 import org.apache.syncope.common.lib.types.ResourceOperation;
+import org.apache.syncope.common.lib.wa.GoogleMfaAuthAccount;
+import org.apache.syncope.common.lib.wa.GoogleMfaAuthToken;
+import org.apache.syncope.common.lib.wa.MfaTrustedDevice;
+import org.apache.syncope.common.lib.wa.WAConsentDecision;
+import org.apache.syncope.common.lib.wa.WebAuthnAccount;
+import org.apache.syncope.common.lib.wa.WebAuthnDeviceCredential;
 import org.apache.syncope.common.rest.api.beans.ComplianceQuery;
 import org.apache.syncope.core.persistence.api.entity.ExternalResource;
 import org.apache.syncope.core.persistence.api.entity.task.PropagationData;
@@ -227,6 +235,58 @@ public class DefaultAuditManagerTest {
             assertFalse(masked.contains("AttrRepo-Secret-93!"));
             assertTrue(masked.contains(AuditManager.MASKED_VALUE));
         }
+    }
+
+    @Test
+    void masksWaSecretsByName() {
+        GoogleMfaAuthAccount account = new GoogleMfaAuthAccount.Builder().
+                id(7L).
+                name("googleAccount").
+                username("bellini").
+                secretKey("G-Secret-01!").
+                validationCode(654321).
+                scratchCodes(List.of(1, 2, 3)).
+                registrationDate(ZonedDateTime.now()).
+                build();
+        String masked = DefaultAuditManager.maskAndSerialize(account);
+        assertFalse(masked.contains("G-Secret-01!"));
+        assertFalse(masked.contains("654321"));
+        assertFalse(masked.contains("\"scratchCodes\":[1"));
+        assertTrue(masked.contains("googleAccount"));
+
+        GoogleMfaAuthToken token = new GoogleMfaAuthToken.Builder().
+                token(987654).
+                issueDate(LocalDateTime.of(2026, 1, 1, 12, 0)).
+                build();
+        masked = DefaultAuditManager.maskAndSerialize(token);
+        assertFalse(masked.contains("987654"));
+
+        MfaTrustedDevice device = new MfaTrustedDevice();
+        device.setId(11L);
+        device.setName("trustedDevice");
+        device.setRecordKey("Record-Key-02!");
+        masked = DefaultAuditManager.maskAndSerialize(device);
+        assertFalse(masked.contains("Record-Key-02!"));
+        assertTrue(masked.contains("trustedDevice"));
+
+        WebAuthnDeviceCredential credential = new WebAuthnDeviceCredential.Builder().
+                identifier("fFGyV3K5x1").
+                json("{\"credentialId\":\"fFGyV3K5x1\"}").
+                build();
+        WebAuthnAccount webAuthnAccount = new WebAuthnAccount.Builder().
+                credentials(List.of(credential)).
+                build();
+        masked = DefaultAuditManager.maskAndSerialize(webAuthnAccount);
+        assertFalse(masked.contains("\"credentialId\""));
+        assertTrue(masked.contains(AuditManager.MASKED_VALUE));
+
+        WAConsentDecision decision = new WAConsentDecision.Builder(
+                21L, "bellini", "https://service.example", LocalDateTime.of(2026, 1, 1, 12, 0)).
+                attributes("{\"email\":\"bellini@syncope.org\"}").
+                build();
+        masked = DefaultAuditManager.maskAndSerialize(decision);
+        assertFalse(masked.contains("bellini@syncope.org"));
+        assertTrue(masked.contains("https://service.example"));
     }
 
     @Test

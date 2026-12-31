@@ -24,7 +24,8 @@ import org.apache.syncope.common.lib.wa.WebAuthnDeviceCredential;
 import tools.jackson.core.type.TypeReference;
 
 @Converter
-public class WebAuthnDeviceCredentialListConverter extends SerializableListConverter<WebAuthnDeviceCredential> {
+public class WebAuthnDeviceCredentialListConverter
+        extends EncryptedSerializableListConverter<WebAuthnDeviceCredential> {
 
     protected static final TypeReference<List<WebAuthnDeviceCredential>> TYPEREF =
             new TypeReference<List<WebAuthnDeviceCredential>>() {

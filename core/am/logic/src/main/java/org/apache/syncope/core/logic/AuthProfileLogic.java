@@ -18,8 +18,10 @@
  */
 package org.apache.syncope.core.logic;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Predicate;
+import java.util.Objects;
+import java.util.function.BiPredicate;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.common.lib.to.AuthProfileTO;
@@ -27,6 +29,11 @@ import org.apache.syncope.common.lib.types.AMEntitlement;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
+import org.apache.syncope.common.lib.wa.GoogleMfaAuthAccount;
+import org.apache.syncope.common.lib.wa.GoogleMfaAuthToken;
+import org.apache.syncope.common.lib.wa.MfaTrustedDevice;
+import org.apache.syncope.common.lib.wa.WAConsentDecision;
+import org.apache.syncope.common.lib.wa.WebAuthnDeviceCredential;
 import org.apache.syncope.core.persistence.api.dao.AuthProfileDAO;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
@@ -42,12 +49,94 @@ import org.springframework.transaction.annotation.Transactional;
 
 public class AuthProfileLogic extends AbstractAuthProfileLogic {
 
-    protected static <T> boolean updateIsNotSubsetOfCurrent(final List<T> current, final List<T> update) {
-        return update.stream().anyMatch(Predicate.not(current::contains));
+    protected static <T> boolean isSubset(
+            final List<T> current,
+            final List<T> update,
+            final BiPredicate<T, T> matcher) {
+
+        List<T> remaining = new ArrayList<>(current == null ? List.of() : current);
+        for (T incoming : update == null ? List.<T>of() : update) {
+            int match = -1;
+            for (int i = 0; i < remaining.size() && match < 0; i++) {
+                if (matcher.test(remaining.get(i), incoming)) {
+                    match = i;
+                }
+            }
+            if (match < 0) {
+                return false;
+            }
+            remaining.remove(match);
+        }
+        return true;
     }
 
-    protected static <T> boolean updateIsNotSameAsCurrent(final List<T> current, final List<T> update) {
-        return updateIsNotSubsetOfCurrent(current, update) || updateIsNotSubsetOfCurrent(update, current);
+    protected static <T> boolean listMatches(
+            final List<T> current,
+            final List<T> update,
+            final BiPredicate<T, T> matcher) {
+
+        int currentSize = current == null ? 0 : current.size();
+        int updateSize = update == null ? 0 : update.size();
+        return currentSize == updateSize && isSubset(current, update, matcher);
+    }
+
+    protected static boolean googleMfaAuthTokenMatches(
+            final GoogleMfaAuthToken current,
+            final GoogleMfaAuthToken incoming) {
+
+        return Objects.equals(current.getIssueDate(), incoming.getIssueDate())
+                && (incoming.getOtp() == 0 || current.getOtp() == incoming.getOtp());
+    }
+
+    protected static boolean googleMfaAuthAccountMatches(
+            final GoogleMfaAuthAccount current,
+            final GoogleMfaAuthAccount incoming) {
+
+        return current.getId() == incoming.getId()
+                && Objects.equals(current.getName(), incoming.getName())
+                && Objects.equals(current.getUsername(), incoming.getUsername())
+                && (incoming.getSecretKey() == null || Objects.equals(current.getSecretKey(), incoming.getSecretKey()))
+                && (incoming.getValidationCode() == 0
+                        || current.getValidationCode() == incoming.getValidationCode())
+                && (incoming.getScratchCodes() == null || incoming.getScratchCodes().isEmpty()
+                        || Objects.equals(current.getScratchCodes(), incoming.getScratchCodes()))
+                && Objects.equals(current.getRegistrationDate(), incoming.getRegistrationDate())
+                && Objects.equals(current.getSource(), incoming.getSource());
+    }
+
+    protected static boolean mfaTrustedDeviceMatches(
+            final MfaTrustedDevice current,
+            final MfaTrustedDevice incoming) {
+
+        return current.getId() == incoming.getId()
+                && Objects.equals(current.getName(), incoming.getName())
+                && Objects.equals(current.getDeviceFingerprint(), incoming.getDeviceFingerprint())
+                && (incoming.getRecordKey() == null || Objects.equals(current.getRecordKey(), incoming.getRecordKey()))
+                && Objects.equals(current.getRecordDate(), incoming.getRecordDate())
+                && Objects.equals(current.getExpirationDate(), incoming.getExpirationDate());
+    }
+
+    protected static boolean webAuthnDeviceCredentialMatches(
+            final WebAuthnDeviceCredential current,
+            final WebAuthnDeviceCredential incoming) {
+
+        return Objects.equals(current.getIdentifier(), incoming.getIdentifier())
+                && (incoming.getJson() == null || Objects.equals(current.getJson(), incoming.getJson()));
+    }
+
+    protected static boolean consentDecisionMatches(
+            final WAConsentDecision current,
+            final WAConsentDecision incoming) {
+
+        return current.getId() == incoming.getId()
+                && Objects.equals(current.getPrincipal(), incoming.getPrincipal())
+                && Objects.equals(current.getService(), incoming.getService())
+                && Objects.equals(current.getCreatedDate(), incoming.getCreatedDate())
+                && Objects.equals(current.getOptions(), incoming.getOptions())
+                && current.getReminder() == incoming.getReminder()
+                && Objects.equals(current.getReminderTimeUnit(), incoming.getReminderTimeUnit())
+                && (incoming.getAttributes() == null
+                        || Objects.equals(current.getAttributes(), incoming.getAttributes()));
     }
 
     public AuthProfileLogic(
@@ -107,18 +196,25 @@ public class AuthProfileLogic extends AbstractAuthProfileLogic {
                 orElseThrow(() -> new DelegatedAdministrationException(
                         SyncopeConstants.ROOT_REALM, AnyTypeKind.USER.name(), authProfileTO.getOwner()));
 
-        if (updateIsNotSameAsCurrent(
-                authProfile.getImpersonationAccounts(), authProfileTO.getImpersonationAccounts())
-                || updateIsNotSameAsCurrent(
-                        authProfile.getGoogleMfaAuthTokens(), authProfileTO.getGoogleMfaAuthTokens())
-                || updateIsNotSameAsCurrent(
-                        authProfile.getGoogleMfaAuthAccounts(), authProfileTO.getGoogleMfaAuthAccounts())
-                || updateIsNotSameAsCurrent(
-                        authProfile.getMfaTrustedDevices(), authProfileTO.getMfaTrustedDevices())
-                || updateIsNotSameAsCurrent(
-                        authProfile.getWebAuthnDeviceCredentials(), authProfileTO.getWebAuthnDeviceCredentials())
-                || updateIsNotSubsetOfCurrent(
-                        authProfile.getConsentDecisions(), authProfileTO.getConsentDecisions())) {
+        if (!listMatches(
+                authProfile.getImpersonationAccounts(), authProfileTO.getImpersonationAccounts(),
+                Objects::equals)
+                || !listMatches(
+                        authProfile.getGoogleMfaAuthTokens(), authProfileTO.getGoogleMfaAuthTokens(),
+                        AuthProfileLogic::googleMfaAuthTokenMatches)
+                || !listMatches(
+                        authProfile.getGoogleMfaAuthAccounts(), authProfileTO.getGoogleMfaAuthAccounts(),
+                        AuthProfileLogic::googleMfaAuthAccountMatches)
+                || !listMatches(
+                        authProfile.getMfaTrustedDevices(), authProfileTO.getMfaTrustedDevices(),
+                        AuthProfileLogic::mfaTrustedDeviceMatches)
+                || !listMatches(
+                        authProfile.getWebAuthnDeviceCredentials(),
+                        authProfileTO.getWebAuthnDeviceCredentials(),
+                        AuthProfileLogic::webAuthnDeviceCredentialMatches)
+                || !isSubset(
+                        authProfile.getConsentDecisions(), authProfileTO.getConsentDecisions(),
+                        AuthProfileLogic::consentDecisionMatches)) {
 
             SyncopeClientException sce = SyncopeClientException.build(ClientExceptionType.InvalidRequest);
             sce.getElements().add("Self update can only remove existing consent decisions");

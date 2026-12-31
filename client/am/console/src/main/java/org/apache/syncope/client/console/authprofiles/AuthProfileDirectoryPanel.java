@@ -244,7 +244,8 @@ public class AuthProfileDirectoryPanel
                 target.add(authProfileModal.setContent(new ModalDirectoryPanel<>(
                         authProfileModal,
                         new AuthProfileItemDirectoryPanel<GoogleMfaAuthToken>(
-                                "panel", serviceOps, restClient, authProfileModal, model.getObject(), null, pageRef) {
+                                "panel", serviceOps, restClient, authProfileModal, model.getObject(),
+                                List.of("otp"), pageRef) {
 
                     private static final long serialVersionUID = 7332357430197837993L;
 
@@ -273,8 +274,6 @@ public class AuthProfileDirectoryPanel
                         List<IColumn<GoogleMfaAuthToken, String>> columns = new ArrayList<>();
                         columns.add(new DatePropertyColumn<>(
                                 new ResourceModel("issueDate"), "issueDate", "issueDate"));
-                        columns.add(new PropertyColumn<>(
-                                new ResourceModel("otp"), "otp", "otp"));
                         return columns;
                     }
                 }, pageRef)));
@@ -293,7 +292,8 @@ public class AuthProfileDirectoryPanel
                 target.add(authProfileModal.setContent(new ModalDirectoryPanel<>(
                         authProfileModal,
                         new AuthProfileItemDirectoryPanel<GoogleMfaAuthAccount>(
-                                "panel", serviceOps, restClient, authProfileModal, model.getObject(), null, pageRef) {
+                                "panel", serviceOps, restClient, authProfileModal, model.getObject(),
+                                List.of("secretKey", "validationCode", "scratchCodes"), pageRef) {
 
                     private static final long serialVersionUID = -670769282358547044L;
 
@@ -342,7 +342,8 @@ public class AuthProfileDirectoryPanel
                 target.add(authProfileModal.setContent(new ModalDirectoryPanel<>(
                         authProfileModal,
                         new AuthProfileItemDirectoryPanel<MfaTrustedDevice>(
-                                "panel", serviceOps, restClient, authProfileModal, model.getObject(), null, pageRef) {
+                                "panel", serviceOps, restClient, authProfileModal, model.getObject(),
+                                List.of("recordKey"), pageRef) {
 
                     private static final long serialVersionUID = 5788448799796630011L;
 
@@ -393,7 +394,8 @@ public class AuthProfileDirectoryPanel
                 target.add(authProfileModal.setContent(new ModalDirectoryPanel<>(
                         authProfileModal,
                         new AuthProfileItemDirectoryPanel<WebAuthnDeviceCredential>(
-                                "panel", serviceOps, restClient, authProfileModal, model.getObject(), null, pageRef) {
+                                "panel", serviceOps, restClient, authProfileModal, model.getObject(),
+                                List.of("json"), pageRef) {
 
                     private static final long serialVersionUID = 6820212423488933184L;
 
@@ -422,8 +424,6 @@ public class AuthProfileDirectoryPanel
                         List<IColumn<WebAuthnDeviceCredential, String>> columns = new ArrayList<>();
                         columns.add(new PropertyColumn<>(
                                 new ResourceModel("identifier"), "identifier", "identifier"));
-                        columns.add(new PropertyColumn<>(
-                                new ResourceModel("json"), "json", "json"));
                         return columns;
                     }
                 }, pageRef)));

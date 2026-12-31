@@ -128,7 +128,8 @@ public class Neo4jAuthProfile extends AbstractGeneratedKeyNode implements AuthPr
 
     @Override
     public boolean add(final WAConsentDecision consentDecision) {
-        return waConsentDecisions.contains(consentDecision);
+        return !waConsentDecisions.contains(consentDecision)
+                && waConsentDecisions.add(consentDecision);
     }
 
     @Override

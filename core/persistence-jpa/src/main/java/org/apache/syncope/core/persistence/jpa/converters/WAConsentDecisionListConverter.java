@@ -24,7 +24,7 @@ import org.apache.syncope.common.lib.wa.WAConsentDecision;
 import tools.jackson.core.type.TypeReference;
 
 @Converter
-public class WAConsentDecisionListConverter extends SerializableListConverter<WAConsentDecision> {
+public class WAConsentDecisionListConverter extends EncryptedSerializableListConverter<WAConsentDecision> {
 
     protected static final TypeReference<List<WAConsentDecision>> TYPEREF =
             new TypeReference<List<WAConsentDecision>>() {

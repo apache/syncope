@@ -27,6 +27,7 @@ import org.apache.syncope.core.persistence.api.dao.AuthProfileDAO;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.persistence.api.entity.am.AuthProfile;
+import org.apache.syncope.core.provisioning.api.Sensitive;
 import org.apache.syncope.core.provisioning.api.data.AuthProfileDataBinder;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -88,7 +89,7 @@ public class GoogleMfaAuthAccountLogic extends AbstractAuthProfileLogic {
     }
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.ANONYMOUS + "')")
-    public void create(final GoogleMfaAuthAccount account) {
+    public void create(@Sensitive final GoogleMfaAuthAccount account) {
         AuthProfile profile = authProfile(account.getUsername());
 
         profile.getGoogleMfaAuthAccounts().removeIf(acct -> acct.getId() == account.getId());
@@ -98,7 +99,7 @@ public class GoogleMfaAuthAccountLogic extends AbstractAuthProfileLogic {
     }
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.ANONYMOUS + "')")
-    public void update(final GoogleMfaAuthAccount account) {
+    public void update(@Sensitive final GoogleMfaAuthAccount account) {
         AuthProfile profile = authProfileDAO.findByOwner(account.getUsername()).
                 orElseThrow(() -> new NotFoundException("Could not find account for Owner " + account.getUsername()));
 

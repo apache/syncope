@@ -24,7 +24,7 @@ import org.apache.syncope.common.lib.wa.GoogleMfaAuthToken;
 import tools.jackson.core.type.TypeReference;
 
 @Converter
-public class GoogleMfaAuthTokenListConverter extends SerializableListConverter<GoogleMfaAuthToken> {
+public class GoogleMfaAuthTokenListConverter extends EncryptedSerializableListConverter<GoogleMfaAuthToken> {
 
     protected static final TypeReference<List<GoogleMfaAuthToken>> TYPEREF =
             new TypeReference<List<GoogleMfaAuthToken>>() {
