@@ -91,10 +91,16 @@ public class UserSelfITCase extends AbstractITCase {
         await().atMost(MAX_WAIT_SECONDS, TimeUnit.SECONDS).pollInterval(1, TimeUnit.SECONDS).until(() -> {
             PagedResult<NotificationTaskTO> tasks = TASK_SERVICE.search(new TaskQuery.Builder(TaskType.NOTIFICATION).
                     notification(notification).build());
-            return tasks.getResult().stream().filter(t -> t.getRecipients().contains(email) && !t.isExecuted()).
-                    findFirst().map(t -> TASK_SERVICE.execute(
-                            new ExecSpecs.Builder().key(t.getKey()).build()).getStatus() != null).
-                    orElse(false);
+            Optional<NotificationTaskTO> task = tasks.getResult().stream().
+                    filter(t -> t.getRecipients().contains(email)).
+                    findFirst();
+            if (task.isEmpty()) {
+                return false;
+            }
+            if (!task.get().isExecuted()) {
+                TASK_SERVICE.execute(new ExecSpecs.Builder().key(task.get().getKey()).build());
+            }
+            return true;
         });
         verifyMail("admin@syncope.apache.org", subject, email, MAX_WAIT_SECONDS);
     }

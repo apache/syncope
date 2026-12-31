@@ -36,7 +36,7 @@ under the License.
       </p>
       <p>
         If you find errors or omissions in the documentation, please don’t hesitate to 
-        <a href="../issue-tracking">submit an issue</a> or 
+        <a href="../issue-management">submit an issue</a> or
         <a href="../contributing#Documentation">contribute</a>.
         We also encourage you to ask questions and discuss any aspects of the project on the 
         <a href="../mailing-lists">mailing lists</a>. New contributors are always welcome!
@@ -78,7 +78,7 @@ under the License.
                   <img src="../images/text-html.png"/>
                 </a>
                 &nbsp;
-                <a href="https://nightlies.apache.org/syncope/4_1_X/getting-started.pdf">
+                <a href="https://nightlies.apache.org/syncope/4_2_X/getting-started.pdf">
                   <img src="../images/application-pdf.png"/>
                 </a> 
               </td>
@@ -108,7 +108,7 @@ under the License.
                   <img src="../images/text-html.png"/>
                 </a>
                 &nbsp;
-                <a href="https://nightlies.apache.org/syncope/4_1_X/reference-guide.pdf">
+                <a href="https://nightlies.apache.org/syncope/4_2_X/reference-guide.pdf">
                   <img src="../images/application-pdf.png"/>
                 </a> 
               </td>

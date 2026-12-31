@@ -52,9 +52,8 @@ New contributors are always welcome!
 == Preface
 This guide shows you how to get started with Apache Syncope services for:
 
-* identity management, provisioning and compliance; 
-* access management, single sign-on, authentication and authorization;
-* API gateway, secure proxy, service mesh, request routing.
+* identity management, provisioning and compliance;
+* access management, single sign-on, authentication and authorization.
 
 include::introduction.adoc[]
 

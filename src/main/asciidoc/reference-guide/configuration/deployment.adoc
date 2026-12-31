@@ -22,11 +22,6 @@ Apache Syncope <<architecture,components>> are built on https://spring.io/projec
 hence components can be generally deployed either as standalone applications or into one of the supported
 Jakarta EE containers.
 
-[WARNING]
-The only exception is <<secure-remote-access>> that, being based on Spring Cloud Gateway - which in turn is built on 
-https://docs.spring.io/spring-framework/reference/7.0/web-reactive.html[Spring WebFlux^] and
-https://projectreactor.io/docs[Project Reactor^], is only available as standalone application.
-
 [CAUTION]
 ====
 For all components, please ensure to reference the proper <<keymaster>> instance by including the following properties:

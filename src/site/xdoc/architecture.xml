@@ -55,25 +55,21 @@ under the License.
       <p>
         <strong>
           <em>Web Access</em>
-        </strong> is the Access Management component, based on
+        </strong> or <strong>
+          <em>WA</em>
+        </strong> is the central hub for authentication, authorization and single sign-on, based on
         <a target="_blank" href="https://apereo.github.io/cas/">Apereo CAS</a>.
       </p>
 
       <p>
         <strong>
-          <em>Secure Remote Access</em>
-        </strong> allows to protect legacy applications by integrating with the Web Access or other third-party
-        Access Managers implementing standard protocols as OpenID Connect or SAML.
-      </p>
-
-      <p>
-        <strong>
           <em>Core</em>
-        </strong> is the central component, providing all services offered by Apache Syncope.<br/>
-        It exposes a fully-compliant 
-        <a target="_blank" href="https://en.wikipedia.org/wiki/Java_API_for_RESTful_Web_Services">JAX-RS 2.1</a>
-        <a target="_blank" href="https://en.wikipedia.org/wiki/Representational_state_transfer">RESTful</a> 
-        interface which enables third-party applications, written in any programming language, to consume IdM 
+        </strong> is the component providing IdM services and acting as central repository for other components'
+        configuration.<br/>
+        It exposes a fully-compliant
+        <a target="_blank" href="https://jakarta.ee/specifications/restful-ws/4.0/">Jakarta RESTful Web Services 4.0</a>
+        <a target="_blank" href="https://en.wikipedia.org/wiki/Representational_state_transfer">RESTful</a>
+        interface which enables third-party applications, written in any programming language, to consume IdM
         services.
       </p>
 
@@ -82,8 +78,8 @@ under the License.
           <p>
             <strong>
               <em>Logic</em>
-            </strong> implements the overall business logic that can be triggered via REST services, and controls some 
-            additional features (notifications, reports and audit over all)
+            </strong> implements the overall business logic that can be triggered via REST services, and controls some
+            additional features (notifications, reports and auditing)
           </p>
         </li>
         <li>
@@ -91,7 +87,7 @@ under the License.
             <strong>
               <em>Provisioning</em>
             </strong> is involved with managing the internal (via workflow) and external (via specific connectors)
-            representation of users, groups and any objects.<br/>
+            representation of Users, Groups and Any Objects.<br/>
             This component often needs to be tailored to meet the requirements of a specific deployment, as it is the 
             crucial decision point for defining and enforcing the consistency and transformations between internal and 
             external data. The default all-Java implementation can be extended for this purpose.
@@ -101,9 +97,9 @@ under the License.
           <p>
             <strong>
               <em>Workflow</em>
-            </strong> is one of the pluggable aspects of Apache Syncope: this lets every deployment choose the preferred 
-            engine from a provided list - including the one based on 
-            <a target="_blank" href="https://www.flowable.org/">Flowable BPM</a>, the reference open source
+            </strong> is one of the pluggable aspects of Apache Syncope: this lets every deployment choose the preferred
+            engine from a provided list - including one based on
+            <a target="_blank" href="https://www.flowable.org/">Flowable</a>, the reference open source
             <a target="_blank" href="https://www.bpmn.org/">BPMN 2.0</a> implementation - or define new, custom ones.
           </p>
         </li>
@@ -112,14 +108,14 @@ under the License.
             <strong>
               <em>Persistence</em>
             </strong> manages all data (users, groups, attributes, resources, …&#8203;) at a high level
-            using a standard <a target="_blank" href="https://en.wikipedia.org/wiki/Java_Persistence_API">JPA 3.2</a> 
+            using a standard <a target="_blank" href="https://jakarta.ee/specifications/persistence/3.2/">Jakarta Persistence 3.2</a>
             approach. The data is persisted to an underlying database, referred to as <strong>
               <em>Internal Storage</em>
             </strong>. Consistency is ensured via the comprehensive
-            <a target="_blank" href="https://docs.spring.io/spring-framework/reference/6.2/data-access/transaction.html">transaction management</a>
+            <a target="_blank" href="https://docs.spring.io/spring-framework/reference/7.0/data-access/transaction.html">transaction management</a>
             provided by the Spring Framework.<br/>
-            Globally, this offers the ability to easily scale up to a million entities and at the same time allows great 
-            portability with no code changes: MySQL, MariaDB, PostgreSQL, Oracle and MS SQL Server are fully supported 
+            Globally, this offers the ability to easily scale up to a million entities and at the same time allows great
+            portability with no code changes: PostgreSQL, MySQL, MariaDB and Oracle are fully supported
             deployment options.<br/>
             Domains allow to manage data belonging to different tenants into separate database instances.
           </p>
@@ -135,8 +131,8 @@ under the License.
       </ul>
       
       <p>
-        Third-party applications are provided full access to IdM services by leveraging the REST interface, either 
-        via the Java <em>SyncopeClient</em> library (the basis of Admin UI and End-user UI) or plain HTTP calls.
+        Third-party applications are provided full access to IdM services by leveraging the REST interface, either
+        via the Java <em>Client Library</em> (the basis of Admin UI and End-user UI) or plain HTTP calls.
       </p>
       
       <subsection name="ConnId">

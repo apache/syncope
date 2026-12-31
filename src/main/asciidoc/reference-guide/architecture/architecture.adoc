@@ -49,16 +49,6 @@ The *_Web Access_* component is based on https://apereo.github.io/cas/[Apereo CA
 In addition to all the configuration options and features from Apereo CAS, the Web Access is integrated with Keymaster,
 Core and Admin UI to offer centralized configuration and management.
 
-=== Secure Remote Access
-
-The *_Secure Remote Access_* component is built on https://spring.io/projects/spring-cloud-gateway[Spring Cloud Gateway^].
-
-In addition to all the configuration options and features from Spring Cloud Gateway, the Secure Remote Access is
-integrated with Keymaster, Core and Admin UI to offer centralized configuration and management.
-
-The Secure Remote Access allows to protect legacy applications by integrating with the Web Access or other third-party
-Access Managers implementing standard protocols as OpenID Connect or SAML.
-
 [[admin-console-component]]
 === Admin UI
 

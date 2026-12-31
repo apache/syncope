@@ -34,21 +34,22 @@ under the License.
       </p>
       
       <p>
-        The picture above shows the tecnologies involved in a complete IAM solution:
+        The picture above shows the technologies involved in a complete IAM solution:
         <ul>
           <li>
             <strong>
               <em>Identity Store</em>
             </strong>
             <br/>
-            (as RDBMS, LDAP, Active Directory, meta- and virtual-directories), the repository for account data
+            (examples are relational databases, LDAP, Active Directory, meta- and virtual-directories, cloud
+            resources, ...): the repository for account data
           </li>
           <li>
             <strong>
-              <em>Provisioning Engine</em>
+              <em>Identity Manager</em>
             </strong>
             <br/>
-            synchronizes account data across identity stores and a broad range of data formats, models, meanings and 
+            synchronizes account data across Identity Stores and a broad range of data formats, models, meanings and
             purposes
           </li>
           <li>
@@ -56,14 +57,15 @@ under the License.
               <em>Access Manager</em>
             </strong>
             <br/>
-            access mediator to all applications, focused on application front-end, taking care
-            of <u>authentication</u>
-            (<a href="https://en.wikipedia.org/wiki/Single_sign-on" target="_blank">Single Sign-On</a>),
-            <u>authorization</u>
-            (<a href="https://oauth.net/" target="_blank">OAuth</a>, 
-            <a href="https://en.wikipedia.org/wiki/XACML">XACML</a>) and <u>federation</u>
-            (<a href="https://en.wikipedia.org/wiki/Security_Assertion_Markup_Language" target="_blank">SAML</a>, 
-            <a href="https://openid.net/connect/" target="_blank">OpenID Connect</a>).
+            security mediator to all applications, focused on application front-end, taking care of
+            authentication, authorization and federation
+          </li>
+          <li>
+            <strong>
+              <em>Secure Proxy</em>
+            </strong>
+            <br/>
+            enforces security policies on API and legacy applications
           </li>
         </ul>
       </p>
@@ -71,16 +73,16 @@ under the License.
       <hr/>
       
       <subsection name="Aren't Identity Stores enough?">
-        One might suppose that a single identity store can solve all the identity needs inside an organization, but few
-        drawbacks are just around the corner:
-        
+        One might suppose that a single Identity Store can solve all the identity needs inside an organization, but
+        there are a few drawbacks with this approach:
+
         <ol>
           <li>Heterogeneity of systems</li>
           <li>Lack of a single source of information (HR for corporate id, Groupware for mail address, ...)</li>
           <li>Often applications require a local user database</li>
           <li>Inconsistent policies across the infrastructure</li>
           <li>Lack of workflow management</li>
-          <li>Hidden infrastructure management cost, growing with organization</li>
+          <li>Hidden infrastructure management cost, growing with the size of the organization</li>
         </ol>
       </subsection>
     </section>
