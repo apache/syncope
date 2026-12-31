@@ -150,6 +150,11 @@ public class PersistenceTestContext {
                 commonEMFConf, connectorManager, resourceDAO) {
 
             @Override
+            public DataSource getCurrentDataSource() {
+                return (DataSource) masterDataSource.getObject();
+            }
+
+            @Override
             protected EntityManagerFactory delegate() {
                 return delegates.getOrDefault(
                         TEST_DOMAIN.get(),
