@@ -161,10 +161,18 @@ public class DomainRoutingEntityManagerFactory implements EntityManagerFactory, 
         close(domain, emf);
     }
 
-    protected EntityManagerFactory delegate() {
-        return Optional.ofNullable(delegates.get(AuthContextUtils.getDomain())).
+    public DataSource getCurrentDataSource() {
+        String domain = AuthContextUtils.getDomain();
+        return Optional.ofNullable(commonEMFConf.getDomains().get(domain)).
                 orElseThrow(() -> new IllegalStateException(
-                        "Could not find EntityManagerFactory for domain " + AuthContextUtils.getDomain()));
+                        "Could not find DataSource for domain " + domain));
+    }
+
+    protected EntityManagerFactory delegate() {
+        String domain = AuthContextUtils.getDomain();
+        return Optional.ofNullable(delegates.get(domain)).
+                orElseThrow(() -> new IllegalStateException(
+                        "Could not find EntityManagerFactory for domain " + domain));
     }
 
     @Override

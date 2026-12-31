@@ -127,13 +127,38 @@ public class UserSelfITCase extends AbstractITCase {
     }
 
     @Test
+    public void failedSelfCreationDoesNotLeaveOrphanProcess() {
+        assumeTrue(IS_FLOWABLE_ENABLED);
+
+        UserCR userCR = UserITCase.getUniqueSample("rollback@syncope.apache.org");
+        UserTO created = ANONYMOUS_CLIENT.getService(UserSelfService.class).
+                create(userCR).
+                readEntity(new GenericType<ProvisioningResult<UserTO>>() {
+                }).getEntity();
+        assertNotNull(created);
+        assertEquals("createApproval", created.getStatus());
+
+        PagedResult<UserRequestForm> formsBefore = USER_REQUEST_SERVICE.listForms(
+                new UserRequestQuery.Builder().build());
+
+        SyncopeClientException e = assertThrows(
+                SyncopeClientException.class,
+                () -> ANONYMOUS_CLIENT.getService(UserSelfService.class).
+                        create(UserITCase.getSample(userCR.getUsername())));
+        assertEquals(ClientExceptionType.EntityExists, e.getType());
+
+        PagedResult<UserRequestForm> formsAfter = USER_REQUEST_SERVICE.listForms(
+                new UserRequestQuery.Builder().build());
+        assertEquals(formsBefore.getTotalCount(), formsAfter.getTotalCount());
+    }
+
+    @Test
     public void createAndApprove() {
         assumeTrue(IS_FLOWABLE_ENABLED);
 
         // 1. self-create user with membership: goes 'createApproval' with resources and membership but no propagation
         UserCR userCR = UserITCase.getUniqueSample("anonymous@syncope.apache.org");
-        userCR.getMemberships().add(
-                new MembershipTO.Builder("29f96485-729e-4d31-88a1-6fc60e4677f3").build());
+        userCR.getMemberships().add(new MembershipTO.Builder("29f96485-729e-4d31-88a1-6fc60e4677f3").build());
         userCR.getResources().add(RESOURCE_NAME_TESTDB);
 
         UserTO userTO = ANONYMOUS_CLIENT.getService(UserSelfService.class).
@@ -170,8 +195,7 @@ public class UserSelfITCase extends AbstractITCase {
 
         // 1. self-create user with membership: goes 'createApproval' with resources and membership but no propagation
         UserCR userCR = UserITCase.getUniqueSample("anonymous@syncope.apache.org");
-        userCR.getMemberships().add(
-                new MembershipTO.Builder("29f96485-729e-4d31-88a1-6fc60e4677f3").build());
+        userCR.getMemberships().add(new MembershipTO.Builder("29f96485-729e-4d31-88a1-6fc60e4677f3").build());
         userCR.getResources().add(RESOURCE_NAME_TESTDB);
         UserTO userTO = ANONYMOUS_CLIENT.getService(UserSelfService.class).
                 create(userCR).
