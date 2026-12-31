@@ -22,7 +22,7 @@ import java.util.List;
 import org.apache.syncope.common.lib.wa.MfaTrustedDevice;
 import tools.jackson.core.type.TypeReference;
 
-public class MfaTrustedDeviceListConverter extends SerializableListConverter<MfaTrustedDevice> {
+public class MfaTrustedDeviceListConverter extends EncryptedSerializableListConverter<MfaTrustedDevice> {
 
     protected static final TypeReference<List<MfaTrustedDevice>> TYPEREF = new TypeReference<List<MfaTrustedDevice>>() {
     };

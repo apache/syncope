@@ -19,7 +19,6 @@
 package org.apache.syncope.client.enduser.pages;
 
 import java.util.List;
-import java.util.stream.Collectors;
 import org.apache.syncope.client.enduser.SyncopeEnduserSession;
 import org.apache.syncope.client.enduser.rest.AuthProfileRestClient;
 import org.apache.syncope.client.ui.commons.Constants;
@@ -93,7 +92,6 @@ public class AuthProfile extends BaseReauthPage {
 
             @Override
             public void populateItem(final Item<GoogleMfaAuthToken> item) {
-                item.add(new Label("otp", item.getModelObject().getOtp()));
                 item.add(new Label("issueDate", item.getModelObject().getIssueDate()));
             }
         };
@@ -111,10 +109,6 @@ public class AuthProfile extends BaseReauthPage {
             public void populateItem(final Item<GoogleMfaAuthAccount> item) {
                 item.add(new Label("id", item.getModelObject().getId()));
                 item.add(new Label("name", item.getModelObject().getName()));
-                item.add(new Label("secretKey", item.getModelObject().getSecretKey()));
-                item.add(new Label("validationCode", item.getModelObject().getValidationCode()));
-                item.add(new Label("scratchCodes", item.getModelObject().getScratchCodes().stream().
-                        map(String::valueOf).collect(Collectors.joining(", "))));
                 item.add(new Label("registrationDate", item.getModelObject().getRegistrationDate()));
                 item.add(new Label("source", item.getModelObject().getSource()));
             }

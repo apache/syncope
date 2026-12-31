@@ -81,7 +81,7 @@ class AuthProfileDataBinderTest extends AbstractDataBinderTest {
         assertNotNull(actual.getKey());
         assertEquals("rossini", actual.getOwner());
         assertEquals("verdi", actual.getImpersonationAccounts().getFirst().getImpersonated());
-        assertEquals(123456, actual.getGoogleMfaAuthTokens().getFirst().getOtp());
+        assertEquals(0, actual.getGoogleMfaAuthTokens().getFirst().getOtp());
         assertEquals("rossini", actual.getGoogleMfaAuthAccounts().getFirst().getUsername());
         assertEquals("device", actual.getMfaTrustedDevices().getFirst().getName());
         assertEquals("identifier", actual.getWebAuthnDeviceCredentials().getFirst().getIdentifier());
