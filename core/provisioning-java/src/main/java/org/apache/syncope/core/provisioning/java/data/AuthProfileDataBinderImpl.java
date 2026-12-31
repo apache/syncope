@@ -35,110 +35,6 @@ import org.apache.syncope.core.provisioning.api.data.AuthProfileDataBinder;
 
 public class AuthProfileDataBinderImpl implements AuthProfileDataBinder {
 
-    protected final EntityFactory entityFactory;
-
-    public AuthProfileDataBinderImpl(final EntityFactory entityFactory) {
-        this.entityFactory = entityFactory;
-    }
-
-    protected ImpersonationAccount copy(final ImpersonationAccount account) {
-        return new ImpersonationAccount.Builder().
-                impersonated(account.getImpersonated()).
-                build();
-    }
-
-    protected GoogleMfaAuthToken copy(final GoogleMfaAuthToken token) {
-        return new GoogleMfaAuthToken.Builder().
-                token(token.getOtp()).
-                issueDate(token.getIssueDate()).
-                build();
-    }
-
-    protected GoogleMfaAuthAccount copy(final GoogleMfaAuthAccount account) {
-        return new GoogleMfaAuthAccount.Builder().
-                id(account.getId()).
-                name(account.getName()).
-                username(account.getUsername()).
-                secretKey(account.getSecretKey()).
-                validationCode(account.getValidationCode()).
-                scratchCodes(account.getScratchCodes() == null
-                        ? null : new ArrayList<>(account.getScratchCodes())).
-                registrationDate(account.getRegistrationDate()).
-                source(account.getSource()).
-                build();
-    }
-
-    protected MfaTrustedDevice copy(final MfaTrustedDevice device) {
-        MfaTrustedDevice copy = new MfaTrustedDevice();
-        copy.setId(device.getId());
-        copy.setName(device.getName());
-        copy.setDeviceFingerprint(device.getDeviceFingerprint());
-        copy.setRecordKey(device.getRecordKey());
-        copy.setRecordDate(device.getRecordDate());
-        copy.setExpirationDate(device.getExpirationDate());
-        return copy;
-    }
-
-    protected WebAuthnDeviceCredential copy(final WebAuthnDeviceCredential credential) {
-        return new WebAuthnDeviceCredential.Builder().
-                json(credential.getJson()).
-                identifier(credential.getIdentifier()).
-                build();
-    }
-
-    protected WAConsentDecision copy(final WAConsentDecision decision) {
-        return new WAConsentDecision.Builder(
-                decision.getId(),
-                decision.getPrincipal(),
-                decision.getService(),
-                decision.getCreatedDate()).
-                options(decision.getOptions()).
-                reminder(decision.getReminder()).
-                reminderTimeUnit(decision.getReminderTimeUnit()).
-                attributes(decision.getAttributes()).
-                build();
-    }
-
-    protected AuthProfileTO buildAuthProfileTO(final AuthProfile authProfile) {
-        return new AuthProfileTO.Builder().
-                key(authProfile.getKey()).
-                owner(authProfile.getOwner()).
-                impersonationAccounts(authProfile.getImpersonationAccounts().stream().map(this::copy).toList()).
-                googleMfaAuthTokens(authProfile.getGoogleMfaAuthTokens().stream().map(this::copy).toList()).
-                googleMfaAuthAccounts(authProfile.getGoogleMfaAuthAccounts().stream().map(this::copy).toList()).
-                mfaTrustedDevices(authProfile.getMfaTrustedDevices().stream().map(this::copy).toList()).
-                webAuthnDeviceCredentials(authProfile.getWebAuthnDeviceCredentials().stream().
-                        map(this::copy).toList()).
-                consentDecisions(authProfile.getConsentDecisions().stream().map(this::copy).toList()).
-                build();
-    }
-
-    protected void redact(final AuthProfileTO authProfileTO) {
-        authProfileTO.getGoogleMfaAuthTokens().forEach(token -> token.setOtp(0));
-        authProfileTO.getGoogleMfaAuthAccounts().forEach(account -> {
-            account.setSecretKey(null);
-            account.setValidationCode(0);
-            account.setScratchCodes(null);
-        });
-        authProfileTO.getMfaTrustedDevices().forEach(device -> device.setRecordKey(null));
-        authProfileTO.getWebAuthnDeviceCredentials().forEach(credential -> credential.setJson(null));
-        authProfileTO.getConsentDecisions().forEach(decision -> decision.setAttributes(null));
-    }
-
-    @Override
-    public AuthProfileTO getAuthProfileTO(final AuthProfile authProfile) {
-        AuthProfileTO authProfileTO = buildAuthProfileTO(authProfile);
-        redact(authProfileTO);
-        return authProfileTO;
-    }
-
-    @Override
-    public AuthProfile create(final AuthProfileTO authProfileTO) {
-        AuthProfile authProfile = entityFactory.newEntity(AuthProfile.class);
-        authProfile.setOwner(authProfileTO.getOwner());
-        return update(authProfile, authProfileTO);
-    }
-
     protected static <T> int matchIndex(
             final List<T> current,
             final boolean[] used,
@@ -152,120 +48,158 @@ public class AuthProfileDataBinderImpl implements AuthProfileDataBinder {
         return -1;
     }
 
-    protected static boolean googleMfaAuthTokenMatches(
-            final GoogleMfaAuthToken current,
-            final GoogleMfaAuthToken incoming) {
+    protected final EntityFactory entityFactory;
 
-        if (incoming.getIssueDate() != null) {
-            return Objects.equals(current.getIssueDate(), incoming.getIssueDate())
-                    && (incoming.getOtp() == 0 || current.getOtp() == incoming.getOtp());
-        }
-        return incoming.getOtp() != 0 && current.getOtp() == incoming.getOtp();
+    public AuthProfileDataBinderImpl(final EntityFactory entityFactory) {
+        this.entityFactory = entityFactory;
     }
 
-    protected static boolean googleMfaAuthAccountMatches(
-            final GoogleMfaAuthAccount current,
-            final GoogleMfaAuthAccount incoming) {
-
-        if (incoming.getId() != 0) {
-            return current.getId() == incoming.getId();
-        }
-        if (incoming.getUsername() != null && incoming.getName() != null) {
-            return Objects.equals(current.getUsername(), incoming.getUsername())
-                    && Objects.equals(current.getName(), incoming.getName());
-        }
-        if (incoming.getUsername() != null) {
-            return Objects.equals(current.getUsername(), incoming.getUsername());
-        }
-        if (incoming.getName() != null) {
-            return Objects.equals(current.getName(), incoming.getName());
-        }
-        return incoming.getRegistrationDate() != null
-                && Objects.equals(current.getRegistrationDate(), incoming.getRegistrationDate());
+    @Override
+    public AuthProfileTO getAuthProfileTO(final AuthProfile authProfile) {
+        return new AuthProfileTO.Builder().
+                key(authProfile.getKey()).
+                owner(authProfile.getOwner()).
+                impersonationAccounts(authProfile.getImpersonationAccounts().stream().
+                        map(account -> new ImpersonationAccount.Builder().
+                                impersonated(account.getImpersonated()).
+                                build()).
+                        toList()).
+                googleMfaAuthTokens(authProfile.getGoogleMfaAuthTokens().stream().
+                        map(token -> new GoogleMfaAuthToken.Builder().
+                                token(0).
+                                issueDate(token.getIssueDate()).
+                                build()).
+                        toList()).
+                googleMfaAuthAccounts(authProfile.getGoogleMfaAuthAccounts().stream().
+                        map(account -> new GoogleMfaAuthAccount.Builder().
+                                id(account.getId()).
+                                name(account.getName()).
+                                username(account.getUsername()).
+                                secretKey(null).
+                                validationCode(0).
+                                scratchCodes(null).
+                                registrationDate(account.getRegistrationDate()).
+                                source(account.getSource()).
+                                build()).
+                        toList()).
+                mfaTrustedDevices(authProfile.getMfaTrustedDevices().stream().
+                        map(device -> {
+                            MfaTrustedDevice redacted = new MfaTrustedDevice();
+                            redacted.setId(device.getId());
+                            redacted.setName(device.getName());
+                            redacted.setDeviceFingerprint(device.getDeviceFingerprint());
+                            redacted.setRecordKey(null);
+                            redacted.setRecordDate(device.getRecordDate());
+                            redacted.setExpirationDate(device.getExpirationDate());
+                            return redacted;
+                        }).
+                        toList()).
+                webAuthnDeviceCredentials(authProfile.getWebAuthnDeviceCredentials().stream().
+                        map(credential -> new WebAuthnDeviceCredential.Builder().
+                                json(null).
+                                identifier(credential.getIdentifier()).
+                                build()).
+                        toList()).
+                consentDecisions(authProfile.getConsentDecisions().stream().
+                        map(decision -> new WAConsentDecision.Builder(
+                                decision.getId(),
+                                decision.getPrincipal(),
+                                decision.getService(),
+                                decision.getCreatedDate()).
+                                options(decision.getOptions()).
+                                reminder(decision.getReminder()).
+                                reminderTimeUnit(decision.getReminderTimeUnit()).
+                                attributes(null).
+                                build()).
+                        toList()).
+                build();
     }
 
-    protected static boolean mfaTrustedDeviceMatches(
-            final MfaTrustedDevice current,
-            final MfaTrustedDevice incoming) {
-
-        if (incoming.getId() != 0) {
-            return current.getId() == incoming.getId();
-        }
-        if (incoming.getDeviceFingerprint() != null) {
-            return Objects.equals(current.getDeviceFingerprint(), incoming.getDeviceFingerprint());
-        }
-        if (incoming.getName() != null && incoming.getRecordDate() != null) {
-            return Objects.equals(current.getName(), incoming.getName())
-                    && Objects.equals(current.getRecordDate(), incoming.getRecordDate());
-        }
-        return incoming.getRecordDate() != null
-                && Objects.equals(current.getRecordDate(), incoming.getRecordDate());
+    @Override
+    public AuthProfile create(final AuthProfileTO authProfileTO) {
+        AuthProfile authProfile = entityFactory.newEntity(AuthProfile.class);
+        authProfile.setOwner(authProfileTO.getOwner());
+        return update(authProfile, authProfileTO);
     }
 
-    protected static boolean webAuthnDeviceCredentialMatches(
-            final WebAuthnDeviceCredential current,
-            final WebAuthnDeviceCredential incoming) {
+    @Override
+    public AuthProfile update(final AuthProfile authProfile, final AuthProfileTO authProfileTO) {
+        // Impersonation accounts have no redacted fields: replace them with copies of the incoming values.
+        List<ImpersonationAccount> impersonationAccounts = authProfileTO.getImpersonationAccounts().stream().
+                map(account -> new ImpersonationAccount.Builder().
+                        impersonated(account.getImpersonated()).
+                        build()).
+                toList();
+        authProfile.setImpersonationAccounts(impersonationAccounts);
 
-        return incoming.getIdentifier() != null
-                && Objects.equals(current.getIdentifier(), incoming.getIdentifier());
-    }
+        // Merge tokens by identity, preserving stored OTPs when the incoming value is redacted (0).
+        List<GoogleMfaAuthToken> currentGoogleMfaAuthTokens =
+                authProfile.getGoogleMfaAuthTokens() == null
+                        ? List.of() : authProfile.getGoogleMfaAuthTokens();
+        List<GoogleMfaAuthToken> googleMfaAuthTokens = new ArrayList<>();
+        boolean[] usedGoogleMfaAuthTokens = new boolean[currentGoogleMfaAuthTokens.size()];
+        for (GoogleMfaAuthToken original : authProfileTO.getGoogleMfaAuthTokens()) {
+            GoogleMfaAuthToken copy = new GoogleMfaAuthToken.Builder().
+                    token(original.getOtp()).
+                    issueDate(original.getIssueDate()).
+                    build();
 
-    protected static boolean consentDecisionMatches(
-            final WAConsentDecision current,
-            final WAConsentDecision incoming) {
-
-        if (incoming.getId() != 0) {
-            return current.getId() == incoming.getId();
-        }
-        if (incoming.getPrincipal() != null && incoming.getService() != null) {
-            return Objects.equals(current.getPrincipal(), incoming.getPrincipal())
-                    && Objects.equals(current.getService(), incoming.getService());
-        }
-        if (incoming.getPrincipal() != null) {
-            return Objects.equals(current.getPrincipal(), incoming.getPrincipal());
-        }
-        return incoming.getCreatedDate() != null
-                && Objects.equals(current.getCreatedDate(), incoming.getCreatedDate());
-    }
-
-    protected List<GoogleMfaAuthToken> mergeGoogleMfaAuthTokens(
-            final List<GoogleMfaAuthToken> current,
-            final List<GoogleMfaAuthToken> incoming) {
-
-        List<GoogleMfaAuthToken> currentList = current == null ? List.of() : current;
-        boolean[] used = new boolean[currentList.size()];
-        List<GoogleMfaAuthToken> merged = new ArrayList<>(incoming.size());
-        for (GoogleMfaAuthToken original : incoming) {
-            GoogleMfaAuthToken copy = copy(original);
-
-            int match = matchIndex(currentList, used,
-                    candidate -> googleMfaAuthTokenMatches(candidate, original));
+            int match = matchIndex(currentGoogleMfaAuthTokens, usedGoogleMfaAuthTokens, candidate -> {
+                if (original.getIssueDate() != null) {
+                    return Objects.equals(candidate.getIssueDate(), original.getIssueDate())
+                            && (original.getOtp() == 0 || candidate.getOtp() == original.getOtp());
+                }
+                return original.getOtp() != 0 && candidate.getOtp() == original.getOtp();
+            });
             if (match >= 0) {
-                used[match] = true;
+                usedGoogleMfaAuthTokens[match] = true;
                 if (copy.getOtp() == 0) {
-                    copy.setOtp(currentList.get(match).getOtp());
+                    copy.setOtp(currentGoogleMfaAuthTokens.get(match).getOtp());
                 }
             }
-            merged.add(copy);
+            googleMfaAuthTokens.add(copy);
         }
-        return merged;
-    }
+        authProfile.setGoogleMfaAuthTokens(googleMfaAuthTokens);
 
-    protected List<GoogleMfaAuthAccount> mergeGoogleMfaAuthAccounts(
-            final List<GoogleMfaAuthAccount> current,
-            final List<GoogleMfaAuthAccount> incoming) {
+        // Merge accounts by identity, preserving stored secrets when incoming values are redacted.
+        List<GoogleMfaAuthAccount> currentGoogleMfaAuthAccounts =
+                authProfile.getGoogleMfaAuthAccounts() == null
+                        ? List.of() : authProfile.getGoogleMfaAuthAccounts();
+        List<GoogleMfaAuthAccount> googleMfaAuthAccounts = new ArrayList<>();
+        boolean[] usedGoogleMfaAuthAccounts = new boolean[currentGoogleMfaAuthAccounts.size()];
+        for (GoogleMfaAuthAccount original : authProfileTO.getGoogleMfaAuthAccounts()) {
+            GoogleMfaAuthAccount copy = new GoogleMfaAuthAccount.Builder().
+                    id(original.getId()).
+                    name(original.getName()).
+                    username(original.getUsername()).
+                    secretKey(original.getSecretKey()).
+                    validationCode(original.getValidationCode()).
+                    scratchCodes(original.getScratchCodes() == null
+                            ? null : new ArrayList<>(original.getScratchCodes())).
+                    registrationDate(original.getRegistrationDate()).
+                    source(original.getSource()).
+                    build();
 
-        List<GoogleMfaAuthAccount> currentList = current == null ? List.of() : current;
-        boolean[] used = new boolean[currentList.size()];
-        List<GoogleMfaAuthAccount> merged = new ArrayList<>(incoming.size());
-        for (GoogleMfaAuthAccount original : incoming) {
-            GoogleMfaAuthAccount copy = copy(original);
-
-            int match = matchIndex(currentList, used,
-                    candidate -> googleMfaAuthAccountMatches(candidate, original));
+            int match = matchIndex(currentGoogleMfaAuthAccounts, usedGoogleMfaAuthAccounts, candidate -> {
+                if (original.getId() != 0) {
+                    return candidate.getId() == original.getId();
+                }
+                if (original.getUsername() != null && original.getName() != null) {
+                    return Objects.equals(candidate.getUsername(), original.getUsername())
+                            && Objects.equals(candidate.getName(), original.getName());
+                }
+                if (original.getUsername() != null) {
+                    return Objects.equals(candidate.getUsername(), original.getUsername());
+                }
+                if (original.getName() != null) {
+                    return Objects.equals(candidate.getName(), original.getName());
+                }
+                return original.getRegistrationDate() != null
+                        && Objects.equals(candidate.getRegistrationDate(), original.getRegistrationDate());
+            });
             if (match >= 0) {
-                used[match] = true;
-                GoogleMfaAuthAccount existing = currentList.get(match);
+                usedGoogleMfaAuthAccounts[match] = true;
+                GoogleMfaAuthAccount existing = currentGoogleMfaAuthAccounts.get(match);
                 if (copy.getSecretKey() == null) {
                     copy.setSecretKey(existing.getSecretKey());
                 }
@@ -277,104 +211,116 @@ public class AuthProfileDataBinderImpl implements AuthProfileDataBinder {
                             ? null : new ArrayList<>(existing.getScratchCodes()));
                 }
             }
-            merged.add(copy);
+            googleMfaAuthAccounts.add(copy);
         }
-        return merged;
-    }
+        authProfile.setGoogleMfaAuthAccounts(googleMfaAuthAccounts);
 
-    protected List<MfaTrustedDevice> mergeMfaTrustedDevices(
-            final List<MfaTrustedDevice> current,
-            final List<MfaTrustedDevice> incoming) {
+        // Merge trusted devices by identity, preserving stored record keys when redacted.
+        List<MfaTrustedDevice> currentMfaTrustedDevices =
+                authProfile.getMfaTrustedDevices() == null
+                        ? List.of() : authProfile.getMfaTrustedDevices();
+        List<MfaTrustedDevice> mfaTrustedDevices = new ArrayList<>();
+        boolean[] usedMfaTrustedDevices = new boolean[currentMfaTrustedDevices.size()];
+        for (MfaTrustedDevice original : authProfileTO.getMfaTrustedDevices()) {
+            MfaTrustedDevice copy = new MfaTrustedDevice();
+            copy.setId(original.getId());
+            copy.setName(original.getName());
+            copy.setDeviceFingerprint(original.getDeviceFingerprint());
+            copy.setRecordKey(original.getRecordKey());
+            copy.setRecordDate(original.getRecordDate());
+            copy.setExpirationDate(original.getExpirationDate());
 
-        List<MfaTrustedDevice> currentList = current == null ? List.of() : current;
-        boolean[] used = new boolean[currentList.size()];
-        List<MfaTrustedDevice> merged = new ArrayList<>(incoming.size());
-        for (MfaTrustedDevice original : incoming) {
-            MfaTrustedDevice copy = copy(original);
-
-            int match = matchIndex(currentList, used,
-                    candidate -> mfaTrustedDeviceMatches(candidate, original));
+            int match = matchIndex(currentMfaTrustedDevices, usedMfaTrustedDevices, candidate -> {
+                if (original.getId() != 0) {
+                    return candidate.getId() == original.getId();
+                }
+                if (original.getDeviceFingerprint() != null) {
+                    return Objects.equals(candidate.getDeviceFingerprint(), original.getDeviceFingerprint());
+                }
+                if (original.getName() != null && original.getRecordDate() != null) {
+                    return Objects.equals(candidate.getName(), original.getName())
+                            && Objects.equals(candidate.getRecordDate(), original.getRecordDate());
+                }
+                return original.getRecordDate() != null
+                        && Objects.equals(candidate.getRecordDate(), original.getRecordDate());
+            });
             if (match >= 0) {
-                used[match] = true;
+                usedMfaTrustedDevices[match] = true;
                 if (copy.getRecordKey() == null) {
-                    copy.setRecordKey(currentList.get(match).getRecordKey());
+                    copy.setRecordKey(currentMfaTrustedDevices.get(match).getRecordKey());
                 }
             }
-            merged.add(copy);
+            mfaTrustedDevices.add(copy);
         }
-        return merged;
-    }
+        authProfile.setMfaTrustedDevices(mfaTrustedDevices);
 
-    protected List<WebAuthnDeviceCredential> mergeWebAuthnDeviceCredentials(
-            final List<WebAuthnDeviceCredential> current,
-            final List<WebAuthnDeviceCredential> incoming) {
+        // Merge WebAuthn credentials by identity, preserving stored JSON when redacted.
+        List<WebAuthnDeviceCredential> currentWebAuthnDeviceCredentials =
+                authProfile.getWebAuthnDeviceCredentials() == null
+                        ? List.of() : authProfile.getWebAuthnDeviceCredentials();
+        List<WebAuthnDeviceCredential> webAuthnDeviceCredentials = new ArrayList<>();
+        boolean[] usedWebAuthnDeviceCredentials = new boolean[currentWebAuthnDeviceCredentials.size()];
+        for (WebAuthnDeviceCredential original : authProfileTO.getWebAuthnDeviceCredentials()) {
+            WebAuthnDeviceCredential copy = new WebAuthnDeviceCredential.Builder().
+                    json(original.getJson()).
+                    identifier(original.getIdentifier()).
+                    build();
 
-        List<WebAuthnDeviceCredential> currentList = current == null ? List.of() : current;
-        boolean[] used = new boolean[currentList.size()];
-        List<WebAuthnDeviceCredential> merged = new ArrayList<>(incoming.size());
-        for (WebAuthnDeviceCredential original : incoming) {
-            WebAuthnDeviceCredential copy = copy(original);
-
-            int match = matchIndex(currentList, used,
-                    candidate -> webAuthnDeviceCredentialMatches(candidate, original));
+            int match = matchIndex(currentWebAuthnDeviceCredentials, usedWebAuthnDeviceCredentials,
+                    candidate -> original.getIdentifier() != null
+                            && Objects.equals(candidate.getIdentifier(), original.getIdentifier()));
             if (match >= 0) {
-                used[match] = true;
+                usedWebAuthnDeviceCredentials[match] = true;
                 if (copy.getJson() == null) {
-                    copy.setJson(currentList.get(match).getJson());
+                    copy.setJson(currentWebAuthnDeviceCredentials.get(match).getJson());
                 }
             }
-            merged.add(copy);
+            webAuthnDeviceCredentials.add(copy);
         }
-        return merged;
-    }
+        authProfile.setWebAuthnDeviceCredentials(webAuthnDeviceCredentials);
 
-    protected List<WAConsentDecision> mergeConsentDecisions(
-            final List<WAConsentDecision> current,
-            final List<WAConsentDecision> incoming) {
+        // Merge consent decisions by identity, preserving stored attributes when redacted.
+        List<WAConsentDecision> currentConsentDecisions =
+                authProfile.getConsentDecisions() == null
+                        ? List.of() : authProfile.getConsentDecisions();
+        List<WAConsentDecision> consentDecisions = new ArrayList<>();
+        boolean[] usedConsentDecisions = new boolean[currentConsentDecisions.size()];
+        for (WAConsentDecision original : authProfileTO.getConsentDecisions()) {
+            WAConsentDecision copy = new WAConsentDecision.Builder(
+                    original.getId(),
+                    original.getPrincipal(),
+                    original.getService(),
+                    original.getCreatedDate()).
+                    options(original.getOptions()).
+                    reminder(original.getReminder()).
+                    reminderTimeUnit(original.getReminderTimeUnit()).
+                    attributes(original.getAttributes()).
+                    build();
 
-        List<WAConsentDecision> currentList = current == null ? List.of() : current;
-        boolean[] used = new boolean[currentList.size()];
-        List<WAConsentDecision> merged = new ArrayList<>(incoming.size());
-        for (WAConsentDecision original : incoming) {
-            WAConsentDecision copy = copy(original);
-
-            int match = matchIndex(currentList, used,
-                    candidate -> consentDecisionMatches(candidate, original));
+            int match = matchIndex(currentConsentDecisions, usedConsentDecisions, candidate -> {
+                if (original.getId() != 0) {
+                    return candidate.getId() == original.getId();
+                }
+                if (original.getPrincipal() != null && original.getService() != null) {
+                    return Objects.equals(candidate.getPrincipal(), original.getPrincipal())
+                            && Objects.equals(candidate.getService(), original.getService());
+                }
+                if (original.getPrincipal() != null) {
+                    return Objects.equals(candidate.getPrincipal(), original.getPrincipal());
+                }
+                return original.getCreatedDate() != null
+                        && Objects.equals(candidate.getCreatedDate(), original.getCreatedDate());
+            });
             if (match >= 0) {
-                used[match] = true;
+                usedConsentDecisions[match] = true;
                 if (copy.getAttributes() == null) {
-                    copy.setAttributes(currentList.get(match).getAttributes());
+                    copy.setAttributes(currentConsentDecisions.get(match).getAttributes());
                 }
             }
-            merged.add(copy);
+            consentDecisions.add(copy);
         }
-        return merged;
-    }
+        authProfile.setConsentDecisions(consentDecisions);
 
-    @Override
-    public AuthProfile update(final AuthProfile authProfile, final AuthProfileTO authProfileTO) {
-        authProfile.setImpersonationAccounts(authProfileTO.getImpersonationAccounts().stream().
-                map(this::copy).toList());
-        authProfile.setGoogleMfaAuthTokens(
-                mergeGoogleMfaAuthTokens(
-                        authProfile.getGoogleMfaAuthTokens(),
-                        authProfileTO.getGoogleMfaAuthTokens()));
-        authProfile.setGoogleMfaAuthAccounts(
-                mergeGoogleMfaAuthAccounts(
-                        authProfile.getGoogleMfaAuthAccounts(),
-                        authProfileTO.getGoogleMfaAuthAccounts()));
-        authProfile.setMfaTrustedDevices(
-                mergeMfaTrustedDevices(
-                        authProfile.getMfaTrustedDevices(),
-                        authProfileTO.getMfaTrustedDevices()));
-        authProfile.setWebAuthnDeviceCredentials(
-                mergeWebAuthnDeviceCredentials(
-                        authProfile.getWebAuthnDeviceCredentials(),
-                        authProfileTO.getWebAuthnDeviceCredentials()));
-        authProfile.setConsentDecisions(
-                mergeConsentDecisions(
-                        authProfile.getConsentDecisions(),
-                        authProfileTO.getConsentDecisions()));
         return authProfile;
     }
 }
