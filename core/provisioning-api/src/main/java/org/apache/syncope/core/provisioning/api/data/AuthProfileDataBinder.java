@@ -23,9 +23,30 @@ import org.apache.syncope.core.persistence.api.entity.am.AuthProfile;
 
 public interface AuthProfileDataBinder {
 
+    /**
+     * Builds a TO out of the given entity, with sensitive values redacted.
+     *
+     * @param authProfile entity to build the TO from
+     * @return redacted TO for the given entity
+     */
     AuthProfileTO getAuthProfileTO(AuthProfile authProfile);
 
+    /**
+     * Creates a new entity from the given TO.
+     *
+     * @param authProfileTO TO to create the entity from
+     * @return created entity
+     */
     AuthProfile create(AuthProfileTO authProfileTO);
 
+    /**
+     * Updates the given entity from the given TO: redacted sensitive values in the TO are treated as placeholders,
+     * so existing values are preserved for entries matching by identity, while new entries never inherit sensitive
+     * values; explicitly provided values are set instead.
+     *
+     * @param authProfile entity to update
+     * @param authProfileTO TO to update the entity from
+     * @return updated entity
+     */
     AuthProfile update(AuthProfile authProfile, AuthProfileTO authProfileTO);
 }

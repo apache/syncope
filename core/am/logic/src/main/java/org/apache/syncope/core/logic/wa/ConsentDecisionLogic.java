@@ -27,6 +27,7 @@ import org.apache.syncope.core.persistence.api.dao.AuthProfileDAO;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.persistence.api.entity.am.AuthProfile;
+import org.apache.syncope.core.provisioning.api.Sensitive;
 import org.apache.syncope.core.provisioning.api.data.AuthProfileDataBinder;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -73,7 +74,7 @@ public class ConsentDecisionLogic extends AbstractAuthProfileLogic {
     }
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.ANONYMOUS + "')")
-    public void store(final String owner, final WAConsentDecision contentDecision) {
+    public void store(final String owner, @Sensitive final WAConsentDecision contentDecision) {
         AuthProfile profile = authProfile(owner);
 
         List<WAConsentDecision> consentDecisions = profile.getConsentDecisions();

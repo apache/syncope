@@ -77,13 +77,11 @@ under the License.
                           <table class="table table-striped table-bordered">
                             <thead>
                               <tr>
-                                <th><wicket:message key="otp"/></th>
                                 <th><wicket:message key="issueDate"/></th>
                               </tr>                              
                             </thead>
                             <tbody>
                               <tr wicket:id="googleMfaAuthTokens">
-                                <td><span wicket:id="otp"/></td>
                                 <td><span wicket:id="issueDate"/></td>
                               </tr>
                             </tbody>
@@ -117,9 +115,6 @@ under the License.
                               <tr>
                                 <th><wicket:message key="id"/></th>
                                 <th><wicket:message key="name"/></th>
-                                <th><wicket:message key="secretKey"/></th>
-                                <th><wicket:message key="validationCode"/></th>
-                                <th><wicket:message key="scratchCodes"/></th>
                                 <th><wicket:message key="registrationDate"/></th>
                                 <th><wicket:message key="source"/></th>
                               </tr>
@@ -128,9 +123,6 @@ under the License.
                               <tr wicket:id="googleMfaAuthAccounts">
                                 <td><span wicket:id="id"/></td>
                                 <td><span wicket:id="name"/></td>
-                                <td style="word-wrap: anywhere;"><span wicket:id="secretKey"/></td>
-                                <td><span wicket:id="validationCode"/></td>
-                                <td><span wicket:id="scratchCodes"/></td>
                                 <td><span wicket:id="registrationDate"/></td>
                                 <td><span wicket:id="source"/></td>
                               </tr>

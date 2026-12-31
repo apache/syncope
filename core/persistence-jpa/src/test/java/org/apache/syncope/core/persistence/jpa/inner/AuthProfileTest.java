@@ -30,11 +30,14 @@ import java.util.stream.IntStream;
 import org.apache.syncope.common.lib.wa.GoogleMfaAuthAccount;
 import org.apache.syncope.common.lib.wa.GoogleMfaAuthToken;
 import org.apache.syncope.common.lib.wa.ImpersonationAccount;
+import org.apache.syncope.common.lib.wa.MfaTrustedDevice;
+import org.apache.syncope.common.lib.wa.WAConsentDecision;
 import org.apache.syncope.common.lib.wa.WebAuthnDeviceCredential;
 import org.apache.syncope.core.persistence.api.dao.AuthProfileDAO;
 import org.apache.syncope.core.persistence.api.entity.am.AuthProfile;
 import org.apache.syncope.core.persistence.jpa.AbstractTest;
 import org.apache.syncope.core.persistence.jpa.entity.am.JPAAuthProfile;
+import org.apache.syncope.core.provisioning.api.serialization.POJOHelper;
 import org.apache.syncope.core.spring.security.SecureRandomUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -171,6 +174,112 @@ public class AuthProfileTest extends AbstractTest {
         List<? extends AuthProfile> result = authProfileDAO.findByOwnerLike("owner%", Pageable.unpaged());
         assertEquals(2, result.size());
         assertEquals(2, authProfileDAO.countByOwnerLike("owner%"));
+    }
+
+    @Test
+    public void sensitiveDataIsEncryptedAtRest() {
+        String owner = SecureRandomUtils.generateRandomUUID().toString();
+
+        MfaTrustedDevice device = new MfaTrustedDevice();
+        device.setId(11L);
+        device.setName("device");
+        device.setRecordKey("record-key-at-rest");
+        device.setRecordDate(ZonedDateTime.now());
+        device.setExpirationDate(ZonedDateTime.now().plusDays(30));
+
+        WAConsentDecision decision = new WAConsentDecision.Builder(
+                21L, owner, "https://service.example", LocalDateTime.now()).
+                attributes("{\"email\":\"someone@syncope.org\"}").
+                build();
+
+        AuthProfile profile = entityFactory.newEntity(AuthProfile.class);
+        profile.setOwner(owner);
+        profile.setImpersonationAccounts(List.of(
+                new ImpersonationAccount.Builder().impersonated("impersonated-at-rest").build()));
+        profile.setGoogleMfaAuthTokens(List.of(
+                new GoogleMfaAuthToken.Builder().token(654321).issueDate(LocalDateTime.now()).build()));
+        profile.setGoogleMfaAuthAccounts(List.of(new GoogleMfaAuthAccount.Builder().
+                id(7L).
+                name("account-at-rest").
+                username(owner).
+                secretKey("secret-key-at-rest").
+                validationCode(123456).
+                scratchCodes(List.of(1, 2)).
+                registrationDate(ZonedDateTime.now()).
+                build()));
+        profile.setMfaTrustedDevices(List.of(device));
+        profile.setWebAuthnDeviceCredentials(List.of(new WebAuthnDeviceCredential.Builder().
+                identifier("identifier-at-rest").
+                json("{\"credentialId\":\"identifier-at-rest\"}").
+                build()));
+        profile.setConsentDecisions(List.of(decision));
+        authProfileDAO.save(profile);
+        entityManager.flush();
+
+        for (String field : List.of(
+                "impersonationAccounts", "googleMfaAuthAccounts", "googleMfaAuthTokens",
+                "mfaTrustedDevices", "webAuthnDeviceCredentials", "waConsentDecisions")) {
+
+            String raw = rawField(field, owner);
+            assertFalse(raw.trim().startsWith("["), field + " must be stored encrypted");
+        }
+        assertFalse(rawField("googleMfaAuthAccounts", owner).contains("secret-key-at-rest"));
+        assertFalse(rawField("waConsentDecisions", owner).contains("someone@syncope.org"));
+
+        AuthProfile reloaded = authProfileDAO.findByOwner(owner).orElseThrow();
+        assertEquals("secret-key-at-rest", reloaded.getGoogleMfaAuthAccounts().getFirst().getSecretKey());
+        assertEquals("record-key-at-rest", reloaded.getMfaTrustedDevices().getFirst().getRecordKey());
+        assertEquals("{\"credentialId\":\"identifier-at-rest\"}",
+                reloaded.getWebAuthnDeviceCredentials().getFirst().getJson());
+    }
+
+    @Test
+    public void legacyPlaintextIsDecodedAndReencrypted() {
+        String owner = SecureRandomUtils.generateRandomUUID().toString();
+
+        createAuthProfileWithAccount(owner);
+        entityManager.flush();
+
+        // simulate a row written before encryption at rest was introduced
+        GoogleMfaAuthAccount legacy = new GoogleMfaAuthAccount.Builder().
+                id(42L).
+                name("legacy").
+                username(owner).
+                secretKey("legacy-secret-key").
+                validationCode(987654).
+                scratchCodes(List.of(7, 8)).
+                registrationDate(ZonedDateTime.now()).
+                build();
+        entityManager.createQuery("UPDATE " + JPAAuthProfile.class.getSimpleName()
+                + " e SET e.googleMfaAuthAccounts = :raw WHERE e.owner = :owner").
+                setParameter("raw", POJOHelper.serialize(List.of(legacy))).
+                setParameter("owner", owner).
+                executeUpdate();
+        entityManager.clear();
+
+        AuthProfile profile = authProfileDAO.findByOwner(owner).orElseThrow();
+        GoogleMfaAuthAccount account = profile.getGoogleMfaAuthAccounts().getFirst();
+        assertEquals(42L, account.getId());
+        assertEquals("legacy", account.getName());
+        assertEquals("legacy-secret-key", account.getSecretKey());
+        assertEquals(987654, account.getValidationCode());
+
+        // any subsequent update re-encrypts the row
+        profile.setGoogleMfaAuthAccounts(profile.getGoogleMfaAuthAccounts());
+        authProfileDAO.save(profile);
+        entityManager.flush();
+
+        String raw = rawField("googleMfaAuthAccounts", owner);
+        assertFalse(raw.trim().startsWith("["));
+        assertFalse(raw.contains("legacy-secret-key"));
+    }
+
+    private String rawField(final String field, final String owner) {
+        return entityManager.createQuery(
+                "SELECT e." + field + " FROM " + JPAAuthProfile.class.getSimpleName()
+                + " e WHERE e.owner = :owner", String.class).
+                setParameter("owner", owner).
+                getSingleResult();
     }
 
     private AuthProfile createAuthProfileWithToken(final String owner, final Integer otp) {

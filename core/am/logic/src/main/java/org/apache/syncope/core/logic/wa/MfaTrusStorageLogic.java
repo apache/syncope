@@ -33,6 +33,7 @@ import org.apache.syncope.core.persistence.api.dao.AuthProfileDAO;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.persistence.api.entity.am.AuthProfile;
 import org.apache.syncope.core.persistence.api.search.SyncopePage;
+import org.apache.syncope.core.provisioning.api.Sensitive;
 import org.apache.syncope.core.provisioning.api.data.AuthProfileDataBinder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -121,7 +122,7 @@ public class MfaTrusStorageLogic extends AbstractAuthProfileLogic {
     }
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.ANONYMOUS + "')")
-    public void create(final String owner, final MfaTrustedDevice device) {
+    public void create(final String owner, @Sensitive final MfaTrustedDevice device) {
         AuthProfile profile = authProfile(owner);
 
         List<MfaTrustedDevice> devices = profile.getMfaTrustedDevices();

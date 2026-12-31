@@ -27,15 +27,21 @@ import jakarta.persistence.UniqueConstraint;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.apache.syncope.common.lib.types.CipherAlgorithm;
 import org.apache.syncope.common.lib.wa.GoogleMfaAuthAccount;
 import org.apache.syncope.common.lib.wa.GoogleMfaAuthToken;
 import org.apache.syncope.common.lib.wa.ImpersonationAccount;
 import org.apache.syncope.common.lib.wa.MfaTrustedDevice;
 import org.apache.syncope.common.lib.wa.WAConsentDecision;
 import org.apache.syncope.common.lib.wa.WebAuthnDeviceCredential;
+import org.apache.syncope.core.persistence.api.ApplicationContextProvider;
+import org.apache.syncope.core.persistence.api.Encryptor;
+import org.apache.syncope.core.persistence.api.EncryptorManager;
 import org.apache.syncope.core.persistence.api.entity.am.AuthProfile;
 import org.apache.syncope.core.persistence.jpa.entity.AbstractGeneratedKeyEntity;
 import org.apache.syncope.core.provisioning.api.serialization.POJOHelper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Entity
 @Table(name = JPAAuthProfile.TABLE, uniqueConstraints =
@@ -45,6 +51,8 @@ public class JPAAuthProfile extends AbstractGeneratedKeyEntity implements AuthPr
     private static final long serialVersionUID = 57352617217394093L;
 
     public static final String TABLE = "AuthProfile";
+
+    protected static final Logger LOG = LoggerFactory.getLogger(JPAAuthProfile.class);
 
     protected static final TypeReference<List<GoogleMfaAuthToken>> GOOGLE_MFA_TOKENS_TYPEREF =
             new TypeReference<List<GoogleMfaAuthToken>>() {
@@ -91,6 +99,41 @@ public class JPAAuthProfile extends AbstractGeneratedKeyEntity implements AuthPr
     @Lob
     private String waConsentDecisions;
 
+    protected Encryptor encryptor() {
+        return ApplicationContextProvider.getApplicationContext().getBean(EncryptorManager.class).getInstance();
+    }
+
+    protected String encode(final List<?> value) {
+        if (value == null) {
+            return null;
+        }
+
+        try {
+            return encryptor().encode(POJOHelper.serialize(value), CipherAlgorithm.AES);
+        } catch (Exception e) {
+            LOG.error("Could not encrypt AuthProfile data", e);
+            throw new IllegalStateException("Could not encrypt AuthProfile data", e);
+        }
+    }
+
+    protected <T> List<T> decode(final String value, final TypeReference<List<T>> typeReference) {
+        if (value == null) {
+            return new ArrayList<>(0);
+        }
+
+        try {
+            String json = value.trim().startsWith("[")
+                    ? value
+                    : encryptor().decode(value, CipherAlgorithm.AES);
+            return Optional.ofNullable(json).
+                    map(v -> POJOHelper.deserialize(v, typeReference)).
+                    orElseGet(() -> new ArrayList<>(0));
+        } catch (Exception e) {
+            LOG.error("Could not decrypt AuthProfile data", e);
+            return new ArrayList<>(0);
+        }
+    }
+
     @Override
     public String getOwner() {
         return owner;
@@ -103,67 +146,61 @@ public class JPAAuthProfile extends AbstractGeneratedKeyEntity implements AuthPr
 
     @Override
     public List<GoogleMfaAuthToken> getGoogleMfaAuthTokens() {
-        return Optional.ofNullable(googleMfaAuthTokens).
-                map(v -> POJOHelper.deserialize(v, GOOGLE_MFA_TOKENS_TYPEREF)).orElseGet(() -> new ArrayList<>(0));
+        return decode(googleMfaAuthTokens, GOOGLE_MFA_TOKENS_TYPEREF);
     }
 
     @Override
     public void setGoogleMfaAuthTokens(final List<GoogleMfaAuthToken> tokens) {
-        googleMfaAuthTokens = POJOHelper.serialize(tokens);
+        googleMfaAuthTokens = encode(tokens);
     }
 
     @Override
     public List<GoogleMfaAuthAccount> getGoogleMfaAuthAccounts() {
-        return Optional.ofNullable(googleMfaAuthAccounts).
-                map(v -> POJOHelper.deserialize(v, GOOGLE_MFA_ACCOUNTS_TYPEREF)).orElseGet(() -> new ArrayList<>(0));
+        return decode(googleMfaAuthAccounts, GOOGLE_MFA_ACCOUNTS_TYPEREF);
     }
 
     @Override
     public void setGoogleMfaAuthAccounts(final List<GoogleMfaAuthAccount> accounts) {
-        googleMfaAuthAccounts = POJOHelper.serialize(accounts);
+        googleMfaAuthAccounts = encode(accounts);
     }
 
     @Override
     public List<MfaTrustedDevice> getMfaTrustedDevices() {
-        return Optional.ofNullable(mfaTrustedDevices).
-                map(v -> POJOHelper.deserialize(v, MFA_TRUSTED_DEVICE_TYPEREF)).orElseGet(() -> new ArrayList<>(0));
+        return decode(mfaTrustedDevices, MFA_TRUSTED_DEVICE_TYPEREF);
     }
 
     @Override
     public void setMfaTrustedDevices(final List<MfaTrustedDevice> devices) {
-        mfaTrustedDevices = POJOHelper.serialize(devices);
+        mfaTrustedDevices = encode(devices);
     }
 
     @Override
     public List<ImpersonationAccount> getImpersonationAccounts() {
-        return Optional.ofNullable(impersonationAccounts).
-                map(v -> POJOHelper.deserialize(v, IMPERSONATION_TYPEREF)).orElseGet(() -> new ArrayList<>(0));
+        return decode(impersonationAccounts, IMPERSONATION_TYPEREF);
     }
 
     @Override
     public void setImpersonationAccounts(final List<ImpersonationAccount> accounts) {
-        impersonationAccounts = POJOHelper.serialize(accounts);
+        impersonationAccounts = encode(accounts);
     }
 
     @Override
     public List<WebAuthnDeviceCredential> getWebAuthnDeviceCredentials() {
-        return Optional.ofNullable(webAuthnDeviceCredentials).
-                map(v -> POJOHelper.deserialize(v, WEBAUTHN_TYPEREF)).orElseGet(() -> new ArrayList<>(0));
+        return decode(webAuthnDeviceCredentials, WEBAUTHN_TYPEREF);
     }
 
     @Override
     public void setWebAuthnDeviceCredentials(final List<WebAuthnDeviceCredential> credentials) {
-        webAuthnDeviceCredentials = POJOHelper.serialize(credentials);
+        webAuthnDeviceCredentials = encode(credentials);
     }
 
     @Override
     public List<WAConsentDecision> getConsentDecisions() {
-        return Optional.ofNullable(waConsentDecisions).
-                map(v -> POJOHelper.deserialize(v, WA_CONSENT_DECISION_TYPEREF)).orElseGet(() -> new ArrayList<>(0));
+        return decode(waConsentDecisions, WA_CONSENT_DECISION_TYPEREF);
     }
 
     @Override
     public void setConsentDecisions(final List<WAConsentDecision> consentDecisions) {
-        waConsentDecisions = POJOHelper.serialize(consentDecisions);
+        waConsentDecisions = encode(consentDecisions);
     }
 }
