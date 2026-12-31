@@ -29,7 +29,7 @@ import org.apache.syncope.core.persistence.api.entity.PlainSchema;
 import org.apache.syncope.core.persistence.jpa.dao.SearchSupport.SearchView;
 import org.junit.jupiter.api.Test;
 
-public class PGJPASearchDAOTest {
+class PGJPASearchDAOTest {
 
     protected static PlainSchema schema(final AttrSchemaType type) {
         PlainSchema schema = mock(PlainSchema.class);
@@ -72,7 +72,7 @@ public class PGJPASearchDAOTest {
     }
 
     @Test
-    public void escapeIfString() {
+    void escapeIfString() {
         assertEquals(
                 "\"a''b\\\"c\\\\d\"",
                 PGJPAAnySearchDAO.escapeIfString("a'b\"c\\d", true));
@@ -82,14 +82,14 @@ public class PGJPASearchDAOTest {
     }
 
     @Test
-    public void escapeForLikeRegex() {
+    void escapeForLikeRegex() {
         assertEquals(
                 "a\\)\\\"''b\\\\c",
                 PGJPAAnySearchDAO.escapeForLikeRegex("a)\"'b\\c"));
     }
 
     @Test
-    public void dropdownValuesAreQuotedAndEscaped() {
+    void dropdownValuesAreQuotedAndEscaped() {
         assertEquals(
                 "jsonb_path_exists(testDropdown, '$[*] ? (@.stringValue == \"x''test\")')",
                 anyClause(AttrSchemaType.Dropdown, AttrCond.Type.EQ, "x'test"));
@@ -103,7 +103,7 @@ public class PGJPASearchDAOTest {
     }
 
     @Test
-    public void numericAndBooleanValuesAreNotQuotedOnlyWhenParsed() {
+    void numericAndBooleanValuesAreNotQuotedOnlyWhenParsed() {
         assertEquals(
                 "jsonb_path_exists(testDropdown, '$[*] ? (@.longValue == 42)')",
                 anyClause(AttrSchemaType.Long, AttrCond.Type.EQ, "42"));
@@ -125,7 +125,7 @@ public class PGJPASearchDAOTest {
     }
 
     @Test
-    public void realmDropdownValuesAreQuotedAndEscaped() {
+    void realmDropdownValuesAreQuotedAndEscaped() {
         assertEquals(
                 "jsonb_path_exists(r.plainAttrs, "
                 + "'$[*] ? (@.schema == \"testDropdown\").values[*] ? (@.stringValue == \"x''test\")')",

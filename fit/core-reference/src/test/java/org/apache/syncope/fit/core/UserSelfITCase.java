@@ -91,10 +91,16 @@ public class UserSelfITCase extends AbstractITCase {
         await().atMost(MAX_WAIT_SECONDS, TimeUnit.SECONDS).pollInterval(1, TimeUnit.SECONDS).until(() -> {
             PagedResult<NotificationTaskTO> tasks = TASK_SERVICE.search(new TaskQuery.Builder(TaskType.NOTIFICATION).
                     notification(notification).build());
-            return tasks.getResult().stream().filter(t -> t.getRecipients().contains(email) && !t.isExecuted()).
-                    findFirst().map(t -> TASK_SERVICE.execute(
-                            new ExecSpecs.Builder().key(t.getKey()).build()).getStatus() != null).
-                    orElse(false);
+            Optional<NotificationTaskTO> task = tasks.getResult().stream().
+                    filter(t -> t.getRecipients().contains(email)).
+                    findFirst();
+            if (task.isEmpty()) {
+                return false;
+            }
+            if (!task.get().isExecuted()) {
+                TASK_SERVICE.execute(new ExecSpecs.Builder().key(task.get().getKey()).build());
+            }
+            return true;
         });
         verifyMail("admin@syncope.apache.org", subject, email, MAX_WAIT_SECONDS);
     }
@@ -127,13 +133,38 @@ public class UserSelfITCase extends AbstractITCase {
     }
 
     @Test
+    public void failedSelfCreationDoesNotLeaveOrphanProcess() {
+        assumeTrue(IS_FLUXNOVA_ENABLED);
+
+        UserCR userCR = UserITCase.getUniqueSample("rollback@syncope.apache.org");
+        UserTO created = ANONYMOUS_CLIENT.getService(UserSelfService.class).
+                create(userCR).
+                readEntity(new GenericType<ProvisioningResult<UserTO>>() {
+                }).getEntity();
+        assertNotNull(created);
+        assertEquals("createApproval", created.getStatus());
+
+        PagedResult<UserRequestForm> formsBefore = USER_REQUEST_SERVICE.listForms(
+                new UserRequestQuery.Builder().build());
+
+        SyncopeClientException e = assertThrows(
+                SyncopeClientException.class,
+                () -> ANONYMOUS_CLIENT.getService(UserSelfService.class).
+                        create(UserITCase.getSample(userCR.getUsername())));
+        assertEquals(ClientExceptionType.EntityExists, e.getType());
+
+        PagedResult<UserRequestForm> formsAfter = USER_REQUEST_SERVICE.listForms(
+                new UserRequestQuery.Builder().build());
+        assertEquals(formsBefore.getTotalCount(), formsAfter.getTotalCount());
+    }
+
+    @Test
     public void createAndApprove() {
         assumeTrue(IS_FLUXNOVA_ENABLED);
 
         // 1. self-create user with membership: goes 'createApproval' with resources and membership but no propagation
         UserCR userCR = UserITCase.getUniqueSample("anonymous@syncope.apache.org");
-        userCR.getMemberships().add(
-                new MembershipTO.Builder("29f96485-729e-4d31-88a1-6fc60e4677f3").build());
+        userCR.getMemberships().add(new MembershipTO.Builder("29f96485-729e-4d31-88a1-6fc60e4677f3").build());
         userCR.getResources().add(RESOURCE_NAME_TESTDB);
 
         UserTO userTO = ANONYMOUS_CLIENT.getService(UserSelfService.class).
@@ -170,8 +201,7 @@ public class UserSelfITCase extends AbstractITCase {
 
         // 1. self-create user with membership: goes 'createApproval' with resources and membership but no propagation
         UserCR userCR = UserITCase.getUniqueSample("anonymous@syncope.apache.org");
-        userCR.getMemberships().add(
-                new MembershipTO.Builder("29f96485-729e-4d31-88a1-6fc60e4677f3").build());
+        userCR.getMemberships().add(new MembershipTO.Builder("29f96485-729e-4d31-88a1-6fc60e4677f3").build());
         userCR.getResources().add(RESOURCE_NAME_TESTDB);
         UserTO userTO = ANONYMOUS_CLIENT.getService(UserSelfService.class).
                 create(userCR).

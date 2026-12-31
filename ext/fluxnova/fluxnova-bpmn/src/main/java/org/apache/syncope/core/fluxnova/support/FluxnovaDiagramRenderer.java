@@ -52,7 +52,7 @@ import org.finos.fluxnova.bpm.model.bpmn.instance.di.Waypoint;
 /**
  * Renders a BPMN process definition to PNG using the BPMN DI information stored in the definition itself.
  * <p>
- * Unlike Flowable, Fluxnova does not generate a diagram resource when deploying a process definition, so
+ * Fluxnova does not generate a diagram resource when deploying a process definition, so
  * {@code RepositoryService#getProcessDiagram} returns {@code null} unless a diagram resource was explicitly
  * deployed; this renderer provides the missing diagram for the Console's view action.
  */

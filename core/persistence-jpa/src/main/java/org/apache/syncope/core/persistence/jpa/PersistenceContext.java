@@ -181,6 +181,7 @@ import org.apache.syncope.core.persistence.jpa.entity.task.JPATaskUtilsFactory;
 import org.apache.syncope.core.persistence.jpa.hibernate.DomainJCacheRegionFactory;
 import org.apache.syncope.core.persistence.jpa.spring.CommonEntityManagerFactoryConf;
 import org.apache.syncope.core.persistence.jpa.spring.DomainRoutingEntityManagerFactory;
+import org.apache.syncope.core.persistence.jpa.spring.DomainRoutingJpaTransactionManager;
 import org.apache.syncope.core.persistence.jpa.spring.MultiJarAwarePersistenceUnitPostProcessor;
 import org.apache.syncope.core.persistence.jpa.spring.SyncopeJPARepository;
 import org.apache.syncope.core.provisioning.api.ConnectorManager;
@@ -202,7 +203,6 @@ import org.springframework.core.io.ResourceLoader;
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.springframework.data.repository.core.RepositoryMetadata;
 import org.springframework.jndi.JndiObjectFactoryBean;
-import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.SharedEntityManagerCreator;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -263,8 +263,10 @@ public class PersistenceContext {
     @ConditionalOnMissingBean
     @Bean(name = "domainTransactionManager")
     @Primary
-    public PlatformTransactionManager domainTransactionManager(final EntityManagerFactory entityManagerFactory) {
-        return new JpaTransactionManager(entityManagerFactory);
+    public PlatformTransactionManager domainTransactionManager(
+            final DomainRoutingEntityManagerFactory entityManagerFactory) {
+
+        return new DomainRoutingJpaTransactionManager(entityManagerFactory);
     }
 
     @ConditionalOnMissingBean
