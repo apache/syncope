@@ -89,11 +89,18 @@ public class TaskJob extends Job {
         }
 
         String taskKey = (String) context.data().get(JobManager.TASK_KEY);
+        Set<SyncopeGrantedAuthority> authorities;
         try {
-            Set<SyncopeGrantedAuthority> authorities = AuthContextUtils.callAsAdmin(
+            authorities = AuthContextUtils.callAsAdmin(
                     context.domain(),
                     () -> authDataAccessor.getAuthorities(context.executor(), null));
+        } catch (RuntimeException e) {
+            LOG.error("Could not resolve authorities for executor {} of task {}", context.executor(), taskKey, e);
+            throw new JobExecutionException(
+                    "Could not resolve authorities for executor " + context.executor() + " of task " + taskKey, e);
+        }
 
+        try {
             AuthContextUtils.callAs(context.domain(), context.executor(), authorities, () -> {
                 try {
                     delegate(context, taskKey);

@@ -47,6 +47,8 @@ public class Neo4jSchedTask extends AbstractTask<SchedTask> implements SchedTask
             direction = Relationship.Direction.OUTGOING, cascadeUpdates = false)
     private Neo4jImplementation jobDelegate;
 
+    private String executor;
+
     private String cronExpression;
 
     @NotNull
@@ -70,6 +72,16 @@ public class Neo4jSchedTask extends AbstractTask<SchedTask> implements SchedTask
         checkType(jobDelegate, Neo4jImplementation.class);
         checkImplementationType(jobDelegate, IdRepoImplementationType.TASKJOB_DELEGATE);
         this.jobDelegate = (Neo4jImplementation) jobDelegate;
+    }
+
+    @Override
+    public String getExecutor() {
+        return executor;
+    }
+
+    @Override
+    public void setExecutor(final String executor) {
+        this.executor = executor;
     }
 
     @Override

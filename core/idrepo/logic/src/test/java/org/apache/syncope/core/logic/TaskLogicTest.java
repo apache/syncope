@@ -617,4 +617,52 @@ class TaskLogicTest {
         assertThrows(DelegatedAdministrationException.class, () -> logic.delete(TaskType.PULL, "pullTask"));
         verify(taskDAO, never()).delete(any());
     }
+
+    @Test
+    void createPullTaskPersistsCurrentUserAsExecutor() {
+        PullTaskTO taskTO = new PullTaskTO();
+        taskTO.setDestinationRealm("/");
+        TaskUtils taskUtils = mock(TaskUtils.class);
+        when(taskUtils.getType()).thenReturn(TaskType.PULL);
+        when(taskUtilsFactory.getInstance(taskTO)).thenReturn(taskUtils);
+
+        PullTask created = mock(PullTask.class);
+        when(created.getKey()).thenReturn("newPullTask");
+        when(binder.createSchedTask(taskTO, taskUtils)).thenReturn(created);
+        doReturn(created).when(taskDAO).save(created);
+        PullTaskTO resultTO = new PullTaskTO();
+        resultTO.setKey("newPullTask");
+        when(binder.getTaskTO(created, taskUtils, false)).thenReturn(resultTO);
+
+        LogicTestAuth.authenticate("user", SyncopeConstants.MASTER_DOMAIN,
+                Map.of(IdRepoEntitlement.TASK_CREATE, Set.of(SyncopeConstants.ROOT_REALM)));
+        logic.createSchedTask(TaskType.PULL, taskTO);
+
+        verify(created).setExecutor("user");
+        verify(jobManager).register(created, "user");
+    }
+
+    @Test
+    void updatePullTaskPersistsCurrentUserAsExecutor() {
+        PullTask task = pullTask("/");
+        TaskUtils taskUtils = mock(TaskUtils.class);
+        when(taskUtils.getType()).thenReturn(TaskType.PULL);
+        when(taskUtilsFactory.getInstance(task)).thenReturn(taskUtils);
+
+        PullTaskTO taskTO = new PullTaskTO();
+        taskTO.setKey("pullTask");
+        taskTO.setDestinationRealm("/");
+        PullTaskTO resultTO = new PullTaskTO();
+        resultTO.setKey("pullTask");
+        doReturn(task).when(taskDAO).save(task);
+        when(binder.getTaskTO(task, taskUtils, false)).thenReturn(resultTO);
+
+        LogicTestAuth.authenticate("user", SyncopeConstants.MASTER_DOMAIN,
+                Map.of(IdRepoEntitlement.TASK_UPDATE, Set.of(SyncopeConstants.ROOT_REALM)));
+        logic.updateSchedTask(TaskType.PULL, taskTO);
+
+        verify(binder).updateSchedTask(task, taskTO, taskUtils);
+        verify(task).setExecutor("user");
+        verify(jobManager).register(task, "user");
+    }
 }

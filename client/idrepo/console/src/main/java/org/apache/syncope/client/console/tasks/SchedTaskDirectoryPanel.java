@@ -156,6 +156,9 @@ public abstract class SchedTaskDirectoryPanel<T extends SchedTaskTO> extends Tas
     protected List<IColumn<T, String>> getTrailingFieldColumns() {
         List<IColumn<T, String>> columns = new ArrayList<>();
 
+        columns.add(new PropertyColumn<>(
+                new StringResourceModel("executor", this), "executor", "executor"));
+
         columns.add(new DatePropertyColumn<>(
                 new StringResourceModel("lastExec", this), null, "lastExec"));
 

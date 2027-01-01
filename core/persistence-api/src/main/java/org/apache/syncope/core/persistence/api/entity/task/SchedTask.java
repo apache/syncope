@@ -34,6 +34,10 @@ public interface SchedTask extends Task<SchedTask> {
 
     Implementation getJobDelegate();
 
+    String getExecutor();
+
+    void setExecutor(String executor);
+
     void setCronExpression(String cronExpression);
 
     String getCronExpression();
