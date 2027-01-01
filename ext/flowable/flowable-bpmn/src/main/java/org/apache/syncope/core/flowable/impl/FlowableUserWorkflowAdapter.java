@@ -62,6 +62,8 @@ import org.identityconnectors.framework.common.objects.SyncDeltaType;
 import org.springframework.beans.BeanUtils;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 public class FlowableUserWorkflowAdapter extends AbstractUserWorkflowAdapter implements WorkflowTaskManager {
 
@@ -551,58 +553,68 @@ public class FlowableUserWorkflowAdapter extends AbstractUserWorkflowAdapter imp
 
     @Override
     public UserWorkflowResult<String> executeNextTask(final WorkflowTaskExecInput workflowTaskExecInput) {
-        User user = userDAO.authFind(workflowTaskExecInput.getUserKey());
+        Authentication original = SecurityContextHolder.getContext().getAuthentication();
 
-        FlowableRuntimeUtils.checkInternalVariables(workflowTaskExecInput.getVariables());
+        try {
+            User user = userDAO.authFind(workflowTaskExecInput.getUserKey());
 
-        String procInstID = FlowableRuntimeUtils.getWFProcInstID(engine, user.getKey());
+            FlowableRuntimeUtils.checkInternalVariables(workflowTaskExecInput.getVariables());
 
-        Map<String, Object> variables = new HashMap<>();
-        variables.put(FlowableRuntimeUtils.USER_TO, dataBinder.getUserTO(user, true));
-        variables.putAll(workflowTaskExecInput.getVariables());
+            String procInstID = FlowableRuntimeUtils.getWFProcInstID(engine, user.getKey());
 
-        Set<String> performedTasks = doExecuteNextTask(procInstID, user, variables);
-        FlowableRuntimeUtils.updateStatus(engine, procInstID, user);
-        user = userDAO.save(user);
+            Map<String, Object> variables = new HashMap<>();
+            variables.put(FlowableRuntimeUtils.USER_TO, dataBinder.getUserTO(user, true));
+            variables.putAll(workflowTaskExecInput.getVariables());
 
-        publisher.publishEvent(
-                new EntityLifecycleEvent<>(this, SyncDeltaType.UPDATE, user, AuthContextUtils.getDomain()));
-
-        engine.getRuntimeService().setVariable(
-                procInstID, FlowableRuntimeUtils.USER_TO, dataBinder.getUserTO(user, true));
-
-        if (engine.getRuntimeService().createProcessInstanceQuery().
-                processInstanceId(procInstID).active().list().isEmpty()) {
-
-            userDAO.deleteById(user.getKey());
+            Set<String> performedTasks = doExecuteNextTask(procInstID, user, variables);
+            FlowableRuntimeUtils.updateStatus(engine, procInstID, user);
+            user = userDAO.save(user);
 
             publisher.publishEvent(
-                    new EntityLifecycleEvent<>(this, SyncDeltaType.DELETE, user, AuthContextUtils.getDomain()));
+                    new EntityLifecycleEvent<>(this, SyncDeltaType.UPDATE, user, AuthContextUtils.getDomain()));
 
-            if (!engine.getHistoryService().createHistoricProcessInstanceQuery().
-                    processInstanceId(procInstID).list().isEmpty()) {
+            engine.getRuntimeService().setVariable(
+                    procInstID, FlowableRuntimeUtils.USER_TO, dataBinder.getUserTO(user, true));
 
-                engine.getHistoryService().deleteHistoricProcessInstance(procInstID);
+            if (engine.getRuntimeService().createProcessInstanceQuery().
+                    processInstanceId(procInstID).active().list().isEmpty()) {
+
+                userDAO.deleteById(user.getKey());
+
+                publisher.publishEvent(
+                        new EntityLifecycleEvent<>(this, SyncDeltaType.DELETE, user, AuthContextUtils.getDomain()));
+
+                if (!engine.getHistoryService().createHistoricProcessInstanceQuery().
+                        processInstanceId(procInstID).list().isEmpty()) {
+
+                    engine.getHistoryService().deleteHistoricProcessInstance(procInstID);
+                }
+            } else {
+                @SuppressWarnings("unchecked")
+                PropagationByResource<String> propByRes = engine.getRuntimeService().
+                        getVariable(procInstID, FlowableRuntimeUtils.PROP_BY_RESOURCE, PropagationByResource.class);
+                @SuppressWarnings("unchecked")
+                PropagationByResource<Pair<String, String>> propByLinkedAccount =
+                        engine.getRuntimeService().getVariable(
+                                procInstID, FlowableRuntimeUtils.PROP_BY_LINKEDACCOUNT, PropagationByResource.class);
+
+                FlowableRuntimeUtils.saveForFormSubmit(
+                        engine,
+                        procInstID,
+                        dataBinder.getUserTO(user, true),
+                        null,
+                        null,
+                        propByRes,
+                        propByLinkedAccount);
             }
-        } else {
-            @SuppressWarnings("unchecked")
-            PropagationByResource<String> propByRes = engine.getRuntimeService().
-                    getVariable(procInstID, FlowableRuntimeUtils.PROP_BY_RESOURCE, PropagationByResource.class);
-            @SuppressWarnings("unchecked")
-            PropagationByResource<Pair<String, String>> propByLinkedAccount = engine.getRuntimeService().getVariable(
-                    procInstID, FlowableRuntimeUtils.PROP_BY_LINKEDACCOUNT, PropagationByResource.class);
 
-            FlowableRuntimeUtils.saveForFormSubmit(
-                    engine,
-                    procInstID,
-                    dataBinder.getUserTO(user, true),
-                    null,
-                    null,
-                    propByRes,
-                    propByLinkedAccount);
+            return new UserWorkflowResult<>(user.getKey(), null, performedTasks);
+        } catch (RuntimeException | Error e) {
+            // if a pending update fails, restore the original authentication
+            // so that a renamed username cannot leak into the current security context
+            SecurityContextHolder.getContext().setAuthentication(original);
+            throw e;
         }
-
-        return new UserWorkflowResult<>(user.getKey(), null, performedTasks);
     }
 
     protected static void navigateAvailableTasks(final FlowElement flow, final List<String> availableTasks) {

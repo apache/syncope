@@ -31,6 +31,7 @@ import org.apache.syncope.common.keymaster.client.api.model.JPADomain;
 import org.apache.syncope.common.lib.request.AnyObjectCR;
 import org.apache.syncope.common.lib.request.GroupCR;
 import org.apache.syncope.common.lib.request.UserCR;
+import org.apache.syncope.common.lib.request.UserUR;
 import org.apache.syncope.common.lib.types.CipherAlgorithm;
 import org.apache.syncope.core.persistence.api.DomainRegistry;
 import org.apache.syncope.core.persistence.api.content.ContentLoader;
@@ -47,10 +48,13 @@ import org.apache.syncope.core.persistence.jpa.PersistenceContext;
 import org.apache.syncope.core.persistence.jpa.StartupDomainLoader;
 import org.apache.syncope.core.provisioning.api.ConnectorManager;
 import org.apache.syncope.core.provisioning.api.ImplementationLookup;
+import org.apache.syncope.core.provisioning.api.PropagationByResource;
+import org.apache.syncope.core.provisioning.api.UserWorkflowResult;
 import org.apache.syncope.core.provisioning.api.data.AnyObjectDataBinder;
 import org.apache.syncope.core.provisioning.api.data.GroupDataBinder;
 import org.apache.syncope.core.provisioning.api.data.UserDataBinder;
 import org.apache.syncope.core.provisioning.api.notification.NotificationManager;
+import org.apache.syncope.core.spring.security.AuthContextUtils;
 import org.apache.syncope.core.spring.security.AuthDataAccessor;
 import org.apache.syncope.core.spring.security.SecurityContext;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -103,6 +107,23 @@ public class WorkflowTestContext {
 
             return null;
         }).when(dataBinder).create(any(User.class), any(UserCR.class));
+
+        doAnswer(ic -> {
+            User user = ic.getArgument(0);
+            UserUR userUR = ic.getArgument(1);
+
+            if (userUR.getUsername() != null && userUR.getUsername().getValue() != null) {
+                String oldUsername = user.getUsername();
+                user.setUsername(userUR.getUsername().getValue());
+                if (oldUsername.equals(AuthContextUtils.getUsername())) {
+                    AuthContextUtils.updateUsername(user.getUsername());
+                }
+            }
+
+            return new UserWorkflowResult.PropagationInfo(
+                    new PropagationByResource<>(),
+                    new PropagationByResource<>());
+        }).when(dataBinder).update(any(User.class), any(UserUR.class));
 
         return dataBinder;
     }
