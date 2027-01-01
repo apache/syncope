@@ -22,8 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
@@ -289,13 +289,64 @@ class IntAttrNameParserTest extends AbstractTest {
     }
 
     @Test
-    void invalid() {
-        try {
-            intAttrNameParser.parse("memberships.cn", AnyTypeKind.USER);
-            fail("This should not happen");
-        } catch (ParseException e) {
-            assertNotNull(e);
+    void externalUserSensitiveField() {
+        String[] sensitiveFields = { "token", "securityAnswer", "password", "passwordHistory",
+            "tokenExpireTime", "cipherAlgorithm", "mfa" };
+        for (String field : sensitiveFields) {
+            assertThrows(ParseException.class,
+                    () -> intAttrNameParser.parse("users[victor]." + field, AnyTypeKind.USER),
+                    "Field '" + field + "' should not be allowed in external user references");
         }
+    }
+
+    @Test
+    void externalGroupSensitiveField() {
+        String[] sensitiveFields = { "token", "securityAnswer", "password", "passwordHistory",
+            "tokenExpireTime", "cipherAlgorithm", "mfa" };
+        for (String field : sensitiveFields) {
+            assertThrows(ParseException.class,
+                    () -> intAttrNameParser.parse("groups[readers]." + field, AnyTypeKind.USER),
+                    "Field '" + field + "' should not be allowed in external group references");
+        }
+    }
+
+    @Test
+    void externalAnyObjectSensitiveField() {
+        String[] sensitiveFields = { "token", "securityAnswer", "password", "passwordHistory",
+            "tokenExpireTime", "cipherAlgorithm", "mfa" };
+        for (String field : sensitiveFields) {
+            assertThrows(ParseException.class,
+                    () -> intAttrNameParser.parse("anyObjects[hp]." + field, AnyTypeKind.USER),
+                    "Field '" + field + "' should not be allowed in external any object references");
+        }
+    }
+
+    @Test
+    void membershipSensitiveField() {
+        String[] sensitiveFields = { "token", "securityAnswer", "password", "passwordHistory",
+            "tokenExpireTime", "cipherAlgorithm", "mfa" };
+        for (String field : sensitiveFields) {
+            assertThrows(ParseException.class,
+                    () -> intAttrNameParser.parse("memberships[top]." + field, AnyTypeKind.USER),
+                    "Field '" + field + "' should not be allowed in membership references");
+        }
+    }
+
+    @Test
+    void relationshipSensitiveField() {
+        String[] sensitiveFields = { "token", "securityAnswer", "password", "passwordHistory",
+            "tokenExpireTime", "cipherAlgorithm", "mfa" };
+        for (String field : sensitiveFields) {
+            assertThrows(ParseException.class,
+                    () -> intAttrNameParser.parse("relationships[inclusion][hp]." + field, AnyTypeKind.USER),
+                    "Field '" + field + "' should not be allowed in relationship references");
+        }
+    }
+
+    @Test
+    void invalid() {
+        assertThrows(ParseException.class,
+                () -> intAttrNameParser.parse("memberships.cn", AnyTypeKind.USER));
     }
 
     @Test
@@ -334,12 +385,8 @@ class IntAttrNameParserTest extends AbstractTest {
         assertNull(intAttrName.getRelationshipInfo());
         assertNull(intAttrName.getExternalUser());
 
-        try {
-            intAttrNameParser.parse("groups[readers].cn");
-            fail("This should not happen");
-        } catch (ParseException e) {
-            assertNotNull(e);
-        }
+        assertThrows(ParseException.class,
+                () -> intAttrNameParser.parse("groups[readers].cn"));
     }
 
     @Test

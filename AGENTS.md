@@ -323,6 +323,8 @@ execution. Follow these patterns:
 - For time-dependent throttlers, override `now()` or inject a clock supplier instead of sleeping.
 - Respect Checkstyle `ImportOrder`: static imports first (alphabetical, separate group), then
   non-static imports alphabetically.
+- Prefer `assertThrows(ExceptionType.class, () -> ...)` over `try { ... fail(); } catch
+  (ExceptionType e) { ... }` when asserting that a method throws an exception.
 
 ## Build Commands
 
