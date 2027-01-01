@@ -31,6 +31,8 @@ public class OrderBySupport {
 
         protected String orderBy;
 
+        protected String plainSchema;
+
         protected boolean isEmpty() {
             return (select == null || select.isEmpty())
                     && (orderBy == null || orderBy.isEmpty());

@@ -28,6 +28,7 @@ import org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO;
 import org.apache.syncope.core.persistence.api.entity.AnyTypeClass;
 import org.apache.syncope.core.persistence.api.entity.AnyUtilsFactory;
 import org.apache.syncope.core.persistence.api.entity.PlainSchema;
+import org.apache.syncope.core.persistence.jpa.dao.JPASQLUtils;
 import org.apache.syncope.core.persistence.jpa.entity.JPAPlainSchema;
 import org.apache.syncope.core.persistence.jpa.entity.JPARealm;
 import org.apache.syncope.core.persistence.jpa.entity.anyobject.JPAAnyObject;
@@ -60,9 +61,12 @@ abstract class AbstractPlainSchemaRepoExt extends AbstractSchemaRepoExt implemen
     }
 
     protected boolean hasAttrs(final PlainSchema schema, final String hasAttrsQuery, final String hasAttrsAlias) {
+        String escapedSchemaKey = JPASQLUtils.escapeSqlString(
+                JPASQLUtils.escapeJsonString(schema.getKey()),
+                this instanceof MySQLPlainSchemaRepoExtImpl);
         Query query = entityManager.createNativeQuery("SELECT SUM(counts) FROM ("
                 + TABLES.stream().
-                        map(t -> hasAttrsQuery.replace("%TABLE%", t).replace("%SCHEMA%", schema.getKey())).
+                        map(t -> hasAttrsQuery.replace("%TABLE%", t).replace("%SCHEMA%", escapedSchemaKey)).
                         collect(Collectors.joining(" UNION ALL "))
                 + ")" + hasAttrsAlias);
 

@@ -23,7 +23,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.common.lib.types.AttrSchemaType;
 import org.apache.syncope.core.persistence.api.attrvalue.PlainAttrValidationManager;
 import org.apache.syncope.core.persistence.api.dao.GroupDAO;
@@ -60,14 +59,14 @@ public class MySQLJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
             return "JSON_TABLE(r.plainAttrs, '$[*]' COLUMNS ("
                     + "schemaz VARCHAR(255) PATH '$.schema', "
                     + "uniqueValue " + sqlType + " PATH '$.uniqueValue." + key(schema.getType()) + "'"
-                    + ")) AS " + schema.getKey();
+                    + ")) AS " + JPASQLUtils.quoteIdentifier(schema.getKey(), '`');
         }
 
         return "JSON_TABLE(r.plainAttrs, '$[*]' COLUMNS ("
                 + "schemaz VARCHAR(255) PATH '$.schema', "
                 + "NESTED PATH '$.values[*]' COLUMNS ("
                 + "valuez " + sqlType + " PATH '$." + key(schema.getType()) + "'"
-                + "))) AS " + schema.getKey();
+                + "))) AS " + JPASQLUtils.quoteIdentifier(schema.getKey(), '`');
     }
 
     public MySQLJPARealmSearchDAO(
@@ -89,10 +88,12 @@ public class MySQLJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
             final PlainSchema schema,
             final String fieldName) {
 
-        item.select = schema.getKey() + "."
+        String quotedSchemaKey = JPASQLUtils.quoteIdentifier(schema.getKey(), '`');
+        item.plainSchema = schema.getKey();
+        item.select = quotedSchemaKey + "."
                 + (schema.isUniqueConstraint() ? "uniqueValue" : "valuez")
-                + " AS " + schema.getKey();
-        item.orderBy = fieldName + ' ' + clause.getDirection().name();
+                + " AS " + quotedSchemaKey;
+        item.orderBy = JPASQLUtils.quoteIdentifier(fieldName, '`') + ' ' + clause.getDirection().name();
     }
 
     protected RealmSearchNode.Leaf filJSONAttrQuery(
@@ -111,12 +112,13 @@ public class MySQLJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
         boolean lower = isString && (cond.getType() == AttrCond.Type.IEQ || cond.getType() == AttrCond.Type.ILIKE);
         boolean binary = isString && !lower;
 
-        StringBuilder clause = new StringBuilder(schema.getKey()).
-                append(".schemaz=?").append(setParameter(parameters, cond.getSchema())).
+        String quotedSchemaKey = JPASQLUtils.quoteIdentifier(schema.getKey(), '`');
+        StringBuilder clause = new StringBuilder(quotedSchemaKey).
+                append(".schemaz=?").append(JPASQLUtils.setParameter(parameters, cond.getSchema())).
                 append(" AND ").
                 append(lower ? "LOWER(" : "").
                 append(binary ? "BINARY " : "").
-                append(schema.getKey()).append('.').
+                append(quotedSchemaKey).append('.').
                 append(schema.isUniqueConstraint()
                         ? "uniqueValue"
                         : "valuez").
@@ -173,7 +175,7 @@ public class MySQLJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
         }
 
         clause.append(lower ? "LOWER(" : "").
-                append('?').append(setParameter(parameters,
+                append('?').append(JPASQLUtils.setParameter(parameters,
                 cond.getType() == AttrCond.Type.LIKE || cond.getType() == AttrCond.Type.ILIKE
                 ? value
                 : typedValue)).
@@ -201,14 +203,16 @@ public class MySQLJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
             case ISNOTNULL -> {
                 return new AttrCondQuery(true, new RealmSearchNode.Leaf(
                         "JSON_SEARCH("
-                        + "r.plainAttrs, 'one', '" + checked.schema().getKey() + "', NULL, '$[*].schema'"
+                        + "r.plainAttrs, 'one', ?" + JPASQLUtils.setParameter(parameters, checked.schema().getKey())
+                        + ", NULL, '$[*].schema'"
                         + ") IS NOT NULL"));
             }
 
             case ISNULL -> {
                 return new AttrCondQuery(true, new RealmSearchNode.Leaf(
                         "JSON_SEARCH("
-                        + "r.plainAttrs, 'one', '" + checked.schema().getKey() + "', NULL, '$[*].schema'"
+                        + "r.plainAttrs, 'one', ?" + JPASQLUtils.setParameter(parameters, checked.schema().getKey())
+                        + ", NULL, '$[*].schema'"
                         + ") IS NULL"));
             }
 
@@ -224,8 +228,9 @@ public class MySQLJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
 
                     return new AttrCondQuery(true, new RealmSearchNode.Leaf(
                             "JSON_CONTAINS("
-                            + "r.plainAttrs, '" + POJOHelper.serialize(List.of(container)).replace("'", "''")
-                            + "')"));
+                            + "r.plainAttrs, ?" + JPASQLUtils.setParameter(
+                                    parameters, POJOHelper.serialize(List.of(container)))
+                            + ")"));
                 } else {
                     RealmSearchNode.Leaf node;
                     if (not && checked.schema().isMultivalue()) {
@@ -262,13 +267,10 @@ public class MySQLJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
                 ifPresent(pschema -> clause.append(",").append(from(pschema))));
 
         if (obs != null) {
-            obs.items.forEach(item -> {
-                String schema = StringUtils.substringBefore(item.orderBy, ' ');
-                if (StringUtils.isNotBlank(schema) && !plainSchemas.contains(schema)) {
-                    plainSchemaDAO.findById(schema).ifPresent(
-                            pschema -> clause.append(" LEFT OUTER JOIN ").append(from(pschema)).append(" ON 1=1"));
-                }
-            });
+            obs.items.stream().
+                    filter(item -> item.plainSchema != null && !plainSchemas.contains(item.plainSchema)).
+                    forEach(item -> plainSchemaDAO.findById(item.plainSchema).
+                            ifPresent(s -> clause.append(" LEFT OUTER JOIN ").append(from(s)).append(" ON 1=1")));
         }
 
         return clause.toString();

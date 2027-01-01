@@ -63,9 +63,10 @@ public class MySQLPlainSchemaRepoExtImpl extends AbstractPlainSchemaRepoExt {
 
         Query query = entityManager.createNativeQuery(
                 "SELECT COUNT(id) FROM " + JPARealm.TABLE
-                + " WHERE JSON_CONTAINS(plainAttrs, '" + POJOHelper.serialize(List.of(attr)).replace("'", "''") + "')"
-                + " AND id <> ?1");
-        query.setParameter(1, realmKey);
+                + " WHERE JSON_CONTAINS(plainAttrs, ?1)"
+                + " AND id <> ?2");
+        query.setParameter(1, POJOHelper.serialize(List.of(attr)));
+        query.setParameter(2, realmKey);
 
         return ((Number) query.getSingleResult()).longValue() > 0;
     }
@@ -84,9 +85,10 @@ public class MySQLPlainSchemaRepoExtImpl extends AbstractPlainSchemaRepoExt {
         Query query = entityManager.createNativeQuery(
                 "SELECT COUNT(id) FROM "
                 + new SearchSupport(anyUtils.anyTypeKind()).field().name()
-                + " WHERE JSON_CONTAINS(plainAttrs, '" + POJOHelper.serialize(List.of(attr)).replace("'", "''") + "')"
-                + " AND id <> ?1");
-        query.setParameter(1, anyKey);
+                + " WHERE JSON_CONTAINS(plainAttrs, ?1)"
+                + " AND id <> ?2");
+        query.setParameter(1, POJOHelper.serialize(List.of(attr)));
+        query.setParameter(2, anyKey);
 
         return ((Number) query.getSingleResult()).longValue() > 0;
     }

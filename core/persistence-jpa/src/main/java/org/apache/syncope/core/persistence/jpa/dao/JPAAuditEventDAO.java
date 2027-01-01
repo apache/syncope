@@ -151,12 +151,6 @@ public class JPAAuditEventDAO extends AbstractAuditEventDAO implements AuditEven
         return new AuditEventCriteriaBuilder().entityKey(entityKey, parameters);
     }
 
-    protected void fillWithParameters(final Query query, final List<Object> parameters) {
-        for (int i = 0; i < parameters.size(); i++) {
-            query.setParameter(i + 1, parameters.get(i));
-        }
-    }
-
     @Transactional(readOnly = true)
     @Override
     public long count(
@@ -182,7 +176,7 @@ public class JPAAuditEventDAO extends AbstractAuditEventDAO implements AuditEven
                         after(after, parameters).
                         build();
         Query query = entityManager.createNativeQuery(queryString);
-        fillWithParameters(query, parameters);
+        JPASQLUtils.fillWithParameters(query, parameters);
 
         return ((Number) query.getSingleResult()).longValue();
     }
@@ -223,7 +217,7 @@ public class JPAAuditEventDAO extends AbstractAuditEventDAO implements AuditEven
         }
 
         Query query = entityManager.createNativeQuery(queryString);
-        fillWithParameters(query, parameters);
+        JPASQLUtils.fillWithParameters(query, parameters);
 
         if (pageable.isPaged()) {
             query.setFirstResult(pageable.getPageSize() * pageable.getPageNumber());
