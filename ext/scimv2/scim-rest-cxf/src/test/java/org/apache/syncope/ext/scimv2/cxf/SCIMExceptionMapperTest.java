@@ -88,7 +88,7 @@ class SCIMExceptionMapperTest {
         Response response = mapper.toResponse(new IllegalStateException("boom"));
 
         assertEquals(Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(), response.getStatus());
-        assertEquals("IllegalStateException: boom", response.getEntity());
+        assertEquals("Internal server error", response.getEntity());
     }
 
     @Test

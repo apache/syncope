@@ -106,9 +106,7 @@ public class RestServiceExceptionMapper implements ExceptionMapper<Exception> {
         }
 
         return Optional.ofNullable(message).
-                orElseGet(() -> Optional.ofNullable(ex.getCause()).
-                map(Throwable::getMessage).
-                orElseGet(ex::getMessage));
+                orElse("A data integrity violation occurred");
     }
 
     @Override
@@ -184,12 +182,12 @@ public class RestServiceExceptionMapper implements ExceptionMapper<Exception> {
                 builder = Response.status(Response.Status.INTERNAL_SERVER_ERROR).
                         header(RESTHeaders.ERROR_CODE, ClientExceptionType.Unknown.name()).
                         header(RESTHeaders.ERROR_INFO, ClientExceptionType.Unknown.getInfoHeaderValue(
-                                ExceptionUtils.getRootCauseMessage(ex)));
+                                "Internal server error"));
 
                 ErrorTO error = new ErrorTO();
                 error.setStatus(Response.Status.INTERNAL_SERVER_ERROR.getStatusCode());
                 error.setType(ClientExceptionType.Unknown);
-                error.getElements().add(ExceptionUtils.getRootCauseMessage(ex));
+                error.getElements().add("Internal server error");
 
                 builder.entity(error);
             }
@@ -310,13 +308,13 @@ public class RestServiceExceptionMapper implements ExceptionMapper<Exception> {
             return builder(ClientExceptionType.Workflow, ExceptionUtils.getRootCauseMessage(ex));
         }
         if (ex instanceof PersistenceException) {
-            return builder(ClientExceptionType.GenericPersistence, ExceptionUtils.getRootCauseMessage(ex));
+            return builder(ClientExceptionType.GenericPersistence, "A persistence error occurred");
         }
         if (ibatisPersistenceException != null && ibatisPersistenceException.isAssignableFrom(ex.getClass())) {
             return builder(ClientExceptionType.Workflow, "Currently unavailable. Please try later.");
         }
         if (ex instanceof UncategorizedDataAccessException) {
-            return builder(ClientExceptionType.DataIntegrityViolation, ExceptionUtils.getRootCauseMessage(ex));
+            return builder(ClientExceptionType.DataIntegrityViolation, "A data integrity violation occurred");
         }
         if (ex instanceof ConfigurationException) {
             return builder(ClientExceptionType.InvalidConnIdConf, ExceptionUtils.getRootCauseMessage(ex));

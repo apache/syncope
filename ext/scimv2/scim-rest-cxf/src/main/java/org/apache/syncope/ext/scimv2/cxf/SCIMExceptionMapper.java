@@ -117,7 +117,7 @@ public class SCIMExceptionMapper implements ExceptionMapper<Exception> {
 
             builder = builder(ClientExceptionType.EntityExists, ExceptionUtils.getRootCauseMessage(ex));
         } else if (ex instanceof DataIntegrityViolationException || JPASYSTEM_EXCLASS.isAssignableFrom(ex.getClass())) {
-            builder = builder(ClientExceptionType.DataIntegrityViolation, ExceptionUtils.getRootCauseMessage(ex));
+            builder = builder(ClientExceptionType.DataIntegrityViolation, "A data integrity violation occurred");
         } else if (CONNECTOR_EXCLASS.isAssignableFrom(ex.getClass())) {
             builder = builder(ClientExceptionType.ConnectorException, ExceptionUtils.getRootCauseMessage(ex));
         } else {
@@ -140,7 +140,7 @@ public class SCIMExceptionMapper implements ExceptionMapper<Exception> {
             // ...or just report as InternalServerError
             if (builder == null) {
                 builder = Response.status(Response.Status.INTERNAL_SERVER_ERROR).
-                        entity(ExceptionUtils.getRootCauseMessage(ex));
+                        entity("Internal server error");
             }
         }
 
@@ -192,11 +192,11 @@ public class SCIMExceptionMapper implements ExceptionMapper<Exception> {
         if (ex instanceof WorkflowException) {
             return builder(ClientExceptionType.Workflow, ExceptionUtils.getRootCauseMessage(ex));
         } else if (PERSISTENCE_EXCLASS.isAssignableFrom(ex.getClass())) {
-            return builder(ClientExceptionType.GenericPersistence, ExceptionUtils.getRootCauseMessage(ex));
+            return builder(ClientExceptionType.GenericPersistence, "A persistence error occurred");
         } else if (IBATISPERSISTENCE_EXCLASS != null && IBATISPERSISTENCE_EXCLASS.isAssignableFrom(ex.getClass())) {
             return builder(ClientExceptionType.Workflow, "Currently unavailable. Please try later.");
         } else if (JPASYSTEM_EXCLASS.isAssignableFrom(ex.getClass())) {
-            return builder(ClientExceptionType.DataIntegrityViolation, ExceptionUtils.getRootCauseMessage(ex));
+            return builder(ClientExceptionType.DataIntegrityViolation, "A data integrity violation occurred");
         } else if (ex instanceof ConfigurationException) {
             return builder(ClientExceptionType.InvalidConnIdConf, ExceptionUtils.getRootCauseMessage(ex));
         } else if (ex instanceof ParsingValidationException) {

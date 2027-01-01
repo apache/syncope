@@ -74,6 +74,9 @@ public class MySQLJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
 
         obs.views.add(svs.field());
 
+        String quotedFieldName = JPASQLUtils.quoteIdentifier(fieldName, '`');
+        String escapedFieldName = JPASQLUtils.escapeSqlString(fieldName, true);
+        item.plainSchema = schema.getKey();
         item.select = new StringBuilder().append(schema.isUniqueConstraint()
                 ? "( SELECT JSON_UNQUOTE(JSON_EXTRACT(usa.attrUniqueValue, '$." + key(schema.getType()) + "')) "
                 : "( SELECT usa." + key(schema.getType())).
@@ -82,10 +85,10 @@ public class MySQLJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
                 append(" usa WHERE usa.any_id = ").
                 append(svs.field().alias()).
                 append(".any_id").
-                append(" AND usa.plainSchema ='").append(fieldName).append("'").
+                append(" AND usa.plainSchema ='").append(escapedFieldName).append("'").
                 append(" LIMIT 1").
-                append(") AS ").append(fieldName).toString();
-        item.orderBy = fieldName + ' ' + clause.getDirection().name();
+                append(") AS ").append(quotedFieldName).toString();
+        item.orderBy = quotedFieldName + ' ' + clause.getDirection().name();
     }
 
     protected AnySearchNode.Leaf filJSONAttrQuery(
@@ -105,7 +108,8 @@ public class MySQLJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
         boolean lower = (schema.getType() == AttrSchemaType.String || schema.getType() == AttrSchemaType.Enum)
                 && (cond.getType() == AttrCond.Type.IEQ || cond.getType() == AttrCond.Type.ILIKE);
 
-        StringBuilder clause = new StringBuilder("plainSchema=?").append(setParameter(parameters, cond.getSchema())).
+        StringBuilder clause = new StringBuilder("plainSchema=?").
+                append(JPASQLUtils.setParameter(parameters, cond.getSchema())).
                 append(" AND ").
                 append(lower ? "LOWER(" : "").
                 append(schema.isUniqueConstraint()
@@ -164,7 +168,7 @@ public class MySQLJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
         }
 
         clause.append(lower ? "LOWER(" : "").
-                append('?').append(setParameter(parameters, value)).
+                append('?').append(JPASQLUtils.setParameter(parameters, value)).
                 append(lower ? ")" : "");
 
         return new AnySearchNode.Leaf(from, clause.toString());
@@ -192,7 +196,7 @@ public class MySQLJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
                 return new AttrCondQuery(true, new AnySearchNode.Leaf(
                         svs.field(),
                         "JSON_SEARCH("
-                        + "plainAttrs, 'one', ?" + setParameter(parameters, checked.schema().getKey())
+                        + "plainAttrs, 'one', ?" + JPASQLUtils.setParameter(parameters, checked.schema().getKey())
                         + ", NULL, '$[*].schema'"
                         + ") IS NOT NULL"));
             }
@@ -201,7 +205,7 @@ public class MySQLJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
                 return new AttrCondQuery(true, new AnySearchNode.Leaf(
                         svs.field(),
                         "JSON_SEARCH("
-                        + "plainAttrs, 'one', ?" + setParameter(parameters, checked.schema().getKey())
+                        + "plainAttrs, 'one', ?" + JPASQLUtils.setParameter(parameters, checked.schema().getKey())
                         + ", NULL, '$[*].schema'"
                         + ") IS NULL"));
             }
@@ -219,7 +223,7 @@ public class MySQLJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
                     return new AttrCondQuery(true, new AnySearchNode.Leaf(
                             svs.field(),
                             "JSON_CONTAINS("
-                            + "plainAttrs, ?" + setParameter(
+                            + "plainAttrs, ?" + JPASQLUtils.setParameter(
                                     parameters, POJOHelper.serialize(List.of(container)))
                             + ")"));
                 } else {

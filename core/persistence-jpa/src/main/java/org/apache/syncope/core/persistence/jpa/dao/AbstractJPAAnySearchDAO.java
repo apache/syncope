@@ -79,17 +79,6 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
             + "lastChangeDate,lastModifier,status,changePwdDate,cipherAlgorithm,failedLogins,"
             + "lastLoginDate,mustChangePassword,suspended,username";
 
-    protected static int setParameter(final List<Object> parameters, final Object parameter) {
-        parameters.add(parameter);
-        return parameters.size();
-    }
-
-    protected static void fillWithParameters(final Query query, final List<Object> parameters) {
-        for (int i = 0; i < parameters.size(); i++) {
-            query.setParameter(i + 1, parameters.get(i));
-        }
-    }
-
     protected final EntityManager entityManager;
 
     protected AbstractJPAAnySearchDAO(
@@ -264,7 +253,7 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
         } else {
             clause.append('=');
         }
-        clause.append('?').append(setParameter(parameters, cond.getAnyTypeKey()));
+        clause.append('?').append(JPASQLUtils.setParameter(parameters, cond.getAnyTypeKey()));
 
         return new AnySearchNode.Leaf(defaultSV(svs), clause.toString());
     }
@@ -284,7 +273,7 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
         clause.append("SELECT any_id FROM ").
                 append(svs.auxClass().name()).
                 append(" WHERE anyTypeClass_id=?").
-                append(setParameter(parameters, cond.getAuxClass())).
+                append(JPASQLUtils.setParameter(parameters, cond.getAuxClass())).
                 append(')');
 
         return new AnySearchNode.Leaf(defaultSV(svs), clause.toString());
@@ -304,10 +293,10 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
         }
         clause.append("SELECT any_id ").append("FROM ").
                 append(svs.relationship().name()).
-                append(" WHERE type=?").append(setParameter(parameters, cond.getRelationshipTypeKey())).
+                append(" WHERE type=?").append(JPASQLUtils.setParameter(parameters, cond.getRelationshipTypeKey())).
                 append(" UNION SELECT right_any_id AS any_id FROM ").
                 append(svs.relationship().name()).
-                append(" WHERE type=?").append(setParameter(parameters, cond.getRelationshipTypeKey())).
+                append(" WHERE type=?").append(JPASQLUtils.setParameter(parameters, cond.getRelationshipTypeKey())).
                 append(')');
 
         return new AnySearchNode.Leaf(defaultSV(svs), clause.toString());
@@ -330,7 +319,7 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
         clause.append("SELECT DISTINCT any_id FROM ").
                 append(svs.relationship().name()).append(" WHERE ").
                 append(rightAnyObjects.stream().
-                        map(key -> "right_any_id=?" + setParameter(parameters, key)).
+                        map(key -> "right_any_id=?" + JPASQLUtils.setParameter(parameters, key)).
                         collect(Collectors.joining(" OR "))).
                 append(')');
 
@@ -346,7 +335,7 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
         List<String> groupKeys = check(cond);
 
         String subwhere = groupKeys.stream().
-                map(key -> "group_id=?" + setParameter(parameters, key)).
+                map(key -> "group_id=?" + JPASQLUtils.setParameter(parameters, key)).
                 collect(Collectors.joining(" OR "));
 
         StringBuilder clause = new StringBuilder("(");
@@ -380,7 +369,7 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
 
         clause.append("SELECT DISTINCT any_id FROM ").
                 append(svs.role().name()).append(" WHERE ").
-                append("role_id=?").append(setParameter(parameters, cond.getRole())).
+                append("role_id=?").append(JPASQLUtils.setParameter(parameters, cond.getRole())).
                 append(")) ");
 
         return new AnySearchNode.Leaf(defaultSV(svs), clause.toString());
@@ -403,13 +392,13 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
         clause.append("SELECT DISTINCT any_id FROM ").
                 append(svs.resource().name()).
                 append(" WHERE resource_id=?").
-                append(setParameter(parameters, cond.getResource()));
+                append(JPASQLUtils.setParameter(parameters, cond.getResource()));
 
         if (svs.anyTypeKind == AnyTypeKind.USER || svs.anyTypeKind == AnyTypeKind.ANY_OBJECT) {
             clause.append(" UNION SELECT DISTINCT any_id FROM ").
                     append(svs.groupResource().name()).
                     append(" WHERE resource_id=?").
-                    append(setParameter(parameters, cond.getResource()));
+                    append(JPASQLUtils.setParameter(parameters, cond.getResource()));
         }
 
         clause.append(')');
@@ -436,7 +425,7 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
         clause.append("SELECT DISTINCT group_id AS any_id FROM ").
                 append(new SearchSupport(AnyTypeKind.USER).membership().name()).append(" WHERE ").
                 append(members.stream().
-                        map(key -> "any_id=?" + setParameter(parameters, key)).
+                        map(key -> "any_id=?" + JPASQLUtils.setParameter(parameters, key)).
                         collect(Collectors.joining(" OR "))).
                 append(") ");
 
@@ -449,7 +438,7 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
         clause.append("SELECT DISTINCT group_id AS any_id FROM ").
                 append(new SearchSupport(AnyTypeKind.ANY_OBJECT).membership().name()).append(" WHERE ").
                 append(members.stream().
-                        map(key -> "any_id=?" + setParameter(parameters, key)).
+                        map(key -> "any_id=?" + JPASQLUtils.setParameter(parameters, key)).
                         collect(Collectors.joining(" OR "))).
                 append(')');
 
@@ -484,9 +473,11 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
                     }
                     clause.append(" LIKE ");
                     if (ignoreCase) {
-                        clause.append("LOWER(?").append(setParameter(parameters, cond.getExpression())).append(')');
+                        clause.append("LOWER(?").
+                                append(JPASQLUtils.setParameter(parameters, cond.getExpression())).
+                                append(')');
                     } else {
-                        clause.append('?').append(setParameter(parameters, cond.getExpression()));
+                        clause.append('?').append(JPASQLUtils.setParameter(parameters, cond.getExpression()));
                     }
                     if (this instanceof OracleJPAAnySearchDAO) {
                         clause.append(" ESCAPE '\\'");
@@ -508,9 +499,11 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
                 if (ignoreCase
                         && (schema.getType() == AttrSchemaType.String || schema.getType() == AttrSchemaType.Enum)) {
 
-                    clause.append("LOWER(?").append(setParameter(parameters, attrValue.getValue())).append(')');
+                    clause.append("LOWER(?").
+                            append(JPASQLUtils.setParameter(parameters, attrValue.getValue())).
+                            append(')');
                 } else {
-                    clause.append('?').append(setParameter(parameters, attrValue.getValue()));
+                    clause.append('?').append(JPASQLUtils.setParameter(parameters, attrValue.getValue()));
                 }
                 break;
 
@@ -520,7 +513,7 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
                 } else {
                     clause.append(">=");
                 }
-                clause.append('?').append(setParameter(parameters, attrValue.getValue()));
+                clause.append('?').append(JPASQLUtils.setParameter(parameters, attrValue.getValue()));
                 break;
 
             case GT:
@@ -529,7 +522,7 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
                 } else {
                     clause.append('>');
                 }
-                clause.append('?').append(setParameter(parameters, attrValue.getValue()));
+                clause.append('?').append(JPASQLUtils.setParameter(parameters, attrValue.getValue()));
                 break;
 
             case LE:
@@ -538,7 +531,7 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
                 } else {
                     clause.append("<=");
                 }
-                clause.append('?').append(setParameter(parameters, attrValue.getValue()));
+                clause.append('?').append(JPASQLUtils.setParameter(parameters, attrValue.getValue()));
                 break;
 
             case LT:
@@ -547,7 +540,7 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
                 } else {
                     clause.append('<');
                 }
-                clause.append('?').append(setParameter(parameters, attrValue.getValue()));
+                clause.append('?').append(JPASQLUtils.setParameter(parameters, attrValue.getValue()));
                 break;
         }
 
@@ -555,7 +548,9 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
                 from,
                 cond instanceof AnyCond
                         ? clause.toString()
-                        : from.alias() + ".schema_id='" + schema.getKey() + "' AND " + clause);
+                        : from.alias() + ".schema_id='"
+                        + JPASQLUtils.escapeSqlString(schema.getKey(), this instanceof MySQLJPAAnySearchDAO)
+                        + "' AND " + clause);
     }
 
     protected abstract AttrCondQuery getQuery(
@@ -622,7 +617,7 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
             }
 
             String realmKeysArg = realmKeys.stream().
-                    map(realmKey -> "?" + setParameter(parameters, realmKey)).
+                    map(realmKey -> "?" + JPASQLUtils.setParameter(parameters, realmKey)).
                     collect(Collectors.joining(","));
             return new AnySearchNode.Leaf(defaultSV(svs), "realm_id IN (" + realmKeysArg + ")");
         });
@@ -748,7 +743,7 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
 
         // 4. populate the search query with parameter values
         Query countQuery = entityManager.createNativeQuery(queryString);
-        fillWithParameters(countQuery, parameters);
+        JPASQLUtils.fillWithParameters(countQuery, parameters);
 
         // 5. execute the query and return the result
         return ((Number) countQuery.getSingleResult()).longValue();
@@ -920,7 +915,7 @@ abstract class AbstractJPAAnySearchDAO extends AbstractAnySearchDAO {
         }
 
         // 5. populate the search query with parameter values
-        fillWithParameters(query, parameters);
+        JPASQLUtils.fillWithParameters(query, parameters);
 
         // 6. prepare the result (avoiding duplicates)
         return buildResult(query.getResultList(), kind);
