@@ -57,6 +57,12 @@ public class IntAttrNameParser {
     protected static final CharSequence[] RESERVED_WORDS = {
         "groups", "users", "anyObjects", "memberships", "relationships" };
 
+    protected static void checkSensitiveField(final String fieldName) throws ParseException {
+        if (SensitiveFields.isSensitive(fieldName)) {
+            throw new ParseException("Field '" + fieldName + "' is not allowed in external references", 0);
+        }
+    }
+
     protected final PlainSchemaDAO plainSchemaDAO;
 
     protected final DerSchemaDAO derSchemaDAO;
@@ -111,36 +117,46 @@ public class IntAttrNameParser {
 
         matcher = EXTERNAL_GROUP_PATTERN.matcher(intAttrName);
         if (matcher.matches()) {
+            String fieldName = matcher.group(2);
+            checkSensitiveField(fieldName);
             result.withExternalGroup(matcher.group(1));
-            setFieldOrSchemaName(matcher.group(2), AnyTypeKind.GROUP, result);
+            setFieldOrSchemaName(fieldName, AnyTypeKind.GROUP, result);
             return result.build();
         }
 
         matcher = EXTERNAL_ANY_OBJECT_PATTERN.matcher(intAttrName);
         if (matcher.matches()) {
+            String fieldName = matcher.group(2);
+            checkSensitiveField(fieldName);
             result.withExternalAnyObject(matcher.group(1));
-            setFieldOrSchemaName(matcher.group(2), AnyTypeKind.ANY_OBJECT, result);
+            setFieldOrSchemaName(fieldName, AnyTypeKind.ANY_OBJECT, result);
             return result.build();
         }
 
         matcher = MEMBERSHIP_PATTERN.matcher(intAttrName);
         if (matcher.matches()) {
+            String fieldName = matcher.group(2);
+            checkSensitiveField(fieldName);
             result.withMembership(matcher.group(1));
-            setFieldOrSchemaName(matcher.group(2), AnyTypeKind.GROUP, result);
+            setFieldOrSchemaName(fieldName, AnyTypeKind.GROUP, result);
             return result.build();
         }
 
         matcher = EXTERNAL_USER_PATTERN.matcher(intAttrName);
         if (matcher.matches()) {
+            String fieldName = matcher.group(2);
+            checkSensitiveField(fieldName);
             result.withExternalUser(matcher.group(1));
-            setFieldOrSchemaName(matcher.group(2), AnyTypeKind.USER, result);
+            setFieldOrSchemaName(fieldName, AnyTypeKind.USER, result);
             return result.build();
         }
 
         matcher = RELATIONSHIP_PATTERN.matcher(intAttrName);
         if (matcher.matches()) {
+            String fieldName = matcher.group(3);
+            checkSensitiveField(fieldName);
             result.withRelationship(matcher.group(1), matcher.group(2));
-            setFieldOrSchemaName(matcher.group(3), AnyTypeKind.ANY_OBJECT, result);
+            setFieldOrSchemaName(fieldName, AnyTypeKind.ANY_OBJECT, result);
             return result.build();
         }
 

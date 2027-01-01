@@ -44,6 +44,7 @@ import org.apache.syncope.core.persistence.api.entity.PlainAttr;
 import org.apache.syncope.core.persistence.api.entity.Realm;
 import org.apache.syncope.core.persistence.api.utils.FormatUtils;
 import org.apache.syncope.core.provisioning.api.DerAttrHandler;
+import org.apache.syncope.core.provisioning.api.SensitiveFields;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.ReflectionUtils;
@@ -51,10 +52,6 @@ import org.springframework.util.ReflectionUtils;
 public class JexlContextBuilder {
 
     protected static final Logger LOG = LoggerFactory.getLogger(JexlContextBuilder.class);
-
-    private static final Set<String> IGNORE_FIELDS = Set.of(
-            "class", "serialVersionUID", "cipherAlgorithm", "password", "passwordHistory",
-            "securityAnswer", "mfa", "token", "tokenExpireTime");
 
     private static final Map<Class<?>, Set<Pair<PropertyDescriptor, Field>>> FIELD_CACHE =
             Collections.synchronizedMap(new HashMap<>());
@@ -81,7 +78,7 @@ public class JexlContextBuilder {
                 try {
                     for (PropertyDescriptor desc : Introspector.getBeanInfo(clazz).getPropertyDescriptors()) {
                         if (!desc.getName().startsWith("pc")
-                                && !IGNORE_FIELDS.contains(desc.getName())
+                                && !SensitiveFields.isSensitive(desc.getName())
                                 && !Collection.class.isAssignableFrom(desc.getPropertyType())
                                 && !Map.class.isAssignableFrom(desc.getPropertyType())
                                 && !desc.getPropertyType().isArray()) {
