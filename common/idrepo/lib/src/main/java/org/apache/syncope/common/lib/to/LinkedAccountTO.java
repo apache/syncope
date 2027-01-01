@@ -24,6 +24,8 @@ import java.util.Set;
 import java.util.TreeSet;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.apache.syncope.common.lib.Attr;
 
 public class LinkedAccountTO implements EntityTO {
@@ -168,6 +170,18 @@ public class LinkedAccountTO implements EntityTO {
                 append(username, other.username).
                 append(suspended, other.suspended).
                 append(plainAttrs, other.plainAttrs).
+                build();
+    }
+
+    @Override
+    public String toString() {
+        return new ToStringBuilder(this, ToStringStyle.SIMPLE_STYLE).
+                append(key).
+                append(connObjectKeyValue).
+                append(resource).
+                append(username).
+                append(suspended).
+                append(plainAttrs).
                 build();
     }
 }
