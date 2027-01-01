@@ -35221,6 +35221,9 @@
         },
         {
           "name": "taskDAO"
+        },
+        {
+          "name": "userDAO"
         }
       ]
     },
