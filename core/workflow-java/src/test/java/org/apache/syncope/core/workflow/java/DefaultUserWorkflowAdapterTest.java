@@ -20,16 +20,29 @@ package org.apache.syncope.core.workflow.java;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import org.apache.commons.lang3.tuple.Pair;
+import org.apache.syncope.common.lib.SyncopeConstants;
+import org.apache.syncope.common.lib.request.StringReplacePatchItem;
 import org.apache.syncope.common.lib.request.UserCR;
+import org.apache.syncope.common.lib.request.UserUR;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.core.persistence.api.attrvalue.InvalidEntityException;
 import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.user.User;
 import org.apache.syncope.core.provisioning.api.UserWorkflowResult;
+import org.apache.syncope.core.spring.security.AuthContextUtils;
+import org.apache.syncope.core.spring.security.SyncopeAuthenticationDetails;
+import org.apache.syncope.core.spring.security.SyncopeGrantedAuthority;
 import org.apache.syncope.core.workflow.api.UserWorkflowAdapter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 
 @Transactional
@@ -75,7 +88,7 @@ class DefaultUserWorkflowAdapterTest extends AbstractTest {
     }
 
     @Test
-    public void createWithManagerFromDifferentRealm() {
+    void createWithManagerFromDifferentRealm() {
         User manager = userDAO.findByUsername("puccini").orElseThrow();
 
         UserCR userCR = new UserCR();
@@ -88,5 +101,63 @@ class DefaultUserWorkflowAdapterTest extends AbstractTest {
 
         User user = userDAO.findById(result.getResult().getLeft()).orElseThrow();
         assertEquals(userCR.getUsername(), user.getUsername());
+    }
+
+    @Test
+    void selfRenameRejectedKeepsAuthContext() {
+        String username = "renameme" + System.nanoTime();
+        UserCR userCR = new UserCR();
+        userCR.setUsername(username);
+        userCR.setRealm("/even/two");
+        userCR.setPassword("password123");
+        User user = userDAO.findById(uwfAdapter.create(userCR, "admin", "test").getResult().getLeft()).orElseThrow();
+
+        Authentication original = SecurityContextHolder.getContext().getAuthentication();
+        List<GrantedAuthority> authorities = List.of(
+                new SyncopeGrantedAuthority(IdRepoEntitlement.USER_UPDATE, "/even"));
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                username, "FAKE_PASSWORD", authorities);
+        auth.setDetails(new SyncopeAuthenticationDetails(SyncopeConstants.MASTER_DOMAIN, null));
+        SecurityContextHolder.getContext().setAuthentication(auth);
+        try {
+            UserUR userUR = new UserUR.Builder(user.getKey()).
+                    username(new StringReplacePatchItem.Builder().value("admin").build()).
+                    build();
+
+            assertThrows(InvalidEntityException.class, () -> uwfAdapter.update(userUR, null, username, "test"));
+            assertEquals(username, AuthContextUtils.getUsername());
+        } finally {
+            SecurityContextHolder.getContext().setAuthentication(original);
+        }
+    }
+
+    @Test
+    void selfRenameUpdatesAuthContextAfterSuccess() {
+        String username = "renameme" + System.nanoTime();
+        UserCR userCR = new UserCR();
+        userCR.setUsername(username);
+        userCR.setRealm("/even/two");
+        userCR.setPassword("password123");
+        User user = userDAO.findById(uwfAdapter.create(userCR, "admin", "test").getResult().getLeft()).orElseThrow();
+
+        String newUsername = username + "new";
+        Authentication original = SecurityContextHolder.getContext().getAuthentication();
+        List<GrantedAuthority> authorities = List.of(
+                new SyncopeGrantedAuthority(IdRepoEntitlement.USER_UPDATE, "/even"));
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                username, "FAKE_PASSWORD", authorities);
+        auth.setDetails(new SyncopeAuthenticationDetails(SyncopeConstants.MASTER_DOMAIN, null));
+        SecurityContextHolder.getContext().setAuthentication(auth);
+        try {
+            UserUR userUR = new UserUR.Builder(user.getKey()).
+                    username(new StringReplacePatchItem.Builder().value(newUsername).build()).
+                    build();
+
+            uwfAdapter.update(userUR, null, username, "test");
+            assertEquals(newUsername, AuthContextUtils.getUsername());
+            assertTrue(userDAO.findByUsername(newUsername).isPresent());
+        } finally {
+            SecurityContextHolder.getContext().setAuthentication(original);
+        }
     }
 }
