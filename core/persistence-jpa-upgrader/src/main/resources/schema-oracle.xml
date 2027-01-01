@@ -551,6 +551,7 @@ under the License.
       <column name="active" type="bit"/>
       <column name="cronExpression" type="varchar" size="255"/>
       <column name="description" type="varchar" size="255"/>
+      <column name="executor" type="varchar" size="255"/>
       <column name="name" type="varchar" not-null="true" size="255"/>
       <column name="concurrentSettings" type="clob" size="-1"/>
       <column name="matchingRule" type="varchar" size="20"/>
@@ -607,6 +608,7 @@ under the License.
       <column name="active" type="bit"/>
       <column name="cronExpression" type="varchar" size="255"/>
       <column name="description" type="varchar" size="255"/>
+      <column name="executor" type="varchar" size="255"/>
       <column name="name" type="varchar" not-null="true" size="255"/>
       <column name="continueOnError" type="bit"/>
       <column name="saveExecs" type="bit"/>
@@ -885,6 +887,7 @@ under the License.
       <column name="active" type="bit"/>
       <column name="cronExpression" type="varchar" size="255"/>
       <column name="description" type="varchar" size="255"/>
+      <column name="executor" type="varchar" size="255"/>
       <column name="name" type="varchar" not-null="true" size="255"/>
       <column name="concurrentSettings" type="clob" size="-1"/>
       <column name="matchingRule" type="varchar" size="20"/>
@@ -963,6 +966,7 @@ under the License.
       <column name="active" type="bit"/>
       <column name="cronExpression" type="varchar" size="255"/>
       <column name="description" type="varchar" size="255"/>
+      <column name="executor" type="varchar" size="255"/>
       <column name="name" type="varchar" not-null="true" size="255"/>
       <column name="concurrentSettings" type="clob" size="-1"/>
       <column name="matchingRule" type="varchar" size="20"/>
@@ -1244,6 +1248,7 @@ under the License.
       <column name="active" type="bit"/>
       <column name="cronExpression" type="varchar" size="255"/>
       <column name="description" type="varchar" size="255"/>
+      <column name="executor" type="varchar" size="255"/>
       <column name="name" type="varchar" not-null="true" size="255"/>
       <column name="JOBDELEGATE_ID" type="varchar" size="255"/>
       <fk to-table="Implementation" column="JOBDELEGATE_ID"/>

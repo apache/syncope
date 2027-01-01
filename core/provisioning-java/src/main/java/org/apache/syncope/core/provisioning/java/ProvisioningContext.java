@@ -1125,7 +1125,8 @@ public class ProvisioningContext {
             final UserDAO userDAO,
             final ImplementationDAO implementationDAO,
             final SyncopeTaskScheduler scheduler,
-            final TemplateUtils templateUtils) {
+            final TemplateUtils templateUtils,
+            final SecurityProperties securityProperties) {
 
         return new TaskDataBinderImpl(
                 realmSearchDAO,
@@ -1137,7 +1138,8 @@ public class ProvisioningContext {
                 entityFactory,
                 scheduler,
                 taskUtilsFactory,
-                templateUtils);
+                templateUtils,
+                securityProperties);
     }
 
     @ConditionalOnMissingBean

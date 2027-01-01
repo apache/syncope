@@ -35,6 +35,9 @@ public abstract class AbstractSchedTask extends AbstractTask<SchedTask> implemen
     @ManyToOne(optional = false)
     private JPAImplementation jobDelegate;
 
+    @Column
+    private String executor;
+
     private String cronExpression;
 
     @Column(unique = true, nullable = false)
@@ -55,6 +58,16 @@ public abstract class AbstractSchedTask extends AbstractTask<SchedTask> implemen
         checkType(jobDelegate, JPAImplementation.class);
         checkImplementationType(jobDelegate, IdRepoImplementationType.TASKJOB_DELEGATE);
         this.jobDelegate = (JPAImplementation) jobDelegate;
+    }
+
+    @Override
+    public String getExecutor() {
+        return executor;
+    }
+
+    @Override
+    public void setExecutor(final String executor) {
+        this.executor = executor;
     }
 
     @Override

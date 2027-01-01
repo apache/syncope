@@ -31,6 +31,8 @@ public class SchedTaskTO extends TaskTO implements NamedEntityTO {
 
     private static final long serialVersionUID = -5722284116974636425L;
 
+    private String executor;
+
     private String cronExpression;
 
     private String jobDelegate;
@@ -51,6 +53,15 @@ public class SchedTaskTO extends TaskTO implements NamedEntityTO {
     @Override
     public String getDiscriminator() {
         return getClass().getName();
+    }
+
+    @Schema(accessMode = Schema.AccessMode.READ_ONLY)
+    public String getExecutor() {
+        return executor;
+    }
+
+    public void setExecutor(final String executor) {
+        this.executor = executor;
     }
 
     public String getCronExpression() {
@@ -118,6 +129,7 @@ public class SchedTaskTO extends TaskTO implements NamedEntityTO {
     public int hashCode() {
         return new HashCodeBuilder().
                 appendSuper(super.hashCode()).
+                append(executor).
                 append(cronExpression).
                 append(jobDelegate).
                 append(name).
@@ -142,6 +154,7 @@ public class SchedTaskTO extends TaskTO implements NamedEntityTO {
         final SchedTaskTO other = (SchedTaskTO) obj;
         return new EqualsBuilder().
                 appendSuper(super.equals(obj)).
+                append(executor, other.executor).
                 append(cronExpression, other.cronExpression).
                 append(jobDelegate, other.jobDelegate).
                 append(name, other.name).

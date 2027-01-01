@@ -251,6 +251,7 @@ class TaskTest extends AbstractTest {
         task.setCronExpression("BLA BLA");
         task.setMatchingRule(MatchingRule.UPDATE);
         task.setUnmatchingRule(UnmatchingRule.PROVISION);
+        task.setExecutor("restricted");
 
         // now adding InboundActions
         Implementation inboundActions = entityFactory.newEntity(Implementation.class);
@@ -286,6 +287,7 @@ class TaskTest extends AbstractTest {
 
         PullTask actual = (PullTask) taskDAO.findById(TaskType.PULL, task.getKey()).orElseThrow();
         assertEquals(task, actual);
+        assertEquals("restricted", actual.getExecutor());
     }
 
     @Test
