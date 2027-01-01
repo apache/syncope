@@ -35199,6 +35199,9 @@
           "name": "accessTokenManager"
         },
         {
+          "name": "anyObjectDAO"
+        },
+        {
           "name": "anyTypeDAO"
         },
         {
@@ -35209,6 +35212,9 @@
         },
         {
           "name": "entityFactory"
+        },
+        {
+          "name": "groupDAO"
         },
         {
           "name": "inboundMatcher"

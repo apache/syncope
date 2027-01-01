@@ -530,10 +530,15 @@ under the License.
         </plugins>
 
         <resources combine.children="append">
-          <!-- Filtering is required: the test content contains placeholders such as ${testds.port} inside JSON. -->
+          <!--
+            Filtering is required: the test content contains placeholders such as ${testds.port} inside JSON.
+            The files are stored under domains/fit because Native Image embeds both copies when the same resource
+            path also exists in a dependency JAR (the production domains/MasterContent.xml from
+            syncope-core-persistence-jpa) and resolves the JAR one at run time.
+          -->
           <resource>
             <directory>${basedir}/../../core/persistence-jpa/src/test/resources/domains</directory>
-            <targetPath>${project.build.outputDirectory}/domains</targetPath>
+            <targetPath>${project.build.outputDirectory}/domains/fit</targetPath>
             <filtering>true</filtering>
           </resource>
           <!--

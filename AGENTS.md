@@ -494,9 +494,10 @@ The first run starts from an empty
 the collected metadata. Review/filter the result before merging it into
 `docker/core-native/src/main/resources/META-INF/native-image/`, because the native build only reads
 configuration from that explicitly configured directory. Resources opened through Spring's `ResourceLoader` are
-not always captured by the tracing agent: check that `META-INF/groovy.whitelist`, `passay.properties`,
-`domains/TwoContent.xml` and `domains/TwoKeymasterConfParams.json` are still present after a regeneration. The
-`java.io.ByteArrayInputStream(byte[])` reflection entry used by the `Two` domain content loader must also be kept.
+not always captured by the tracing agent: check that `META-INF/groovy.whitelist`, `passay.properties`, the
+`domains/.*` pattern in `resource-config.json` (needed for the FIT bootstrap files under `domains/fit/`) and the
+`domains/TwoContent.xml` / `domains/TwoKeymasterConfParams.json` entries are still present after a regeneration.
+The `java.io.ByteArrayInputStream(byte[])` reflection entry used by the `Two` domain content loader must also be kept.
 
 #### Native Core FITs
 
@@ -507,22 +508,44 @@ test; PostgreSQL and the native Core are started with the Docker Maven plugin, a
 deployed on the Cargo-managed Tomcat. Both containers use host networking so the image can reach PostgreSQL at
 `localhost:5432` and the connector server at `localhost:4554` while the tests reach Core at `localhost:8080`.
 
-The image must first be built with the FIT bootstrap content baked into its classpath (with `GRAALVM_HOME`
-pointing to a GraalVM JDK):
+Prerequisites: a running Docker daemon, project artifacts and the shared FIT fixtures installed in the local
+repository, JDK 25 for the Maven runs and a GraalVM JDK 25 (`GRAALVM_HOME`) for building the native image.
+Install first, as for any FIT job, then build the FIT-only image with the bootstrap content baked into its
+classpath, and finally run the tests:
 
 ```bash
+# 1. Install project artifacts and shared FIT fixtures (once, and after production changes)
+mvn -U -T 1C -P 'skipTests,all'
+
+# 2. Build the FIT-only native Core image (required after Core or native-image metadata changes)
 JAVA_HOME="$GRAALVM_HOME" PATH="$GRAALVM_HOME/bin:$PATH" \
   mvn -pl docker/core-native -Pdocker,native-core-fit \
-  -DskipTests -Dmodernizer.skip=true -Drat.skip=true -Dcheckstyle.skip=true package
+  -DskipTests -Dmodernizer.skip=true -Drat.skip=true -Dcheckstyle.skip=true \
+  -Dmaven.build.cache.enabled=false package
 
-mvn -f fit/core-native-reference/pom.xml verify
+# 3. Run all native Core FITs
+mvn -f fit/core-native-reference/pom.xml verify \
+  -Dinvoker.streamLogs=true -Dmodernizer.skip=true -Drat.skip=true \
+  -Dcheckstyle.skip=true -Djacoco.skip=true -Dmaven.build.cache.enabled=false
+
+# 4. Run one or several ITs (-Dit.test is failsafe; -Dtest only reaches surefire)
+mvn -f fit/core-native-reference/pom.xml verify -Dit.test=AttrRepoITCase
+mvn -f fit/core-native-reference/pom.xml verify -Dit.test='AttrRepoITCase,UserITCase'
 ```
 
 The `native-core-fit` profile copies `core/persistence-jpa/src/test/resources/domains/*.xml` and `.json` plus
-`fit/core-native-reference/src/main/fit-resources` into the native image classpath, so startup reads
-`classpath:domains/MasterContent.xml` and `classpath:domains/MasterKeymasterConfParams.json` as in the JVM Core
-FITs. The runtime properties mounted into `/opt/syncope/conf/` mirror `core-embedded.properties`; endpoint
-overrides are supplied as system properties with the JVM FIT addresses as defaults.
+`fit/core-native-reference/src/main/fit-resources` into the native image classpath. The test bootstrap files are
+placed under `domains/fit/` rather than `domains/`: Native Image also embeds the production
+`domains/MasterContent.xml` and `domains/MasterKeymasterConfParams.json` from `syncope-core-persistence-jpa`, and
+would resolve that copy at run time. `fit/core-native-reference/src/main/resources/core-postgresql.properties`
+therefore points the domain `content` / `keymasterConfParams` properties to `classpath:domains/fit/`. That file
+and `core-native-fit.properties` are mounted into `/opt/syncope/conf/` at run time: changes to them do not require
+rebuilding the native image, while changes to Core classes or files under `docker/core-native` do.
+
+When a run fails with `MissingReflectionRegistrationError`, the Native Image error message includes the exact
+`type` / `fields` (or `methods`) JSON entry to add to
+`docker/core-native/src/main/resources/META-INF/native-image/reachability-metadata.json` - add it and rebuild the
+image. Test reports are written to `fit/core-native-reference/target/failsafe-reports/`.
 
 ### Profiles
 
