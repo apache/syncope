@@ -19,6 +19,7 @@
 package org.apache.syncope.core.provisioning.java.pushpull;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -26,19 +27,25 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import org.apache.syncope.common.lib.types.ConflictResolutionAction;
 import org.apache.syncope.common.lib.types.TaskType;
 import org.apache.syncope.common.lib.types.ThreadPoolSettings;
 import org.apache.syncope.core.persistence.api.entity.Any;
 import org.apache.syncope.core.persistence.api.entity.AnyType;
+import org.apache.syncope.core.persistence.api.entity.task.PullTask;
 import org.apache.syncope.core.persistence.api.entity.task.PushTask;
 import org.apache.syncope.core.provisioning.api.job.JobExecutionException;
 import org.apache.syncope.core.provisioning.api.pushpull.AnyPushResultHandler;
+import org.apache.syncope.core.provisioning.api.pushpull.InboundActions;
 import org.apache.syncope.core.provisioning.api.pushpull.ProvisioningProfile;
 import org.apache.syncope.core.provisioning.api.pushpull.PushActions;
+import org.apache.syncope.core.provisioning.api.pushpull.SyncopePullResultHandler;
 import org.apache.syncope.core.provisioning.api.pushpull.SyncopePushExecutor;
+import org.apache.syncope.core.spring.security.DelegatedAdministrationException;
 import org.junit.jupiter.api.Test;
 
 class SyncopeResultHandlerDispatcherTest {
@@ -155,6 +162,48 @@ class SyncopeResultHandlerDispatcherTest {
         assertTrue(dispatcher.handle(mockAny("first")));
 
         // no executor involved: shutdown() has nothing to wait for
+        dispatcher.shutdown();
+    }
+
+    private static class TestDispatcher
+            extends SyncopeResultHandlerDispatcher<PullTask, InboundActions, SyncopePullResultHandler> {
+
+        TestDispatcher() {
+            tpte = Optional.empty();
+        }
+
+        void add(final FutureTask<?> task) {
+            futures.add(task);
+        }
+    }
+
+    @Test
+    void shutdownRethrowsDelegatedAdministrationException() throws Exception {
+        DelegatedAdministrationException denial =
+                new DelegatedAdministrationException("/odd", "USER", "userKey");
+        FutureTask<Void> task = new FutureTask<>(() -> {
+            throw denial;
+        });
+        task.run();
+
+        TestDispatcher dispatcher = new TestDispatcher();
+        dispatcher.add(task);
+
+        DelegatedAdministrationException thrown =
+                assertThrows(DelegatedAdministrationException.class, dispatcher::shutdown);
+        assertSame(denial, thrown);
+    }
+
+    @Test
+    void shutdownIgnoresOtherErrors() throws Exception {
+        FutureTask<Void> task = new FutureTask<>(() -> {
+            throw new IllegalStateException("failure");
+        });
+        task.run();
+
+        TestDispatcher dispatcher = new TestDispatcher();
+        dispatcher.add(task);
+
         dispatcher.shutdown();
     }
 }

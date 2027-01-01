@@ -35,6 +35,7 @@ import org.apache.syncope.common.lib.to.LinkedAccountTO;
 import org.apache.syncope.common.lib.to.Provision;
 import org.apache.syncope.common.lib.to.ProvisioningReport;
 import org.apache.syncope.common.lib.to.UserTO;
+import org.apache.syncope.common.lib.types.AnyEntitlement;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.MatchType;
 import org.apache.syncope.common.lib.types.MatchingRule;
@@ -42,7 +43,6 @@ import org.apache.syncope.common.lib.types.OpEvent;
 import org.apache.syncope.common.lib.types.PatchOperation;
 import org.apache.syncope.common.lib.types.ResourceOperation;
 import org.apache.syncope.common.lib.types.UnmatchingRule;
-import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.Any;
 import org.apache.syncope.core.persistence.api.entity.AnyUtils;
 import org.apache.syncope.core.persistence.api.entity.user.LinkedAccount;
@@ -55,6 +55,7 @@ import org.apache.syncope.core.provisioning.api.job.JobExecutionException;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationException;
 import org.apache.syncope.core.provisioning.api.pushpull.InboundActions;
 import org.apache.syncope.core.provisioning.api.rules.InboundMatch;
+import org.apache.syncope.core.spring.security.DelegatedAdministrationException;
 import org.identityconnectors.framework.common.objects.AttributeUtil;
 import org.identityconnectors.framework.common.objects.SyncDelta;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,9 +64,6 @@ public class DefaultUserPullResultHandler extends AbstractPullResultHandler {
 
     @Autowired
     protected UserProvisioningManager userProvisioningManager;
-
-    @Autowired
-    protected UserDAO userDAO;
 
     @Override
     protected AnyUtils anyUtils() {
@@ -254,6 +252,8 @@ public class DefaultUserPullResultHandler extends AbstractPullResultHandler {
 
         LOG.debug("About to deprovision {}", account);
 
+        securityChecks(account.getOwner(), AnyEntitlement.UPDATE);
+
         ProvisioningReport result = new ProvisioningReport();
         result.setOperation(ResourceOperation.DELETE);
         result.setAnyType(MatchType.LINKED_ACCOUNT.name());
@@ -349,6 +349,8 @@ public class DefaultUserPullResultHandler extends AbstractPullResultHandler {
         }
 
         LOG.debug("About to create {}", accountTO);
+
+        securityChecks(user, AnyEntitlement.UPDATE);
 
         ProvisioningReport result = new ProvisioningReport();
         result.setOperation(ResourceOperation.CREATE);
@@ -486,6 +488,8 @@ public class DefaultUserPullResultHandler extends AbstractPullResultHandler {
 
         LOG.debug("About to update {}", account);
 
+        securityChecks(account.getOwner(), AnyEntitlement.UPDATE);
+
         ProvisioningReport result = new ProvisioningReport();
         result.setOperation(ResourceOperation.UPDATE);
         result.setKey(account.getKey());
@@ -610,6 +614,8 @@ public class DefaultUserPullResultHandler extends AbstractPullResultHandler {
 
         LOG.debug("About to delete {}", account);
 
+        securityChecks(account.getOwner(), AnyEntitlement.UPDATE);
+
         Object output;
         OpEvent.Outcome resultStatus = OpEvent.Outcome.FAILURE;
 
@@ -671,6 +677,8 @@ public class DefaultUserPullResultHandler extends AbstractPullResultHandler {
                         delta);
                 profile.getResults().add(result);
             }
+        } catch (DelegatedAdministrationException e) {
+            throw e;
         } catch (Exception e) {
             LOG.error("Could not delete linked account {}", account, e);
         }

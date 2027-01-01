@@ -852,6 +852,8 @@ public class ReconciliationLogic extends AbstractLogic<EntityTO> {
                     AuthContextUtils.getWho());
         } catch (NotFoundException e) {
             throw e;
+        } catch (DelegatedAdministrationException e) {
+            throw e;
         } catch (Exception e) {
             LOG.error("Could not pull from stream", e);
             SyncopeClientException sce = SyncopeClientException.build(ClientExceptionType.Reconciliation);

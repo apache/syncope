@@ -19,12 +19,15 @@
 package org.apache.syncope.core.logic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -40,6 +43,7 @@ import org.apache.syncope.common.lib.to.JobTO;
 import org.apache.syncope.common.lib.to.MacroTaskTO;
 import org.apache.syncope.common.lib.to.PropagationStatus;
 import org.apache.syncope.common.lib.to.PropagationTaskTO;
+import org.apache.syncope.common.lib.to.PullTaskTO;
 import org.apache.syncope.common.lib.to.SchedTaskTO;
 import org.apache.syncope.common.lib.to.TaskTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
@@ -60,6 +64,7 @@ import org.apache.syncope.core.persistence.api.entity.Realm;
 import org.apache.syncope.core.persistence.api.entity.task.MacroTask;
 import org.apache.syncope.core.persistence.api.entity.task.NotificationTask;
 import org.apache.syncope.core.persistence.api.entity.task.PropagationTask;
+import org.apache.syncope.core.persistence.api.entity.task.PullTask;
 import org.apache.syncope.core.persistence.api.entity.task.SchedTask;
 import org.apache.syncope.core.persistence.api.entity.task.TaskExec;
 import org.apache.syncope.core.persistence.api.entity.task.TaskUtils;
@@ -78,6 +83,12 @@ import org.springframework.data.domain.Pageable;
 class TaskLogicTest {
 
     private static final String UUID = "11111111-1111-1111-1111-111111111111";
+
+    private static Realm realm(final String fullPath) {
+        Realm realm = mock(Realm.class);
+        when(realm.getFullPath()).thenReturn(fullPath);
+        return realm;
+    }
 
     private JobManager jobManager;
 
@@ -531,5 +542,79 @@ class TaskLogicTest {
     void resolveUnresolvedReference() throws Exception {
         assertThrows(UnresolvedReferenceException.class, () -> logic.resolveReference(
                 TaskLogic.class.getMethod("listRecentExecutions", int.class), 10));
+    }
+
+    private PullTask pullTask(final String destinationRealm) {
+        PullTask task = mock(PullTask.class);
+        TaskUtils taskUtils = mock(TaskUtils.class);
+        when(taskUtils.getType()).thenReturn(TaskType.PULL);
+        Realm destination = realm(destinationRealm);
+        when(task.getDestinationRealm()).thenReturn(destination);
+        when(task.getKey()).thenReturn("pullTask");
+        when(task.isActive()).thenReturn(true);
+        doReturn(Optional.of(task)).when(taskDAO).findById(TaskType.PULL, "pullTask");
+        doReturn(Optional.of(task)).when(taskDAO).findById("pullTask");
+        when(taskUtilsFactory.getInstance(task)).thenReturn(taskUtils);
+        return task;
+    }
+
+    @Test
+    void readPullTaskRequiresRealmAuthorization() {
+        PullTask task = pullTask("/odd");
+        TaskUtils taskUtils = mock(TaskUtils.class);
+        when(taskUtils.getType()).thenReturn(TaskType.PULL);
+        when(taskUtilsFactory.getInstance(task)).thenReturn(taskUtils);
+
+        LogicTestAuth.authenticate("user", SyncopeConstants.MASTER_DOMAIN,
+                Map.of(IdRepoEntitlement.TASK_READ, Set.of("/even")));
+        assertThrows(
+                DelegatedAdministrationException.class,
+                () -> logic.read(TaskType.PULL, "pullTask", false));
+        verify(binder, never()).getTaskTO(any(), any(), anyBoolean());
+
+        LogicTestAuth.authenticate("user", SyncopeConstants.MASTER_DOMAIN,
+                Map.of(IdRepoEntitlement.TASK_READ, Set.of("/odd")));
+        PullTaskTO result = new PullTaskTO();
+        result.setKey("pullTask");
+        doReturn(result).when(binder).getTaskTO(task, taskUtils, false);
+        assertNotNull(logic.read(TaskType.PULL, "pullTask", false));
+    }
+
+    @Test
+    void createPullTaskRequiresRealmAuthorizationOnDestination() {
+        PullTaskTO taskTO = new PullTaskTO();
+        taskTO.setDestinationRealm("/odd");
+        TaskUtils taskUtils = mock(TaskUtils.class);
+        when(taskUtils.getType()).thenReturn(TaskType.PULL);
+        when(taskUtilsFactory.getInstance(taskTO)).thenReturn(taskUtils);
+
+        LogicTestAuth.authenticate("user", SyncopeConstants.MASTER_DOMAIN,
+                Map.of(IdRepoEntitlement.TASK_CREATE, Set.of("/even")));
+        assertThrows(
+                DelegatedAdministrationException.class,
+                () -> logic.createSchedTask(TaskType.PULL, taskTO));
+        verify(binder, never()).createSchedTask(any(), any());
+    }
+
+    @Test
+    void executePullTaskRequiresRealmAuthorizationOnDestination() {
+        PullTask task = pullTask("/odd");
+
+        LogicTestAuth.authenticate("user", SyncopeConstants.MASTER_DOMAIN,
+                Map.of(IdRepoEntitlement.TASK_EXECUTE, Set.of("/even")));
+        assertThrows(
+                DelegatedAdministrationException.class,
+                () -> logic.doExecute(task, null, false, Map.of()));
+        verify(jobManager, never()).execute(any(), any(), any(), anyBoolean(), any());
+    }
+
+    @Test
+    void deletePullTaskRequiresRealmAuthorization() {
+        pullTask("/odd");
+
+        LogicTestAuth.authenticate("user", SyncopeConstants.MASTER_DOMAIN,
+                Map.of(IdRepoEntitlement.TASK_DELETE, Set.of("/even")));
+        assertThrows(DelegatedAdministrationException.class, () -> logic.delete(TaskType.PULL, "pullTask"));
+        verify(taskDAO, never()).delete(any());
     }
 }

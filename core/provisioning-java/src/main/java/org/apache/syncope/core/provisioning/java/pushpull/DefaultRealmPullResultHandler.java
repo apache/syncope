@@ -29,6 +29,7 @@ import org.apache.syncope.common.lib.to.ProvisioningReport;
 import org.apache.syncope.common.lib.to.RealmTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.MatchingRule;
 import org.apache.syncope.common.lib.types.OpEvent;
 import org.apache.syncope.common.lib.types.PullMode;
@@ -45,6 +46,7 @@ import org.apache.syncope.core.persistence.api.dao.search.SearchCond;
 import org.apache.syncope.core.persistence.api.entity.ExternalResource;
 import org.apache.syncope.core.persistence.api.entity.Realm;
 import org.apache.syncope.core.persistence.api.entity.task.PullTask;
+import org.apache.syncope.core.persistence.api.utils.RealmUtils;
 import org.apache.syncope.core.provisioning.api.PropagationByResource;
 import org.apache.syncope.core.provisioning.api.job.JobExecutionException;
 import org.apache.syncope.core.provisioning.api.propagation.PropagationException;
@@ -85,6 +87,13 @@ public class DefaultRealmPullResultHandler
 
     @Autowired
     protected SAML2SPClientAppDAO saml2SPClientAppDAO;
+
+    protected void securityChecks(final String entitlement, final String realm) {
+        Set<String> realms = AuthContextUtils.getAuthorizations().getOrDefault(entitlement, Set.of());
+        if (!RealmUtils.SubtreePredicate.of(realms).test(realm)) {
+            throw new DelegatedAdministrationException(realm, Realm.class.getSimpleName(), null);
+        }
+    }
 
     @Override
     public boolean handle(final SyncDelta delta) {
@@ -128,6 +137,15 @@ public class DefaultRealmPullResultHandler
     }
 
     protected void throwIgnoreProvisionException(final SyncDelta delta, final Exception exception) {
+        DelegatedAdministrationException delegatedAdministrationException = ExceptionUtils.getThrowableList(exception).
+                stream().
+                filter(DelegatedAdministrationException.class::isInstance).
+                map(DelegatedAdministrationException.class::cast).
+                findFirst().orElse(null);
+        if (delegatedAdministrationException != null) {
+            throw delegatedAdministrationException;
+        }
+
         if (exception instanceof IgnoreProvisionException) {
             throw IgnoreProvisionException.class.cast(exception);
         }
@@ -163,6 +181,7 @@ public class DefaultRealmPullResultHandler
 
             realmTO.setFullPath(realmTO.getParent() + '/' + realmTO.getName());
         }
+        securityChecks(IdRepoEntitlement.REALM_CREATE, profile.getTask().getDestinationRealm().getFullPath());
         realmTO.getResources().add(profile.getTask().getResource().getKey());
 
         ProvisioningReport result = new ProvisioningReport();
@@ -211,6 +230,7 @@ public class DefaultRealmPullResultHandler
 
             realmTO.setFullPath(realmTO.getParent() + '/' + realmTO.getName());
         }
+        securityChecks(IdRepoEntitlement.REALM_CREATE, profile.getTask().getDestinationRealm().getFullPath());
 
         ProvisioningReport result = new ProvisioningReport();
         result.setOperation(ResourceOperation.CREATE);
@@ -304,6 +324,8 @@ public class DefaultRealmPullResultHandler
 
         LOG.debug("About to update {}", realm);
 
+        securityChecks(IdRepoEntitlement.REALM_UPDATE, realm.getFullPath());
+
         ProvisioningReport result = new ProvisioningReport();
         result.setOperation(ResourceOperation.UPDATE);
         result.setAnyType(SyncopeConstants.REALM_ANYTYPE);
@@ -327,6 +349,7 @@ public class DefaultRealmPullResultHandler
 
                 PropagationByResource<String> propByRes = binder.update(realm, before);
                 Realm merged = realmDAO.save(realm);
+                securityChecks(IdRepoEntitlement.REALM_UPDATE, merged.getFullPath());
                 RealmTO updated = binder.getRealmTO(merged, true);
 
                 List<PropagationTaskInfo> taskInfos = propagationManager.setAttributeDeltas(
@@ -387,6 +410,8 @@ public class DefaultRealmPullResultHandler
         }
 
         LOG.debug("About to deprovision {}", realm);
+
+        securityChecks(IdRepoEntitlement.REALM_UPDATE, realm.getFullPath());
 
         ProvisioningReport result = new ProvisioningReport();
         result.setOperation(ResourceOperation.DELETE);
@@ -478,6 +503,8 @@ public class DefaultRealmPullResultHandler
 
         LOG.debug("About to link {}", realm);
 
+        securityChecks(IdRepoEntitlement.REALM_UPDATE, realm.getFullPath());
+
         ProvisioningReport result = new ProvisioningReport();
         result.setOperation(ResourceOperation.NONE);
         result.setAnyType(SyncopeConstants.REALM_ANYTYPE);
@@ -553,6 +580,8 @@ public class DefaultRealmPullResultHandler
         }
 
         LOG.debug("About to delete {}", realm);
+
+        securityChecks(IdRepoEntitlement.REALM_DELETE, realm.getFullPath());
 
         Object output;
         OpEvent.Outcome resultStatus = OpEvent.Outcome.FAILURE;
@@ -637,7 +666,7 @@ public class DefaultRealmPullResultHandler
 
             profile.getResults().add(result);
         } catch (DelegatedAdministrationException e) {
-            LOG.error("Not allowed to read Realm {}", realm, e);
+            throw e;
         } catch (Exception e) {
             LOG.error("Could not delete Realm {}", realm, e);
         }
