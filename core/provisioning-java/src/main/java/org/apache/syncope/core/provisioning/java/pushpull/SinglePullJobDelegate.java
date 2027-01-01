@@ -165,6 +165,7 @@ public class SinglePullJobDelegate extends PullJobDelegate implements SyncopeSin
             try {
                 handler.setManagers();
             } catch (Exception e) {
+                throwDelegatedAdministrationException(e);
                 LOG.error("While setting managers", e);
             }
 
@@ -174,6 +175,7 @@ public class SinglePullJobDelegate extends PullJobDelegate implements SyncopeSin
 
             return profile.getResults();
         } catch (Exception e) {
+            throwDelegatedAdministrationException(e);
             throw e instanceof final JobExecutionException jobExecutionException
                     ? jobExecutionException
                     : new JobExecutionException("While pulling from connector", e);

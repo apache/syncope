@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.syncope.common.lib.types.TaskType;
 import org.apache.syncope.core.persistence.api.attrvalue.PlainAttrValidationManager;
@@ -41,6 +42,7 @@ import org.apache.syncope.core.provisioning.api.pushpull.ProvisioningProfile;
 import org.apache.syncope.core.provisioning.api.pushpull.RealmPullResultHandler;
 import org.apache.syncope.core.provisioning.api.pushpull.SyncopePullExecutor;
 import org.apache.syncope.core.spring.implementation.ImplementationManager;
+import org.apache.syncope.core.spring.security.DelegatedAdministrationException;
 import org.identityconnectors.framework.common.objects.Name;
 import org.identityconnectors.framework.common.objects.SyncToken;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +51,15 @@ import org.springframework.context.ConfigurableApplicationContext;
 abstract class AbstractPullExecutor<T extends ProvisioningTask<T>>
         extends AbstractProvisioningJobDelegate<T>
         implements SyncopePullExecutor {
+
+    protected static void throwDelegatedAdministrationException(final Throwable throwable) {
+        ExceptionUtils.getThrowableList(throwable).stream().
+                filter(DelegatedAdministrationException.class::isInstance).
+                map(DelegatedAdministrationException.class::cast).
+                findFirst().ifPresent(e -> {
+                    throw e;
+                });
+    }
 
     @Autowired
     protected PlainSchemaDAO plainSchemaDAO;

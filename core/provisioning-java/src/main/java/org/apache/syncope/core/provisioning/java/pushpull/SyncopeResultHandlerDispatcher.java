@@ -33,12 +33,14 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.syncope.core.persistence.api.entity.task.ProvisioningTask;
 import org.apache.syncope.core.provisioning.api.job.JobExecutionException;
 import org.apache.syncope.core.provisioning.api.pushpull.ProvisioningActions;
 import org.apache.syncope.core.provisioning.api.pushpull.ProvisioningProfile;
 import org.apache.syncope.core.provisioning.api.pushpull.SyncopeResultHandler;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
+import org.apache.syncope.core.spring.security.DelegatedAdministrationException;
 import org.apache.syncope.core.spring.security.SyncopeAuthenticationDetails;
 import org.apache.syncope.core.spring.security.SyncopeGrantedAuthority;
 import org.apache.syncope.core.spring.task.VirtualThreadPoolTaskExecutor;
@@ -206,12 +208,16 @@ public abstract class SyncopeResultHandlerDispatcher<
      * @throws JobExecutionException if not all handler tasks could be submitted and completed
      */
     protected void shutdown() throws JobExecutionException {
-        awaitCompletion();
+        DelegatedAdministrationException denial = awaitCompletion();
 
         List<Future<?>> notCompleted = futures.stream().filter(future -> !future.isDone()).toList();
         notCompleted.forEach(future -> future.cancel(true));
 
         tpte.ifPresent(VirtualThreadPoolTaskExecutor::shutdown);
+
+        if (denial != null) {
+            throw denial;
+        }
 
         if (!notCompleted.isEmpty() || rejectedSubmissions > 0) {
             throw new JobExecutionException("Concurrent handling did not complete: "
@@ -224,31 +230,45 @@ public abstract class SyncopeResultHandlerDispatcher<
         }
     }
 
-    private void awaitCompletion() {
+    private DelegatedAdministrationException awaitCompletion() {
+        DelegatedAdministrationException denial = null;
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(completionTimeoutSeconds);
 
         for (Future<?> future : futures) {
             long remaining = deadline - System.nanoTime();
             if (remaining <= 0) {
                 LOG.error("Timeout after {}s while waiting for handler tasks to complete", completionTimeoutSeconds);
-                return;
+                return denial;
             }
 
             try {
                 future.get(remaining, TimeUnit.NANOSECONDS);
             } catch (TimeoutException e) {
                 LOG.error("Timeout after {}s while waiting for handler tasks to complete", completionTimeoutSeconds, e);
-                return;
+                return denial;
             } catch (CancellationException e) {
                 LOG.debug("Handler task was cancelled", e);
             } catch (ExecutionException e) {
-                LOG.error("Unexpected error when waiting for completion", e);
+                DelegatedAdministrationException caused = ExceptionUtils.getThrowableList(
+                        e.getCause() == null ? e : e.getCause()).stream().
+                        filter(DelegatedAdministrationException.class::isInstance).
+                        map(DelegatedAdministrationException.class::cast).
+                        findFirst().orElse(null);
+                if (caused != null) {
+                    if (denial == null) {
+                        denial = caused;
+                    }
+                } else {
+                    LOG.error("Unexpected error when waiting for completion", e);
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
 
                 LOG.error("Interrupted while waiting for completion", e);
-                return;
+                return denial;
             }
         }
+
+        return denial;
     }
 }

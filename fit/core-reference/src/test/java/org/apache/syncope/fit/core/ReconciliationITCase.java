@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Date;
@@ -256,6 +257,57 @@ public class ReconciliationITCase extends AbstractITCase {
         } finally {
             USER_SERVICE.delete(user.getKey());
             ROLE_SERVICE.delete(role.getKey());
+        }
+    }
+
+    @Test
+    public void importCSVCrossRealmDelegatedAdministration() {
+        RoleTO updateRole = new RoleTO();
+        updateRole.setKey("csvPullUpdateRole_" + getUUIDString());
+        updateRole.getEntitlements().add(IdRepoEntitlement.TASK_EXECUTE);
+        updateRole.getEntitlements().add(IdRepoEntitlement.USER_CREATE);
+        updateRole.getEntitlements().add(IdRepoEntitlement.USER_UPDATE);
+        updateRole.getRealms().add("/even");
+        updateRole = createRole(updateRole);
+
+        RoleTO readRole = new RoleTO();
+        readRole.setKey("csvPullReadRole_" + getUUIDString());
+        readRole.getEntitlements().add(IdRepoEntitlement.USER_READ);
+        readRole.getRealms().add("/odd");
+        readRole = createRole(readRole);
+
+        UserCR attackerCR = UserITCase.getUniqueSample("csvPullCrossRealm@syncope.apache.org");
+        attackerCR.setRealm("/even");
+        attackerCR.getRoles().add(updateRole.getKey());
+        attackerCR.getRoles().add(readRole.getKey());
+        UserTO attacker = createUser(attackerCR).getEntity();
+
+        UserCR victimCR = UserITCase.getUniqueSample("csvPullVictim@syncope.apache.org");
+        victimCR.setRealm("/odd");
+        UserTO victim = createUser(victimCR).getEntity();
+        String originalEmail = victim.getPlainAttr("email").orElseThrow().getValues().getFirst();
+
+        try {
+            ReconciliationService service = CLIENT_FACTORY.create(attacker.getUsername(), DEFAULT_PASSWORD).
+                    getService(ReconciliationService.class);
+            WebClient.client(service).type(RESTHeaders.TEXT_CSV);
+
+            CSVPullSpec spec = new CSVPullSpec.Builder(AnyTypeKind.USER.name(), "username").
+                    destinationRealm("/even").build();
+            InputStream csv = new ByteArrayInputStream(
+                    ("username,email\n" + victim.getUsername() + ",attacker@syncope.apache.org\n").getBytes());
+
+            SyncopeClientException e = assertThrows(SyncopeClientException.class, () -> service.pull(spec, csv));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+
+            assertEquals(
+                    originalEmail,
+                    USER_SERVICE.read(victim.getKey()).getPlainAttr("email").orElseThrow().getValues().getFirst());
+        } finally {
+            USER_SERVICE.delete(attacker.getKey());
+            USER_SERVICE.delete(victim.getKey());
+            ROLE_SERVICE.delete(readRole.getKey());
+            ROLE_SERVICE.delete(updateRole.getKey());
         }
     }
 

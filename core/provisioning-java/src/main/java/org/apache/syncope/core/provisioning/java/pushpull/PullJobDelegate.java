@@ -273,6 +273,7 @@ public class PullJobDelegate extends AbstractPullExecutor<PullTask> implements S
             try {
                 handler.setManagers();
             } catch (Exception e) {
+                throwDelegatedAdministrationException(e);
                 LOG.error("While setting managers", e);
             }
         }

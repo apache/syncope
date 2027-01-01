@@ -233,6 +233,7 @@ public class StreamPullJobDelegate extends PullJobDelegate implements SyncopeStr
             try {
                 handler.setManagers();
             } catch (Exception e) {
+                throwDelegatedAdministrationException(e);
                 LOG.error("While setting managers", e);
             }
 
@@ -242,6 +243,7 @@ public class StreamPullJobDelegate extends PullJobDelegate implements SyncopeStr
 
             return profile.getResults();
         } catch (Exception e) {
+            throwDelegatedAdministrationException(e);
             throw e instanceof final JobExecutionException jobExecutionException
                     ? jobExecutionException
                     : new JobExecutionException("While stream pulling", e);
