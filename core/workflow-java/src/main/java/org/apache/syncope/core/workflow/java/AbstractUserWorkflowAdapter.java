@@ -58,6 +58,8 @@ import org.identityconnectors.framework.common.objects.SyncDeltaType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -279,94 +281,103 @@ public abstract class AbstractUserWorkflowAdapter extends AbstractWorkflowAdapte
     public UserWorkflowResult<Pair<UserUR, Boolean>> update(
             final UserUR userUR, final Boolean enabled, final String updater, final String context) {
 
-        User user = Optional.ofNullable(userDAO.authFind(userUR.getKey())).
-                orElseThrow(() -> new IllegalStateException("Could not find the User to update"));
+        Authentication original = SecurityContextHolder.getContext().getAuthentication();
 
-        if (!AuthContextUtils.getUsername().equals(user.getUsername())) {
-            securityChecksForUpdate(
-                    IdRepoEntitlement.USER_UPDATE,
-                    userUR.getMemberships(),
-                    userUR);
-        }
+        try {
+            User user = Optional.ofNullable(userDAO.authFind(userUR.getKey())).
+                    orElseThrow(() -> new IllegalStateException("Could not find the User to update"));
 
-        UserWorkflowResult<Pair<UserUR, Boolean>> result;
-        // skip actual workflow operations in case only password change on resources was requested
-        if (userUR.isEmptyButPassword() && !userUR.getPassword().isOnSyncope()) {
-            PropagationByResource<String> propByRes = new PropagationByResource<>();
-            userDAO.findAllResources(user).stream().
-                    filter(resource -> userUR.getPassword().getResources().contains(resource.getKey())).
-                    forEach(resource -> propByRes.add(ResourceOperation.UPDATE, resource.getKey()));
-
-            PropagationByResource<Pair<String, String>> propByLinkedAccount = new PropagationByResource<>();
-            user.getLinkedAccounts().stream().
-                    filter(account -> userUR.getPassword().getResources().contains(account.getResource().getKey())).
-                    forEach(account -> propByLinkedAccount.add(
-                            ResourceOperation.UPDATE,
-                            Pair.of(account.getResource().getKey(), account.getConnObjectKeyValue())));
-
-            result = new UserWorkflowResult<>(
-                    Pair.of(userUR, !user.isSuspended()),
-                    new UserWorkflowResult.PropagationInfo(propByRes, propByLinkedAccount),
-                    "update");
-        } else {
-            result = doUpdate(user, userUR, updater, context);
-
-            // re-read user after update
-            user = userDAO.findById(userUR.getKey()).
-                    orElseThrow(() -> new IllegalStateException("Could not find the User just updated"));
-        }
-
-        // enforce password and account policies
-        enforcePolicies(
-                user,
-                userUR.getPassword() == null && userUR.getLinkedAccounts().stream()
-                .allMatch(linkedAccountUR -> linkedAccountUR.getLinkedAccountTO().getPassword() == null),
-                Optional.ofNullable(userUR.getPassword()).map(PasswordPatch::getValue).orElse(null));
-        user = userDAO.save(user);
-
-        if (enabled != null) {
-            UserWorkflowResult<String> enableUpdate = null;
-            if (user.isSuspended() == null) {
-                enableUpdate = activate(userUR.getKey(), null, updater, context);
-                result.setResult(Pair.of(result.getResult().getLeft(), true));
-            } else if (enabled && user.isSuspended()) {
-                enableUpdate = reactivate(userUR.getKey(), updater, context);
-                result.setResult(Pair.of(result.getResult().getLeft(), true));
-            } else if (!enabled && !user.isSuspended()) {
-                enableUpdate = suspend(userUR.getKey(), updater, context);
-                result.setResult(Pair.of(result.getResult().getLeft(), false));
+            if (!AuthContextUtils.getUsername().equals(user.getUsername())) {
+                securityChecksForUpdate(
+                        IdRepoEntitlement.USER_UPDATE,
+                        userUR.getMemberships(),
+                        userUR);
             }
 
-            Optional.ofNullable(enableUpdate).ifPresent(eu -> {
-                Optional.ofNullable(eu.getPropByRes()).ifPresent(eupbr -> {
-                    result.getPropByRes().merge(eupbr);
-                    result.getPropByRes().purge();
+            UserWorkflowResult<Pair<UserUR, Boolean>> result;
+            // skip actual workflow operations in case only password change on resources was requested
+            if (userUR.isEmptyButPassword() && !userUR.getPassword().isOnSyncope()) {
+                PropagationByResource<String> propByRes = new PropagationByResource<>();
+                userDAO.findAllResources(user).stream().
+                        filter(resource -> userUR.getPassword().getResources().contains(resource.getKey())).
+                        forEach(resource -> propByRes.add(ResourceOperation.UPDATE, resource.getKey()));
+
+                PropagationByResource<Pair<String, String>> propByLinkedAccount = new PropagationByResource<>();
+                user.getLinkedAccounts().stream().
+                        filter(account -> userUR.getPassword().getResources().contains(account.getResource().getKey())).
+                        forEach(account -> propByLinkedAccount.add(
+                                ResourceOperation.UPDATE,
+                                Pair.of(account.getResource().getKey(), account.getConnObjectKeyValue())));
+
+                result = new UserWorkflowResult<>(
+                        Pair.of(userUR, !user.isSuspended()),
+                        new UserWorkflowResult.PropagationInfo(propByRes, propByLinkedAccount),
+                        "update");
+            } else {
+                result = doUpdate(user, userUR, updater, context);
+
+                // re-read user after update
+                user = userDAO.findById(userUR.getKey()).
+                        orElseThrow(() -> new IllegalStateException("Could not find the User just updated"));
+            }
+
+            // enforce password and account policies
+            enforcePolicies(
+                    user,
+                    userUR.getPassword() == null && userUR.getLinkedAccounts().stream()
+                    .allMatch(linkedAccountUR -> linkedAccountUR.getLinkedAccountTO().getPassword() == null),
+                    Optional.ofNullable(userUR.getPassword()).map(PasswordPatch::getValue).orElse(null));
+            user = userDAO.save(user);
+
+            if (enabled != null) {
+                UserWorkflowResult<String> enableUpdate = null;
+                if (user.isSuspended() == null) {
+                    enableUpdate = activate(userUR.getKey(), null, updater, context);
+                    result.setResult(Pair.of(result.getResult().getLeft(), true));
+                } else if (enabled && user.isSuspended()) {
+                    enableUpdate = reactivate(userUR.getKey(), updater, context);
+                    result.setResult(Pair.of(result.getResult().getLeft(), true));
+                } else if (!enabled && !user.isSuspended()) {
+                    enableUpdate = suspend(userUR.getKey(), updater, context);
+                    result.setResult(Pair.of(result.getResult().getLeft(), false));
+                }
+
+                Optional.ofNullable(enableUpdate).ifPresent(eu -> {
+                    Optional.ofNullable(eu.getPropByRes()).ifPresent(eupbr -> {
+                        result.getPropByRes().merge(eupbr);
+                        result.getPropByRes().purge();
+                    });
+                    result.getPerformedTasks().addAll(eu.getPerformedTasks());
                 });
-                result.getPerformedTasks().addAll(eu.getPerformedTasks());
-            });
+            }
+
+            if (!AuthContextUtils.getUsername().equals(user.getUsername())) {
+                // ensure that requester's administration rights are still valid
+                Set<String> authRealms = new HashSet<>();
+                authRealms.addAll(AuthContextUtils.getAuthorizations().
+                        getOrDefault(IdRepoEntitlement.USER_READ, Set.of()));
+                authRealms.addAll(AuthContextUtils.getAuthorizations().
+                        getOrDefault(IdRepoEntitlement.USER_UPDATE, Set.of()));
+                userDAO.securityChecks(
+                        authRealms,
+                        user.getKey(),
+                        user.getRealm().getFullPath(),
+                        userDAO.findAllGroupKeys(user));
+            }
+
+            // finally publish events for all groups affected by this operation, via membership
+            result.getResult().getLeft().getMemberships().stream().map(MembershipUR::getGroup).distinct().
+                    map(groupDAO::findById).flatMap(Optional::stream).
+                    forEach(group -> publisher.publishEvent(new EntityLifecycleEvent<>(
+                            this, SyncDeltaType.UPDATE, group, AuthContextUtils.getDomain())));
+
+            return result;
+        } catch (RuntimeException | Error e) {
+            // if the update fails (e.g. policy validation), restore the original authentication
+            // so that a renamed username cannot leak into the current security context
+            SecurityContextHolder.getContext().setAuthentication(original);
+            throw e;
         }
-
-        if (!AuthContextUtils.getUsername().equals(user.getUsername())) {
-            // ensure that requester's administration rights are still valid
-            Set<String> authRealms = new HashSet<>();
-            authRealms.addAll(AuthContextUtils.getAuthorizations().
-                    getOrDefault(IdRepoEntitlement.USER_READ, Set.of()));
-            authRealms.addAll(AuthContextUtils.getAuthorizations().
-                    getOrDefault(IdRepoEntitlement.USER_UPDATE, Set.of()));
-            userDAO.securityChecks(
-                    authRealms,
-                    user.getKey(),
-                    user.getRealm().getFullPath(),
-                    userDAO.findAllGroupKeys(user));
-        }
-
-        // finally publish events for all groups affected by this operation, via membership
-        result.getResult().getLeft().getMemberships().stream().map(MembershipUR::getGroup).distinct().
-                map(groupDAO::findById).flatMap(Optional::stream).
-                forEach(group -> publisher.publishEvent(new EntityLifecycleEvent<>(
-                        this, SyncDeltaType.UPDATE, group, AuthContextUtils.getDomain())));
-
-        return result;
     }
 
     protected abstract UserWorkflowResult<String> doSuspend(User user, String updater, String context);
