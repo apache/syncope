@@ -197,7 +197,9 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
 
         securityChecks(IdRepoEntitlement.TASK_CREATE, taskTO, taskUtils);
 
-        SchedTask task = taskDAO.save(binder.createSchedTask(taskTO, taskUtils));
+        SchedTask task = binder.createSchedTask(taskTO, taskUtils);
+        task.setExecutor(AuthContextUtils.getUsername());
+        task = taskDAO.save(task);
         try {
             jobManager.register(
                     task,
@@ -229,6 +231,7 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
         securityChecks(IdRepoEntitlement.TASK_UPDATE, taskTO, taskUtils);
 
         binder.updateSchedTask(task, taskTO, taskUtils);
+        task.setExecutor(AuthContextUtils.getUsername());
         task = taskDAO.save(task);
         try {
             if (task.isActive()) {

@@ -417,6 +417,7 @@ public class GroupLogic extends AbstractAnyLogic<GroupTO, GroupCR, GroupUR> impl
                 });
         task.setActive(true);
         task.setJobDelegate(jobDelegate);
+        task.setExecutor(AuthContextUtils.getUsername());
         task = taskDAO.save(task);
 
         try {

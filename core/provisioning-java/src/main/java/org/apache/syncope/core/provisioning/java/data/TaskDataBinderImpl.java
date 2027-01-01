@@ -92,6 +92,7 @@ import org.apache.syncope.core.provisioning.java.pushpull.PushJobDelegate;
 import org.apache.syncope.core.spring.implementation.ImplementationManager;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
 import org.apache.syncope.core.spring.security.DelegatedAdministrationException;
+import org.apache.syncope.core.spring.security.SecurityProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -119,6 +120,8 @@ public class TaskDataBinderImpl extends AbstractExecutableDatabinder implements 
 
     protected final TemplateUtils templateUtils;
 
+    protected final SecurityProperties securityProperties;
+
     protected final Map<String, MacroActions> perContextMacroActions = new ConcurrentHashMap<>();
 
     public TaskDataBinderImpl(
@@ -131,7 +134,8 @@ public class TaskDataBinderImpl extends AbstractExecutableDatabinder implements 
             final EntityFactory entityFactory,
             final SyncopeTaskScheduler scheduler,
             final TaskUtilsFactory taskUtilsFactory,
-            final TemplateUtils templateUtils) {
+            final TemplateUtils templateUtils,
+            final SecurityProperties securityProperties) {
 
         this.realmSearchDAO = realmSearchDAO;
         this.resourceDAO = resourceDAO;
@@ -143,6 +147,7 @@ public class TaskDataBinderImpl extends AbstractExecutableDatabinder implements 
         this.scheduler = scheduler;
         this.taskUtilsFactory = taskUtilsFactory;
         this.templateUtils = templateUtils;
+        this.securityProperties = securityProperties;
     }
 
     protected void fill(final ProvisioningTask<?> provisioningTask, final ProvisioningTaskTO provisioningTaskTO) {
@@ -480,6 +485,9 @@ public class TaskDataBinderImpl extends AbstractExecutableDatabinder implements 
 
     protected void fill(final SchedTaskTO schedTaskTO, final SchedTask schedTask) {
         schedTaskTO.setName(schedTask.getName());
+        schedTaskTO.setExecutor(Optional.ofNullable(schedTask.getExecutor()).
+                filter(StringUtils::isNotBlank).
+                orElseGet(securityProperties::getAdminUser));
         schedTaskTO.setDescription(schedTask.getDescription());
         schedTaskTO.setCronExpression(schedTask.getCronExpression());
         schedTaskTO.setActive(schedTask.isActive());

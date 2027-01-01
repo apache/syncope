@@ -22,6 +22,7 @@ import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.common.keymaster.client.api.ConfParamOps;
@@ -311,12 +312,20 @@ public class DefaultJobManager implements JobManager, SyncopeCoreLoader {
                         taskUtilsFactory.getInstance(task).getType(), task.getKey(), task.getName());
 
                 try {
+                    String executor = Optional.ofNullable(task.getExecutor()).
+                            filter(StringUtils::isNotBlank).
+                            orElseGet(() -> {
+                                LOG.warn("Task {} {} has no executor, falling back to admin user",
+                                        task.getKey(), task.getName());
+                                return securityProperties.getAdminUser();
+                            });
+
                     register(
                             domain,
                             task,
                             task.getCronExpression(),
                             null,
-                            securityProperties.getAdminUser(),
+                            executor,
                             false,
                             Map.of());
                 } catch (Exception e) {
