@@ -28,11 +28,13 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.syncope.core.persistence.api.entity.task.ProvisioningTask;
 import org.apache.syncope.core.provisioning.api.pushpull.ProvisioningActions;
 import org.apache.syncope.core.provisioning.api.pushpull.ProvisioningProfile;
 import org.apache.syncope.core.provisioning.api.pushpull.SyncopeResultHandler;
 import org.apache.syncope.core.spring.security.AuthContextUtils;
+import org.apache.syncope.core.spring.security.DelegatedAdministrationException;
 import org.apache.syncope.core.spring.security.SyncopeAuthenticationDetails;
 import org.apache.syncope.core.spring.security.SyncopeGrantedAuthority;
 import org.apache.syncope.core.spring.task.VirtualThreadPoolTaskExecutor;
@@ -103,14 +105,33 @@ public abstract class SyncopeResultHandlerDispatcher<
     }
 
     protected void shutdown() {
+        DelegatedAdministrationException denial = null;
         for (Future<?> f : this.futures) {
             try {
                 f.get();
-            } catch (ExecutionException | InterruptedException e) {
+            } catch (ExecutionException e) {
+                Throwable cause = e.getCause() == null ? e : e.getCause();
+                DelegatedAdministrationException dae = ExceptionUtils.getThrowableList(cause).stream().
+                        filter(DelegatedAdministrationException.class::isInstance).
+                        map(DelegatedAdministrationException.class::cast).
+                        findFirst().orElse(null);
+                if (dae != null) {
+                    if (denial == null) {
+                        denial = dae;
+                    }
+                } else {
+                    LOG.error("Unexpected error when waiting for completion", e);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
                 LOG.error("Unexpected error when waiting for completion", e);
             }
         }
 
         tpte.ifPresent(VirtualThreadPoolTaskExecutor::shutdown);
+
+        if (denial != null) {
+            throw denial;
+        }
     }
 }

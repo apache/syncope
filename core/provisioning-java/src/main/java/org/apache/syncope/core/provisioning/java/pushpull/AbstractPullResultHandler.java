@@ -22,18 +22,25 @@ import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.syncope.common.lib.AnyOperations;
 import org.apache.syncope.common.lib.request.AnyCR;
+import org.apache.syncope.common.lib.request.AnyObjectCR;
 import org.apache.syncope.common.lib.request.AnyUR;
 import org.apache.syncope.common.lib.request.StringPatchItem;
+import org.apache.syncope.common.lib.request.UserCR;
 import org.apache.syncope.common.lib.to.AnyTO;
+import org.apache.syncope.common.lib.to.MembershipTO;
 import org.apache.syncope.common.lib.to.Provision;
 import org.apache.syncope.common.lib.to.ProvisioningReport;
+import org.apache.syncope.common.lib.types.AnyEntitlement;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.MatchType;
 import org.apache.syncope.common.lib.types.MatchingRule;
 import org.apache.syncope.common.lib.types.OpEvent;
@@ -42,16 +49,21 @@ import org.apache.syncope.common.lib.types.PullMode;
 import org.apache.syncope.common.lib.types.ResourceOperation;
 import org.apache.syncope.common.lib.types.TaskType;
 import org.apache.syncope.common.lib.types.UnmatchingRule;
+import org.apache.syncope.core.persistence.api.dao.AnyObjectDAO;
 import org.apache.syncope.core.persistence.api.dao.AnyTypeDAO;
+import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.RemediationDAO;
 import org.apache.syncope.core.persistence.api.dao.TaskDAO;
+import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.Any;
 import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.persistence.api.entity.Remediation;
+import org.apache.syncope.core.persistence.api.entity.anyobject.AnyObject;
 import org.apache.syncope.core.persistence.api.entity.group.Group;
 import org.apache.syncope.core.persistence.api.entity.task.PullTask;
 import org.apache.syncope.core.persistence.api.entity.user.User;
+import org.apache.syncope.core.persistence.api.utils.RealmUtils;
 import org.apache.syncope.core.provisioning.api.AuditManager;
 import org.apache.syncope.core.provisioning.api.PropagationByResource;
 import org.apache.syncope.core.provisioning.api.ProvisioningManager;
@@ -74,6 +86,10 @@ import org.springframework.transaction.annotation.Transactional;
 public abstract class AbstractPullResultHandler
         extends AbstractSyncopeResultHandler<PullTask, InboundActions>
         implements AnyPullResultHandler {
+
+    protected record PendingManager(Optional<String> value, AnyEntitlement operation) {
+
+    }
 
     @Autowired
     protected InboundMatcher inboundMatcher;
@@ -102,9 +118,134 @@ public abstract class AbstractPullResultHandler
     @Autowired
     protected EntityFactory entityFactory;
 
-    protected final Map<String, Optional<String>> uManagers = new HashMap<>();
+    @Autowired
+    protected UserDAO userDAO;
 
-    protected final Map<String, Optional<String>> gManagers = new HashMap<>();
+    @Autowired
+    protected GroupDAO groupDAO;
+
+    @Autowired
+    protected AnyObjectDAO anyObjectDAO;
+
+    protected final Map<String, PendingManager> uManagers = new HashMap<>();
+
+    protected final Map<String, PendingManager> gManagers = new HashMap<>();
+
+    protected Set<String> authRealms(final String entitlement, final String realm) {
+        return RealmUtils.getEffective(
+                AuthContextUtils.getAuthorizations().getOrDefault(entitlement, Set.of()),
+                realm);
+    }
+
+    protected String entitlement(final Any any, final AnyEntitlement operation) {
+        return switch (any.getType().getKind()) {
+            case USER -> switch (operation) {
+                case CREATE -> IdRepoEntitlement.USER_CREATE;
+                case UPDATE -> IdRepoEntitlement.USER_UPDATE;
+                case DELETE -> IdRepoEntitlement.USER_DELETE;
+                default -> throw new IllegalArgumentException("Unsupported operation " + operation);
+            };
+            case GROUP -> switch (operation) {
+                case CREATE -> IdRepoEntitlement.GROUP_CREATE;
+                case UPDATE -> IdRepoEntitlement.GROUP_UPDATE;
+                case DELETE -> IdRepoEntitlement.GROUP_DELETE;
+                default -> throw new IllegalArgumentException("Unsupported operation " + operation);
+            };
+            case ANY_OBJECT -> operation.getFor(any.getType().getKey());
+            default -> throw new IllegalArgumentException("Unsupported kind " + any.getType().getKind());
+        };
+    }
+
+    protected void securityChecks(final Any any, final AnyEntitlement operation) {
+        String realm = any.getRealm().getFullPath();
+        String entitlement = entitlement(any, operation);
+
+        switch (any.getType().getKind()) {
+            case USER -> userDAO.securityChecks(
+                    authRealms(entitlement, realm),
+                    any.getKey(),
+                    realm,
+                    userDAO.findAllGroupKeys((User) any));
+
+            case GROUP -> groupDAO.securityChecks(
+                    authRealms(entitlement, realm),
+                    any.getKey(),
+                    realm);
+
+            case ANY_OBJECT -> anyObjectDAO.securityChecks(
+                    authRealms(entitlement, realm),
+                    any.getKey(),
+                    realm,
+                    anyObjectDAO.findAllGroupKeys((AnyObject) any));
+
+            default -> throw new IllegalArgumentException("Unsupported kind " + any.getType().getKind());
+        }
+    }
+
+    protected void managerSecurityChecks(
+            final Any any,
+            final AnyEntitlement operation,
+            final String uManagerKey,
+            final String gManagerKey) {
+
+        Set<String> authRealms = AuthContextUtils.getAuthorizations().
+                getOrDefault(entitlement(any, operation), Set.of());
+
+        if (uManagerKey != null) {
+            userDAO.findById(uManagerKey).
+                    filter(manager -> !manager.getUsername().equals(AuthContextUtils.getUsername())).
+                    ifPresent(manager -> userDAO.securityChecks(
+                            authRealms,
+                            manager.getKey(),
+                            manager.getRealm().getFullPath(),
+                            userDAO.findAllGroupKeys(manager)));
+        }
+
+        if (gManagerKey != null) {
+            groupDAO.securityChecksForMemberships(authRealms, Set.of(gManagerKey));
+        }
+    }
+
+    protected void securityChecks(final AnyCR anyCR, final AnyTypeKind anyTypeKind, final String anyType) {
+        String realm = Optional.ofNullable(anyCR.getRealm()).
+                orElseGet(() -> profile.getTask().getDestinationRealm().getFullPath());
+
+        Set<String> groups = Set.of();
+        if (anyCR instanceof UserCR userCR) {
+            groups = userCR.getMemberships().stream().
+                    filter(Objects::nonNull).
+                    map(MembershipTO::getGroupKey).
+                    filter(Objects::nonNull).
+                    collect(Collectors.toSet());
+        } else if (anyCR instanceof AnyObjectCR anyObjectCR) {
+            groups = anyObjectCR.getMemberships().stream().
+                    filter(Objects::nonNull).
+                    map(MembershipTO::getGroupKey).
+                    filter(Objects::nonNull).
+                    collect(Collectors.toSet());
+        }
+
+        switch (anyTypeKind) {
+            case USER -> userDAO.securityChecks(
+                    authRealms(IdRepoEntitlement.USER_CREATE, realm),
+                    null,
+                    realm,
+                    groups);
+
+            case GROUP -> groupDAO.securityChecks(
+                    authRealms(IdRepoEntitlement.GROUP_CREATE, realm),
+                    null,
+                    realm);
+
+            case ANY_OBJECT -> anyObjectDAO.securityChecks(
+                    authRealms(AnyEntitlement.CREATE.getFor(anyType), realm),
+                    null,
+                    realm,
+                    groups);
+
+            default -> throw new IllegalArgumentException("Unsupported kind " + anyTypeKind);
+        }
+    }
 
     protected abstract String getName(AnyTO anyTO);
 
@@ -169,6 +310,15 @@ public abstract class AbstractPullResultHandler
     }
 
     protected void throwIgnoreProvisionException(final SyncDelta delta, final Exception exception) {
+        DelegatedAdministrationException delegatedAdministrationException = ExceptionUtils.getThrowableList(exception).
+                stream().
+                filter(DelegatedAdministrationException.class::isInstance).
+                map(DelegatedAdministrationException.class::cast).
+                findFirst().orElse(null);
+        if (delegatedAdministrationException != null) {
+            throw delegatedAdministrationException;
+        }
+
         if (exception instanceof IgnoreProvisionException) {
             throw IgnoreProvisionException.class.cast(exception);
         }
@@ -217,6 +367,8 @@ public abstract class AbstractPullResultHandler
         result.setName(getName(req));
         result.setUidValue(delta.getUid().getUidValue());
 
+        securityChecks(req, anyTypeKind, provision.getAnyType());
+
         if (profile.isDryRun()) {
             result.setKey(null);
             end(provision.getAnyType(),
@@ -238,6 +390,7 @@ public abstract class AbstractPullResultHandler
                     action.beforeProvision(profile, delta, req);
                 }
             }
+            securityChecks(req, anyTypeKind, provision.getAnyType());
             result.setName(getName(req));
 
             Optional<String> uManager = Optional.ofNullable(req.getuManager());
@@ -251,8 +404,10 @@ public abstract class AbstractPullResultHandler
             result.setName(getName(created));
             resultStatus = OpEvent.Outcome.SUCCESS;
 
-            uManager.ifPresent(v -> uManagers.put(created.getKey(), Optional.of(v)));
-            gManager.ifPresent(v -> gManagers.put(created.getKey(), Optional.of(v)));
+            uManager.ifPresent(v -> uManagers.put(
+                    created.getKey(), new PendingManager(Optional.of(v), AnyEntitlement.CREATE)));
+            gManager.ifPresent(v -> gManagers.put(
+                    created.getKey(), new PendingManager(Optional.of(v), AnyEntitlement.CREATE)));
 
             for (InboundActions action : profile.getActions()) {
                 action.after(profile, delta, created, result);
@@ -311,6 +466,8 @@ public abstract class AbstractPullResultHandler
 
         LOG.debug("About to update {}", match);
 
+        securityChecks(match.getAny(), AnyEntitlement.UPDATE);
+
         ProvisioningReport result = new ProvisioningReport();
         result.setOperation(ResourceOperation.UPDATE);
         result.setAnyType(provision.getAnyType());
@@ -359,11 +516,11 @@ public abstract class AbstractPullResultHandler
 
                 Optional.ofNullable(req.getuManager()).ifPresent(patch -> uManagers.put(
                         before.getKey(),
-                        Optional.ofNullable(patch.getValue())));
+                        new PendingManager(Optional.ofNullable(patch.getValue()), AnyEntitlement.UPDATE)));
                 req.setuManager(null);
                 Optional.ofNullable(req.getgManager()).ifPresent(patch -> gManagers.put(
                         before.getKey(),
-                        Optional.ofNullable(patch.getValue())));
+                        new PendingManager(Optional.ofNullable(patch.getValue()), AnyEntitlement.UPDATE)));
                 req.setgManager(null);
 
                 req = doUpdate(before, req, delta, result);
@@ -435,6 +592,8 @@ public abstract class AbstractPullResultHandler
         }
 
         LOG.debug("About to deprovision {}", match);
+
+        securityChecks(match.getAny(), AnyEntitlement.UPDATE);
 
         ProvisioningReport result = new ProvisioningReport();
         result.setOperation(ResourceOperation.DELETE);
@@ -550,6 +709,8 @@ public abstract class AbstractPullResultHandler
 
         LOG.debug("About to " + (unlink ? "un" : "") + "link {}", match);
 
+        securityChecks(match.getAny(), AnyEntitlement.UPDATE);
+
         ProvisioningReport result = new ProvisioningReport();
         result.setOperation(ResourceOperation.NONE);
         result.setAnyType(provision.getAnyType());
@@ -651,6 +812,8 @@ public abstract class AbstractPullResultHandler
 
         LOG.debug("About to delete {}", match);
 
+        securityChecks(match.getAny(), AnyEntitlement.DELETE);
+
         OpEvent.Outcome resultStatus = OpEvent.Outcome.SUCCESS;
 
         ProvisioningReport result = new ProvisioningReport();
@@ -710,7 +873,7 @@ public abstract class AbstractPullResultHandler
         } catch (NotFoundException e) {
             LOG.error("Could not find {} {}", provision.getAnyType(), match, e);
         } catch (DelegatedAdministrationException e) {
-            LOG.error("Not allowed to read {} {}", provision.getAnyType(), match, e);
+            throw e;
         } catch (Exception e) {
             LOG.error("Could not delete {} {}", provision.getAnyType(), match, e);
         }
@@ -996,17 +1159,23 @@ public abstract class AbstractPullResultHandler
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     @Override
     public void setManagers() {
-        uManagers.forEach((anyKey, uManager) -> {
+        uManagers.forEach((anyKey, pending) -> {
             Any any = anyUtils().dao().findById(anyKey).
                     orElseThrow(() -> new NotFoundException(anyUtils().anyTypeKind() + " " + anyKey));
 
-            uManager.ifPresentOrElse(
+            pending.value().ifPresentOrElse(
                     manager -> inboundMatcher.match(
                             anyTypeDAO.getUser(),
                             manager,
                             profile.getTask().getResource(),
                             profile.getConnector()).
                             ifPresent(match -> {
+                                managerSecurityChecks(
+                                        any,
+                                        pending.operation(),
+                                        match.getAny().getKey(),
+                                        null);
+
                                 Optional.ofNullable(any.getuManager()).
                                         map(User::getUsername).
                                         ifPresent(accessTokenManager::evict);
@@ -1025,17 +1194,23 @@ public abstract class AbstractPullResultHandler
 
             anyUtils().dao().save(any);
         });
-        gManagers.forEach((anyKey, gManager) -> {
+        gManagers.forEach((anyKey, pending) -> {
             Any any = anyUtils().dao().findById(anyKey).
                     orElseThrow(() -> new NotFoundException(anyUtils().anyTypeKind() + " " + anyKey));
 
-            gManager.ifPresentOrElse(
+            pending.value().ifPresentOrElse(
                     manager -> inboundMatcher.match(
                             anyTypeDAO.getGroup(),
                             manager,
                             profile.getTask().getResource(),
                             profile.getConnector()).
                             ifPresent(match -> {
+                                managerSecurityChecks(
+                                        any,
+                                        pending.operation(),
+                                        null,
+                                        match.getAny().getKey());
+
                                 Optional.ofNullable(any.getgManager()).
                                         map(Group::getKey).
                                         ifPresent(accessTokenManager::evictForMembers);

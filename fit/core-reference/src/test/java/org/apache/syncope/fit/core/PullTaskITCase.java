@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
@@ -83,6 +84,7 @@ import org.apache.syncope.common.lib.to.ProvisioningResult;
 import org.apache.syncope.common.lib.to.PullTaskTO;
 import org.apache.syncope.common.lib.to.RemediationTO;
 import org.apache.syncope.common.lib.to.ResourceTO;
+import org.apache.syncope.common.lib.to.RoleTO;
 import org.apache.syncope.common.lib.to.TaskTO;
 import org.apache.syncope.common.lib.to.UserTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
@@ -92,6 +94,7 @@ import org.apache.syncope.common.lib.types.ConnConfProperty;
 import org.apache.syncope.common.lib.types.ConnectorCapability;
 import org.apache.syncope.common.lib.types.ExecStatus;
 import org.apache.syncope.common.lib.types.IdMImplementationType;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.IdRepoImplementationType;
 import org.apache.syncope.common.lib.types.ImplementationEngine;
 import org.apache.syncope.common.lib.types.MatchingRule;
@@ -202,6 +205,38 @@ public class PullTaskITCase extends AbstractTaskITCase {
                 getJavaImplInfo(IdMImplementationType.INBOUND_ACTIONS).orElseThrow().classes();
         assertNotNull(actions);
         assertFalse(actions.isEmpty());
+    }
+
+    @Test
+    public void createCrossRealmDelegatedAdministration() {
+        RoleTO role = new RoleTO();
+        role.setKey("pullTaskCreateRole_" + getUUIDString());
+        role.getEntitlements().add(IdRepoEntitlement.TASK_CREATE);
+        role.getRealms().add("/even");
+        role = createRole(role);
+
+        UserCR userCR = UserITCase.getUniqueSample("pullTaskCrossRealm@syncope.apache.org");
+        userCR.setRealm("/even");
+        userCR.getRoles().add(role.getKey());
+        UserTO user = createUser(userCR).getEntity();
+
+        try {
+            TaskService taskService = CLIENT_FACTORY.create(user.getUsername(), DEFAULT_PASSWORD).
+                    getService(TaskService.class);
+
+            PullTaskTO task = new PullTaskTO();
+            task.setName("Cross realm pull " + getUUIDString());
+            task.setResource(RESOURCE_NAME_DBPULL);
+            task.setDestinationRealm("/odd");
+            task.setPullMode(PullMode.FULL_RECONCILIATION);
+
+            SyncopeClientException e = assertThrows(
+                    SyncopeClientException.class, () -> taskService.create(TaskType.PULL, task));
+            assertEquals(ClientExceptionType.DelegatedAdministration, e.getType());
+        } finally {
+            USER_SERVICE.delete(user.getKey());
+            ROLE_SERVICE.delete(role.getKey());
+        }
     }
 
     @Test

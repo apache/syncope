@@ -29,12 +29,15 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.apache.commons.lang3.ArrayUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.form.SyncopeForm;
 import org.apache.syncope.common.lib.to.ExecTO;
+import org.apache.syncope.common.lib.to.InboundTaskTO;
 import org.apache.syncope.common.lib.to.JobTO;
 import org.apache.syncope.common.lib.to.MacroTaskTO;
 import org.apache.syncope.common.lib.to.PropagationTaskTO;
+import org.apache.syncope.common.lib.to.PushTaskTO;
 import org.apache.syncope.common.lib.to.SchedTaskTO;
 import org.apache.syncope.common.lib.to.TaskTO;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
@@ -55,9 +58,12 @@ import org.apache.syncope.core.persistence.api.dao.TaskDAO;
 import org.apache.syncope.core.persistence.api.dao.TaskExecDAO;
 import org.apache.syncope.core.persistence.api.entity.ExternalResource;
 import org.apache.syncope.core.persistence.api.entity.Notification;
+import org.apache.syncope.core.persistence.api.entity.task.InboundTask;
 import org.apache.syncope.core.persistence.api.entity.task.MacroTask;
 import org.apache.syncope.core.persistence.api.entity.task.NotificationTask;
 import org.apache.syncope.core.persistence.api.entity.task.PropagationTask;
+import org.apache.syncope.core.persistence.api.entity.task.ProvisioningTask;
+import org.apache.syncope.core.persistence.api.entity.task.PushTask;
 import org.apache.syncope.core.persistence.api.entity.task.SchedTask;
 import org.apache.syncope.core.persistence.api.entity.task.Task;
 import org.apache.syncope.core.persistence.api.entity.task.TaskExec;
@@ -127,11 +133,57 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
         this.taskUtilsFactory = taskUtilsFactory;
     }
 
-    protected void securityChecks(final String entitlement, final String realm) {
+    protected void securityChecks(final String entitlement, final String realm, final String type) {
         Set<String> realms = AuthContextUtils.getAuthorizations().getOrDefault(entitlement, Set.of());
         if (!RealmUtils.SubtreePredicate.of(realms).test(realm)) {
-            throw new DelegatedAdministrationException(realm, MacroTask.class.getSimpleName(), null);
+            throw new DelegatedAdministrationException(realm, type, null);
         }
+    }
+
+    protected Optional<String> realmOf(final Task<?> task) {
+        if (task instanceof MacroTask macroTask) {
+            return Optional.ofNullable(macroTask.getRealm()).map(realm -> realm.getFullPath());
+        }
+        if (task instanceof InboundTask<?> inboundTask) {
+            return Optional.ofNullable(inboundTask.getDestinationRealm()).map(realm -> realm.getFullPath());
+        }
+        if (task instanceof PushTask pushTask) {
+            return Optional.ofNullable(pushTask.getSourceRealm()).map(realm -> realm.getFullPath());
+        }
+        return Optional.empty();
+    }
+
+    protected Optional<String> realmOf(final SchedTaskTO taskTO) {
+        if (taskTO instanceof MacroTaskTO macroTaskTO) {
+            return Optional.ofNullable(macroTaskTO.getRealm()).filter(StringUtils::isNotBlank);
+        }
+        if (taskTO instanceof InboundTaskTO inboundTaskTO) {
+            return Optional.ofNullable(inboundTaskTO.getDestinationRealm()).filter(StringUtils::isNotBlank);
+        }
+        if (taskTO instanceof PushTaskTO pushTaskTO) {
+            return Optional.ofNullable(pushTaskTO.getSourceRealm()).filter(StringUtils::isNotBlank);
+        }
+        return Optional.empty();
+    }
+
+    protected String taskType(final Task<?> task) {
+        return task instanceof MacroTask
+                ? MacroTask.class.getSimpleName()
+                : ProvisioningTask.class.getSimpleName();
+    }
+
+    protected String taskType(final TaskUtils taskUtils) {
+        return taskUtils.getType() == TaskType.MACRO
+                ? MacroTask.class.getSimpleName()
+                : ProvisioningTask.class.getSimpleName();
+    }
+
+    protected void securityChecks(final String entitlement, final Task<?> task) {
+        realmOf(task).ifPresent(realm -> securityChecks(entitlement, realm, taskType(task)));
+    }
+
+    protected void securityChecks(final String entitlement, final SchedTaskTO taskTO, final TaskUtils taskUtils) {
+        realmOf(taskTO).ifPresent(realm -> securityChecks(entitlement, realm, taskType(taskUtils)));
     }
 
     @PreAuthorize("hasRole('" + IdRepoEntitlement.TASK_CREATE + "')")
@@ -143,9 +195,7 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
             throw sce;
         }
 
-        if (taskUtils.getType() == TaskType.MACRO) {
-            securityChecks(IdRepoEntitlement.TASK_CREATE, ((MacroTaskTO) taskTO).getRealm());
-        }
+        securityChecks(IdRepoEntitlement.TASK_CREATE, taskTO, taskUtils);
 
         SchedTask task = taskDAO.save(binder.createSchedTask(taskTO, taskUtils));
         try {
@@ -175,10 +225,8 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
             throw sce;
         }
 
-        if (taskUtils.getType() == TaskType.MACRO) {
-            securityChecks(IdRepoEntitlement.TASK_UPDATE, ((MacroTask) task).getRealm().getFullPath());
-            securityChecks(IdRepoEntitlement.TASK_UPDATE, ((MacroTaskTO) taskTO).getRealm());
-        }
+        securityChecks(IdRepoEntitlement.TASK_UPDATE, task);
+        securityChecks(IdRepoEntitlement.TASK_UPDATE, taskTO, taskUtils);
 
         binder.updateSchedTask(task, taskTO, taskUtils);
         task = taskDAO.save(task);
@@ -265,9 +313,7 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
             throw sce;
         }
 
-        if (taskUtils.getType() == TaskType.MACRO) {
-            securityChecks(IdRepoEntitlement.TASK_READ, ((MacroTask) task).getRealm().getFullPath());
-        }
+        securityChecks(IdRepoEntitlement.TASK_READ, task);
 
         return binder.getTaskTO(task, taskUtilsFactory.getInstance(task), details);
     }
@@ -279,7 +325,7 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
                 filter(MacroTask.class::isInstance).map(MacroTask.class::cast).
                 orElseThrow(() -> new NotFoundException("MacroTask " + key));
 
-        securityChecks(IdRepoEntitlement.TASK_READ, task.getRealm().getFullPath());
+        securityChecks(IdRepoEntitlement.TASK_READ, task);
 
         return binder.getMacroTaskForm(task, locale);
     }
@@ -337,9 +383,7 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
                     throw sce;
                 }
 
-                if (taskUtils.getType() == TaskType.MACRO) {
-                    securityChecks(IdRepoEntitlement.TASK_EXECUTE, ((MacroTask) task).getRealm().getFullPath());
-                }
+                securityChecks(IdRepoEntitlement.TASK_EXECUTE, task);
 
                 try {
                     jobManager.execute(
@@ -410,9 +454,7 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
             throw sce;
         }
 
-        if (taskUtils.getType() == TaskType.MACRO) {
-            securityChecks(IdRepoEntitlement.TASK_DELETE, ((MacroTask) task).getRealm().getFullPath());
-        }
+        securityChecks(IdRepoEntitlement.TASK_DELETE, task);
 
         T taskToDelete = binder.getTaskTO(task, taskUtils, true);
 
@@ -439,9 +481,7 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
 
         Task<?> task = taskDAO.findById(key).orElseThrow(() -> new NotFoundException("Task " + key));
 
-        if (task instanceof MacroTask macroTask) {
-            securityChecks(IdRepoEntitlement.TASK_READ, macroTask.getRealm().getFullPath());
-        }
+        securityChecks(IdRepoEntitlement.TASK_READ, task);
 
         long count = taskExecDAO.count(task, before, after);
 
@@ -458,12 +498,17 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
                 map(exec -> {
                     try {
                         if (exec.getTask() instanceof MacroTask macroTask) {
-                            securityChecks(IdRepoEntitlement.TASK_DELETE, macroTask.getRealm().getFullPath());
+                            securityChecks(
+                                    IdRepoEntitlement.TASK_DELETE,
+                                    macroTask.getRealm().getFullPath(),
+                                    MacroTask.class.getSimpleName());
+                        } else if (exec.getTask() != null) {
+                            securityChecks(IdRepoEntitlement.TASK_READ, exec.getTask());
                         }
 
                         return binder.getExecTO(exec);
                     } catch (DelegatedAdministrationException e) {
-                        LOG.error("Skip executions for command task", e);
+                        LOG.error("Skip executions for task", e);
                         return null;
                     }
                 }).
@@ -477,8 +522,8 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
         TaskExec<?> exec = taskExecDAO.findById(execKey).
                 orElseThrow(() -> new NotFoundException("Task execution " + execKey));
 
-        if (exec.getTask() instanceof MacroTask macroTask) {
-            securityChecks(IdRepoEntitlement.TASK_DELETE, macroTask.getRealm().getFullPath());
+        if (exec.getTask() != null) {
+            securityChecks(IdRepoEntitlement.TASK_DELETE, exec.getTask());
         }
 
         ExecTO executionToDelete = binder.getExecTO(exec);
@@ -494,6 +539,7 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
             final OffsetDateTime after) {
 
         Task<?> task = taskDAO.findById(key).orElseThrow(() -> new NotFoundException("Task " + key));
+        securityChecks(IdRepoEntitlement.TASK_DELETE, task);
 
         List<BatchResponseItem> batchResponseItems = new ArrayList<>();
 
@@ -503,10 +549,6 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
             batchResponseItems.add(item);
 
             try {
-                if (exec.getTask() instanceof MacroTask macroTask) {
-                    securityChecks(IdRepoEntitlement.TASK_DELETE, macroTask.getRealm().getFullPath());
-                }
-
                 taskExecDAO.delete(exec);
                 item.setStatus(Response.Status.OK.getStatusCode());
             } catch (Exception e) {
@@ -538,9 +580,7 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
     public JobTO getJob(final String key) {
         Task<?> task = taskDAO.findById(key).orElseThrow(() -> new NotFoundException("Task " + key));
 
-        if (task instanceof MacroTask macroTask) {
-            securityChecks(IdRepoEntitlement.TASK_READ, macroTask.getRealm().getFullPath());
-        }
+        securityChecks(IdRepoEntitlement.TASK_READ, task);
 
         return getJobTO(JobNamer.getJobName(task), false).
                 orElseThrow(() -> new NotFoundException("Job for task " + key));
@@ -551,9 +591,7 @@ public class TaskLogic extends AbstractExecutableLogic<TaskTO> {
     public void actionJob(final String key, final JobAction action) {
         Task<?> task = taskDAO.findById(key).orElseThrow(() -> new NotFoundException("Task " + key));
 
-        if (task instanceof MacroTask macroTask) {
-            securityChecks(IdRepoEntitlement.TASK_EXECUTE, macroTask.getRealm().getFullPath());
-        }
+        securityChecks(IdRepoEntitlement.TASK_EXECUTE, task);
 
         doActionJob(JobNamer.getJobName(task), action);
     }
