@@ -50,10 +50,12 @@ public class OracleJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
      * COLUMNS valuez PATH '$.dateValue') AS loginDate
      */
     protected static String from(final PlainSchema schema) {
-        return new StringBuilder("JSON_TABLE(plainAttrs, '$[*]?(@.schema == \"").append(schema.getKey()).append("\").").
+        return new StringBuilder("JSON_TABLE(plainAttrs, '$[*]?(@.schema == \"").
+                append(JPASQLUtils.escapeJsonPathString(schema.getKey())).append("\").").
                 append(schema.isUniqueConstraint() ? "uniqueValue" : "values[*]").
                 append("' COLUMNS ").append(schema.isUniqueConstraint() ? "uniqueValue" : "valuez").
-                append(" PATH '$.").append(key(schema.getType())).append("') AS ").append(schema.getKey()).
+                append(" PATH '$.").append(key(schema.getType())).append("') AS ").
+                append(JPASQLUtils.quoteIdentifier(schema.getKey(), '"')).
                 toString();
     }
 
@@ -104,11 +106,13 @@ public class OracleJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
 
         obs.views.add(svs.table());
 
-        item.select = schema.getKey() + "."
+        String quotedSchemaKey = JPASQLUtils.quoteIdentifier(schema.getKey(), '"');
+        item.plainSchema = schema.getKey();
+        item.select = quotedSchemaKey + "."
                 + (schema.isUniqueConstraint() ? "uniqueValue" : "valuez")
-                + " AS " + schema.getKey();
+                + " AS " + quotedSchemaKey;
         item.where = StringUtils.EMPTY;
-        item.orderBy = fieldName + ' ' + clause.getDirection().name();
+        item.orderBy = JPASQLUtils.quoteIdentifier(fieldName, '"') + ' ' + clause.getDirection().name();
     }
 
     @Override
@@ -139,7 +143,8 @@ public class OracleJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
                 && (cond.getType() == AttrCond.Type.IEQ || cond.getType() == AttrCond.Type.ILIKE);
 
         StringBuilder clause = new StringBuilder(lower ? "LOWER(" : "").
-                append(schema.getKey()).append('.').append(schema.isUniqueConstraint() ? "uniqueValue" : "valuez").
+                append(JPASQLUtils.quoteIdentifier(schema.getKey(), '"')).
+                append('.').append(schema.isUniqueConstraint() ? "uniqueValue" : "valuez").
                 append(lower ? ')' : "");
 
         switch (cond.getType()) {
@@ -193,7 +198,7 @@ public class OracleJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
         }
 
         clause.append(lower ? "LOWER(" : "").
-                append('?').append(setParameter(parameters, value)).
+                append('?').append(JPASQLUtils.setParameter(parameters, value)).
                 append(lower ? ")" : "");
 
         // workaround for Oracle DB adding explicit escaping string, to search for literal _ (underscore)
@@ -224,13 +229,15 @@ public class OracleJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
             case ISNOTNULL -> {
                 return new AttrCondQuery(false, new AnySearchNode.Leaf(
                         svs.table(),
-                        "JSON_EXISTS(plainAttrs, '$[*]?(@.schema == \"" + checked.schema().getKey() + "\")')"));
+                        "JSON_EXISTS(plainAttrs, '$[*]?(@.schema == \""
+                        + JPASQLUtils.escapeJsonPathString(checked.schema().getKey()) + "\")')"));
             }
 
             case ISNULL -> {
                 return new AttrCondQuery(false, new AnySearchNode.Leaf(
                         svs.table(),
-                        "NOT JSON_EXISTS(plainAttrs, '$[*]?(@.schema == \"" + checked.schema().getKey() + "\")')"));
+                        "NOT JSON_EXISTS(plainAttrs, '$[*]?(@.schema == \""
+                        + JPASQLUtils.escapeJsonPathString(checked.schema().getKey()) + "\")')"));
             }
 
             default -> {
@@ -288,13 +295,10 @@ public class OracleJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
                 ifPresent(pschema -> clause.append(",").append(from(pschema))));
 
         if (obs != null) {
-            obs.items.forEach(item -> {
-                String schema = StringUtils.substringBefore(item.orderBy, ' ');
-                if (StringUtils.isNotBlank(schema) && !plainSchemas.contains(schema)) {
-                    plainSchemaDAO.findById(schema).ifPresent(
-                            pschema -> clause.append(" LEFT OUTER JOIN ").append(from(pschema)).append(" ON 1=1"));
-                }
-            });
+            obs.items.stream().
+                    filter(item -> item.plainSchema != null && !plainSchemas.contains(item.plainSchema)).
+                    forEach(item -> plainSchemaDAO.findById(item.plainSchema).
+                            ifPresent(s -> clause.append(" LEFT OUTER JOIN ").append(from(s)).append(" ON 1=1")));
         }
 
         return clause.toString();

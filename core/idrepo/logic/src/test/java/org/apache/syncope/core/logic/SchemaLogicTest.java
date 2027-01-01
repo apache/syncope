@@ -46,16 +46,25 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-public class SchemaLogicTest {
+class SchemaLogicTest {
 
     private static final String KEY = "encryptedSecret";
 
     private static final String SECRET_KEY = "0123456789abcdef";
 
+    private static void authenticate(final String... entitlements) {
+        List<SyncopeGrantedAuthority> authorities = Arrays.stream(entitlements).
+                map(entitlement -> new SyncopeGrantedAuthority(entitlement, SyncopeConstants.ROOT_REALM)).
+                collect(Collectors.toList());
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("user", "password", authorities));
+    }
+
     private SchemaLogic logic;
 
     @BeforeEach
-    public void setUp() {
+    void setUp() {
         SchemaDataBinder binder = mock(SchemaDataBinder.class);
         PlainSchemaTO to = new PlainSchemaTO();
         to.setKey(KEY);
@@ -73,21 +82,12 @@ public class SchemaLogicTest {
     }
 
     @AfterEach
-    public void clearAuthContext() {
+    void clearAuthContext() {
         SecurityContextHolder.clearContext();
     }
 
-    private static void authenticate(final String... entitlements) {
-        List<SyncopeGrantedAuthority> authorities = Arrays.stream(entitlements).
-                map(entitlement -> new SyncopeGrantedAuthority(entitlement, SyncopeConstants.ROOT_REALM)).
-                collect(Collectors.toList());
-
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken("user", "password", authorities));
-    }
-
     @Test
-    public void readHidesSecretKeyWithoutSchemaUpdate() {
+    void readHidesSecretKeyWithoutSchemaUpdate() {
         authenticate();
 
         PlainSchemaTO result = logic.read(SchemaType.PLAIN, KEY);
@@ -95,7 +95,7 @@ public class SchemaLogicTest {
     }
 
     @Test
-    public void readReturnsSecretKeyWithSchemaUpdate() {
+    void readReturnsSecretKeyWithSchemaUpdate() {
         authenticate(IdRepoEntitlement.SCHEMA_UPDATE);
 
         PlainSchemaTO result = logic.read(SchemaType.PLAIN, KEY);
@@ -103,7 +103,7 @@ public class SchemaLogicTest {
     }
 
     @Test
-    public void resolveReferenceHidesSecretKeyWithoutSchemaUpdate() throws Exception {
+    void resolveReferenceHidesSecretKeyWithoutSchemaUpdate() throws Exception {
         authenticate();
 
         PlainSchemaTO result = (PlainSchemaTO) logic.resolveReference(null, KEY);
@@ -111,7 +111,7 @@ public class SchemaLogicTest {
     }
 
     @Test
-    public void resolveReferenceReturnsSecretKeyWithSchemaUpdate() throws Exception {
+    void resolveReferenceReturnsSecretKeyWithSchemaUpdate() throws Exception {
         authenticate(IdRepoEntitlement.SCHEMA_UPDATE);
 
         PlainSchemaTO result = (PlainSchemaTO) logic.resolveReference(null, KEY);
@@ -119,7 +119,7 @@ public class SchemaLogicTest {
     }
 
     @Test
-    public void searchHidesSecretKeyWithoutSchemaUpdate() {
+    void searchHidesSecretKeyWithoutSchemaUpdate() {
         authenticate();
 
         List<PlainSchemaTO> result = logic.search(SchemaType.PLAIN, new ArrayList<>(), null);
@@ -128,7 +128,7 @@ public class SchemaLogicTest {
     }
 
     @Test
-    public void searchReturnsSecretKeyWithSchemaUpdate() {
+    void searchReturnsSecretKeyWithSchemaUpdate() {
         authenticate(IdRepoEntitlement.SCHEMA_UPDATE);
 
         List<PlainSchemaTO> result = logic.search(SchemaType.PLAIN, new ArrayList<>(), null);

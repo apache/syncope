@@ -64,21 +64,6 @@ public abstract class AbstractJPARealmSearchDAO extends AbstractRealmSearchDAO {
 
     }
 
-    protected static int setParameter(final List<Object> parameters, final Object parameter) {
-        parameters.add(parameter);
-        return parameters.size();
-    }
-
-    protected static void fillWithParameters(final Query query, final List<Object> parameters) {
-        for (int i = 0; i < parameters.size(); i++) {
-            if (parameters.get(i) instanceof Boolean aBoolean) {
-                query.setParameter(i + 1, aBoolean ? 1 : 0);
-            } else {
-                query.setParameter(i + 1, parameters.get(i));
-            }
-        }
-    }
-
     protected final EntityManager entityManager;
 
     protected final RealmUtils realmUtils;
@@ -146,14 +131,14 @@ public abstract class AbstractJPARealmSearchDAO extends AbstractRealmSearchDAO {
 
         StringBuilder queryString = new StringBuilder("SELECT e FROM ").
                 append(JPARealm.class.getSimpleName()).
-                append(" e WHERE (e.fullPath=?").append(setParameter(parameters, base)).
-                append(" OR e.fullPath LIKE ?").append(setParameter(
+                append(" e WHERE (e.fullPath=?").append(JPASQLUtils.setParameter(parameters, base)).
+                append(" OR e.fullPath LIKE ?").append(JPASQLUtils.setParameter(
                 parameters,
                 SyncopeConstants.ROOT_REALM.equals(base) ? "/%" : base + "/%")).
                 append(") ");
         if (prefix != null) {
-            queryString.append("AND (e.fullPath=?").append(setParameter(parameters, prefix)).
-                    append(" OR e.fullPath LIKE ?").append(setParameter(
+            queryString.append("AND (e.fullPath=?").append(JPASQLUtils.setParameter(parameters, prefix)).
+                    append(" OR e.fullPath LIKE ?").append(JPASQLUtils.setParameter(
                     parameters,
                     SyncopeConstants.ROOT_REALM.equals(prefix) ? "/%" : prefix + "/%")).
                     append(") ");
@@ -162,7 +147,7 @@ public abstract class AbstractJPARealmSearchDAO extends AbstractRealmSearchDAO {
 
         TypedQuery<Realm> query = entityManager.createQuery(queryString.toString(), Realm.class);
 
-        fillWithParameters(query, parameters);
+        JPASQLUtils.fillWithParameters(query, parameters);
 
         return query.getResultList();
     }
@@ -300,7 +285,7 @@ public abstract class AbstractJPARealmSearchDAO extends AbstractRealmSearchDAO {
         }
 
         clause.append("SELECT realm_id FROM Realm_AnyTypeClass WHERE anyTypeClass_id=?").
-                append(setParameter(parameters, cond.getAuxClass())).
+                append(JPASQLUtils.setParameter(parameters, cond.getAuxClass())).
                 append(')');
 
         return new RealmSearchNode.Leaf(clause.toString());
@@ -319,7 +304,7 @@ public abstract class AbstractJPARealmSearchDAO extends AbstractRealmSearchDAO {
         }
 
         clause.append("SELECT realm_id FROM Realm_ExternalResource WHERE resource_id=?").
-                append(setParameter(parameters, cond.getResource())).
+                append(JPASQLUtils.setParameter(parameters, cond.getResource())).
                 append(')');
 
         return new RealmSearchNode.Leaf(clause.toString());
@@ -351,9 +336,11 @@ public abstract class AbstractJPARealmSearchDAO extends AbstractRealmSearchDAO {
                     }
                     clause.append(" LIKE ");
                     if (ignoreCase) {
-                        clause.append("LOWER(?").append(setParameter(parameters, cond.getExpression())).append(')');
+                        clause.append("LOWER(?").
+                                append(JPASQLUtils.setParameter(parameters, cond.getExpression())).
+                                append(')');
                     } else {
-                        clause.append('?').append(setParameter(parameters, cond.getExpression()));
+                        clause.append('?').append(JPASQLUtils.setParameter(parameters, cond.getExpression()));
                     }
                     if (this instanceof OracleJPARealmSearchDAO) {
                         clause.append(" ESCAPE '\\'");
@@ -370,37 +357,41 @@ public abstract class AbstractJPARealmSearchDAO extends AbstractRealmSearchDAO {
                 clause.append(not ? "<>" : "=");
                 if (ignoreCase
                         && (schema.getType() == AttrSchemaType.String || schema.getType() == AttrSchemaType.Enum)) {
-                    clause.append("LOWER(?").append(setParameter(parameters, attrValue.getValue())).append(')');
+                    clause.append("LOWER(?").
+                            append(JPASQLUtils.setParameter(parameters, attrValue.getValue())).
+                            append(')');
                 } else {
-                    clause.append('?').append(setParameter(parameters, attrValue.getValue()));
+                    clause.append('?').append(JPASQLUtils.setParameter(parameters, attrValue.getValue()));
                 }
                 break;
 
             case GE:
                 clause.append(not ? "<" : ">=");
-                clause.append('?').append(setParameter(parameters, attrValue.getValue()));
+                clause.append('?').append(JPASQLUtils.setParameter(parameters, attrValue.getValue()));
                 break;
 
             case GT:
                 clause.append(not ? "<=" : ">");
-                clause.append('?').append(setParameter(parameters, attrValue.getValue()));
+                clause.append('?').append(JPASQLUtils.setParameter(parameters, attrValue.getValue()));
                 break;
 
             case LE:
                 clause.append(not ? ">" : "<=");
-                clause.append('?').append(setParameter(parameters, attrValue.getValue()));
+                clause.append('?').append(JPASQLUtils.setParameter(parameters, attrValue.getValue()));
                 break;
 
             case LT:
                 clause.append(not ? ">=" : "<");
-                clause.append('?').append(setParameter(parameters, attrValue.getValue()));
+                clause.append('?').append(JPASQLUtils.setParameter(parameters, attrValue.getValue()));
                 break;
         }
 
         return new RealmSearchNode.Leaf(
                 cond instanceof AnyCond
                         ? clause.toString()
-                        : "r.schema_id='" + schema.getKey() + "' AND " + clause);
+                        : "r.schema_id='"
+                        + JPASQLUtils.escapeSqlString(schema.getKey(), this instanceof MySQLJPARealmSearchDAO)
+                        + "' AND " + clause);
     }
 
     protected void visitNode(final RealmSearchNode node, final List<String> where) {
@@ -422,8 +413,8 @@ public abstract class AbstractJPARealmSearchDAO extends AbstractRealmSearchDAO {
 
     protected String buildWhere(final Set<String> bases, final QueryInfo queryInfo, final List<Object> parameters) {
         String fullPaths = bases.stream().
-                map(base -> "r.fullPath=?" + setParameter(parameters, base)
-                + " OR r.fullPath LIKE ?" + setParameter(
+                map(base -> "r.fullPath=?" + JPASQLUtils.setParameter(parameters, base)
+                + " OR r.fullPath LIKE ?" + JPASQLUtils.setParameter(
                         parameters, SyncopeConstants.ROOT_REALM.equals(base) ? "/%" : base + "/%")).
                 collect(Collectors.joining(" OR "));
 
@@ -463,7 +454,7 @@ public abstract class AbstractJPARealmSearchDAO extends AbstractRealmSearchDAO {
         LOG.debug("Query: {}, parameters: {}", queryString, parameters);
 
         Query query = entityManager.createNativeQuery(queryString);
-        fillWithParameters(query, parameters);
+        JPASQLUtils.fillWithParameters(query, parameters);
 
         return ((Number) query.getSingleResult()).longValue();
     }
@@ -575,7 +566,7 @@ public abstract class AbstractJPARealmSearchDAO extends AbstractRealmSearchDAO {
             query.setMaxResults(pageable.getPageSize());
         }
 
-        fillWithParameters(query, parameters);
+        JPASQLUtils.fillWithParameters(query, parameters);
 
         @SuppressWarnings("unchecked")
         List<String> keys = query.getResultList().stream().

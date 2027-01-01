@@ -26,6 +26,7 @@ import org.apache.syncope.core.persistence.api.entity.AnyUtils;
 import org.apache.syncope.core.persistence.api.entity.AnyUtilsFactory;
 import org.apache.syncope.core.persistence.api.entity.PlainAttrValue;
 import org.apache.syncope.core.persistence.api.entity.PlainSchema;
+import org.apache.syncope.core.persistence.jpa.dao.JPASQLUtils;
 import org.apache.syncope.core.persistence.jpa.dao.OracleJPAAnySearchDAO;
 import org.apache.syncope.core.persistence.jpa.dao.SearchSupport;
 import org.apache.syncope.core.persistence.jpa.entity.JPARealm;
@@ -57,7 +58,8 @@ public class OraclePlainSchemaRepoExtImpl extends AbstractPlainSchemaRepoExt {
 
         String queryString = new StringBuilder("SELECT COUNT(id) FROM ").append(table).
                 append(" WHERE ").
-                append("JSON_EXISTS(plainAttrs, '$[*]?(@.schema == \"").append(schema.getKey()).append("\" ").
+                append("JSON_EXISTS(plainAttrs, '$[*]?(@.schema == \"").
+                append(JPASQLUtils.escapeJsonPathString(schema.getKey())).append("\" ").
                 append("&& @.uniqueValue.").append(OracleJPAAnySearchDAO.key(schema.getType())).append(" == $value)' ").
                 append("PASSING ?1 AS \"value\") AND id <> ?2").
                 toString();

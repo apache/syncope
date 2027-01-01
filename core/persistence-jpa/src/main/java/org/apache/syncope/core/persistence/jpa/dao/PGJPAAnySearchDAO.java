@@ -42,30 +42,6 @@ import org.springframework.data.domain.Sort;
 
 public class PGJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
 
-    protected static final String REGEX_CHARS = "!$()*+.:<=>?[\\]^{|}-";
-
-    protected static String escapeForLikeRegex(final String input) {
-        StringBuilder output = new StringBuilder(input.length());
-        for (int i = 0; i < input.length(); i++) {
-            char c = input.charAt(i);
-            if (REGEX_CHARS.indexOf(c) >= 0) {
-                output.append('\\');
-            }
-            output.append(c);
-        }
-        // a double quote would otherwise terminate the JSON path string; the single quote is doubled for SQL
-        return output.toString().replace("\"", "\\\"").replace("'", "''");
-    }
-
-    protected static String escapeIfString(final String value, final boolean isStr) {
-        return isStr
-                ? new StringBuilder().append('"').
-                        append(value.replace("\\", "\\\\").replace("\"", "\\\"").replace("'", "''")).
-                        append('"').
-                        toString()
-                : value;
-    }
-
     public PGJPAAnySearchDAO(
             final RealmSearchDAO realmSearchDAO,
             final UserDAO userDAO,
@@ -113,9 +89,11 @@ public class PGJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
 
         obs.views.add(svs.table());
 
-        item.select = fieldName + " -> 0 AS " + fieldName;
+        String quotedFieldName = JPASQLUtils.quoteIdentifier(fieldName, '"');
+        item.plainSchema = schema.getKey();
+        item.select = quotedFieldName + " -> 0 AS " + quotedFieldName;
         item.where = StringUtils.EMPTY;
-        item.orderBy = fieldName + ' ' + clause.getDirection().name();
+        item.orderBy = quotedFieldName + ' ' + clause.getDirection().name();
     }
 
     @Override
@@ -138,6 +116,7 @@ public class PGJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
             final boolean not) {
 
         String key = key(schema.getType());
+        String quotedSchemaKey = JPASQLUtils.quoteIdentifier(schema.getKey(), '"');
 
         String value = Optional.ofNullable(attrValue.getDateValue()).
                 map(DateTimeFormatter.ISO_OFFSET_DATE_TIME::format).
@@ -182,9 +161,9 @@ public class PGJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
             case LIKE:
                 // jsonb_path_exists(Nome, '$[*] ? (@.stringValue like_regex "EL.*" flag "i")')
                 if (schema.getType() == AttrSchemaType.String || schema.getType() == AttrSchemaType.Enum) {
-                    clause.append("jsonb_path_exists(").append(schema.getKey()).append(", '$[*] ? ").
+                    clause.append("jsonb_path_exists(").append(quotedSchemaKey).append(", '$[*] ? ").
                             append("(@.").append(key).append(" like_regex \"").
-                            append(escapeForLikeRegex(value).replace("%", ".*")).
+                            append(JPASQLUtils.escapeForLikeRegex(value).replace("%", ".*")).
                             append("\"").
                             append(lower ? " flag \"i\"" : "").append(")')");
                 } else {
@@ -196,42 +175,42 @@ public class PGJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
             case IEQ:
             case EQ:
             default:
-                clause.append("jsonb_path_exists(").append(schema.getKey()).append(", '$[*] ? ").
+                clause.append("jsonb_path_exists(").append(quotedSchemaKey).append(", '$[*] ? ").
                         append("(@.").append(key);
 
-                if (StringUtils.containsAny(value, REGEX_CHARS) || lower) {
+                if (StringUtils.containsAny(value, JPASQLUtils.REGEX_CHARS) || lower) {
                     clause.append(" like_regex \"^").
-                            append(escapeForLikeRegex(value)).
+                            append(JPASQLUtils.escapeForLikeRegex(value)).
                             append("$\"");
                 } else {
-                    clause.append(" == ").append(escapeIfString(value, isStr));
+                    clause.append(" == ").append(JPASQLUtils.escapeIfString(value, isStr));
                 }
 
                 clause.append(lower ? " flag \"i\"" : "").append(")')");
                 break;
 
             case GE:
-                clause.append("jsonb_path_exists(").append(schema.getKey()).append(", '$[*] ? ").
+                clause.append("jsonb_path_exists(").append(quotedSchemaKey).append(", '$[*] ? ").
                         append("(@.").append(key).append(" >= ").
-                        append(escapeIfString(value, isStr)).append(")')");
+                        append(JPASQLUtils.escapeIfString(value, isStr)).append(")')");
                 break;
 
             case GT:
-                clause.append("jsonb_path_exists(").append(schema.getKey()).append(", '$[*] ? ").
+                clause.append("jsonb_path_exists(").append(quotedSchemaKey).append(", '$[*] ? ").
                         append("(@.").append(key).append(" > ").
-                        append(escapeIfString(value, isStr)).append(")')");
+                        append(JPASQLUtils.escapeIfString(value, isStr)).append(")')");
                 break;
 
             case LE:
-                clause.append("jsonb_path_exists(").append(schema.getKey()).append(", '$[*] ? ").
+                clause.append("jsonb_path_exists(").append(quotedSchemaKey).append(", '$[*] ? ").
                         append("(@.").append(key).append(" <= ").
-                        append(escapeIfString(value, isStr)).append(")')");
+                        append(JPASQLUtils.escapeIfString(value, isStr)).append(")')");
                 break;
 
             case LT:
-                clause.append("jsonb_path_exists(").append(schema.getKey()).append(", '$[*] ? ").
+                clause.append("jsonb_path_exists(").append(quotedSchemaKey).append(", '$[*] ? ").
                         append("(@.").append(key).append(" < ").
-                        append(escapeIfString(value, isStr)).append(")')");
+                        append(JPASQLUtils.escapeIfString(value, isStr)).append(")')");
                 break;
         }
 
@@ -263,12 +242,12 @@ public class PGJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
             case ISNOTNULL ->
                 new AttrCondQuery(true, new AnySearchNode.Leaf(
                 svs.table(),
-                "jsonb_path_exists(" + checked.schema().getKey() + ",'$[*]')"));
+                "jsonb_path_exists(" + JPASQLUtils.quoteIdentifier(checked.schema().getKey(), '"') + ",'$[*]')"));
 
             case ISNULL ->
                 new AttrCondQuery(true, new AnySearchNode.Leaf(
                 svs.table(),
-                "NOT jsonb_path_exists(" + checked.schema().getKey() + ",'$[*]')"));
+                "NOT jsonb_path_exists(" + JPASQLUtils.quoteIdentifier(checked.schema().getKey(), '"') + ",'$[*]')"));
 
             default ->
                 new AttrCondQuery(true, filJSONAttrQuery(
@@ -303,21 +282,17 @@ public class PGJPAAnySearchDAO extends AbstractJPAAnySearchDAO {
         Set<String> schemas = new HashSet<>(plainSchemas);
 
         if (obs != null) {
-            obs.items.forEach(item -> {
-                String schema = StringUtils.substringBefore(item.orderBy, ' ');
-                if (StringUtils.isNotBlank(schema)) {
-                    schemas.add(schema);
-                }
-            });
+            obs.items.stream().filter(item -> item.plainSchema != null).forEach(item -> schemas.add(item.plainSchema));
         }
 
-        // i.e jsonb_path_query(plainattrs, '$[*] ? (@.schema=="Nome")."values"') AS Nome
+        // i.e jsonb_path_query(plainattrs, '$[*] ? (@.schema=="Nome")."values"') AS "Nome"
         schemas.forEach(schema -> plainSchemaDAO.findById(schema).ifPresent(
                 pschema -> clause.append(',').
                         append("jsonb_path_query_array(plainattrs, '$[*] ? (@.schema==\"").
-                        append(schema).append("\").").
+                        append(JPASQLUtils.escapeJsonPathString(schema)).
+                        append("\").").
                         append("\"").append(pschema.isUniqueConstraint() ? "uniqueValue" : "values").append("\"')").
-                        append(" AS ").append(schema)));
+                        append(" AS ").append(JPASQLUtils.quoteIdentifier(schema, '"'))));
 
         return clause.toString();
     }

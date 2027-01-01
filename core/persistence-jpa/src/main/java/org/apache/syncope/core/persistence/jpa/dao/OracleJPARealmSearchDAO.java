@@ -40,10 +40,12 @@ import org.springframework.data.domain.Sort;
 public class OracleJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
 
     protected static String from(final PlainSchema schema) {
-        return new StringBuilder("JSON_TABLE(plainAttrs, '$[*]?(@.schema == \"").append(schema.getKey()).append("\").").
+        return new StringBuilder("JSON_TABLE(plainAttrs, '$[*]?(@.schema == \"").
+                append(JPASQLUtils.escapeJsonPathString(schema.getKey())).append("\").").
                 append(schema.isUniqueConstraint() ? "uniqueValue" : "values[*]").
                 append("' COLUMNS ").append(schema.isUniqueConstraint() ? "uniqueValue" : "valuez").
-                append(" PATH '$.").append(key(schema.getType())).append("') AS ").append(schema.getKey()).
+                append(" PATH '$.").append(key(schema.getType())).append("') AS ").
+                append(JPASQLUtils.quoteIdentifier(schema.getKey(), '"')).
                 toString();
     }
 
@@ -70,11 +72,13 @@ public class OracleJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
         // keep track of involvement of non-mandatory schemas in the order by clauses
         obs.nonMandatorySchemas = !"true".equals(schema.getMandatoryCondition());
 
-        item.select = schema.getKey() + "."
+        String quotedSchemaKey = JPASQLUtils.quoteIdentifier(schema.getKey(), '"');
+        item.plainSchema = schema.getKey();
+        item.select = quotedSchemaKey + "."
                 + (schema.isUniqueConstraint() ? "uniqueValue" : "valuez")
-                + " AS " + schema.getKey();
+                + " AS " + quotedSchemaKey;
         item.where = StringUtils.EMPTY;
-        item.orderBy = fieldName + ' ' + clause.getDirection().name();
+        item.orderBy = JPASQLUtils.quoteIdentifier(fieldName, '"') + ' ' + clause.getDirection().name();
     }
 
     protected RealmSearchNode.Leaf filJSONAttrQuery(
@@ -93,7 +97,8 @@ public class OracleJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
                 && (cond.getType() == AttrCond.Type.IEQ || cond.getType() == AttrCond.Type.ILIKE);
 
         StringBuilder clause = new StringBuilder(lower ? "LOWER(" : "").
-                append(schema.getKey()).append('.').append(schema.isUniqueConstraint() ? "uniqueValue" : "valuez").
+                append(JPASQLUtils.quoteIdentifier(schema.getKey(), '"')).
+                append('.').append(schema.isUniqueConstraint() ? "uniqueValue" : "valuez").
                 append(lower ? ')' : "");
 
         switch (cond.getType()) {
@@ -104,28 +109,28 @@ public class OracleJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
                 }
                 clause.append(" LIKE ").
                         append(lower ? "LOWER(" : "").
-                        append('?').append(setParameter(parameters, value)).
+                        append('?').append(JPASQLUtils.setParameter(parameters, value)).
                         append(lower ? ')' : "").append(" ESCAPE '\\'");
                 break;
 
             case GE:
                 clause.append(not ? "<" : ">=").
-                        append('?').append(setParameter(parameters, typedValue));
+                        append('?').append(JPASQLUtils.setParameter(parameters, typedValue));
                 break;
 
             case GT:
                 clause.append(not ? "<=" : ">").
-                        append('?').append(setParameter(parameters, typedValue));
+                        append('?').append(JPASQLUtils.setParameter(parameters, typedValue));
                 break;
 
             case LE:
                 clause.append(not ? ">" : "<=").
-                        append('?').append(setParameter(parameters, typedValue));
+                        append('?').append(JPASQLUtils.setParameter(parameters, typedValue));
                 break;
 
             case LT:
                 clause.append(not ? ">=" : "<").
-                        append('?').append(setParameter(parameters, typedValue));
+                        append('?').append(JPASQLUtils.setParameter(parameters, typedValue));
                 break;
 
             case IEQ:
@@ -133,7 +138,7 @@ public class OracleJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
             default:
                 clause.append(not ? " != " : " = ").
                         append(lower ? "LOWER(" : "").
-                        append('?').append(setParameter(parameters, typedValue)).
+                        append('?').append(JPASQLUtils.setParameter(parameters, typedValue)).
                         append(lower ? ")" : "");
                 break;
         }
@@ -160,13 +165,13 @@ public class OracleJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
             case ISNOTNULL -> {
                 return new AttrCondQuery(false, new RealmSearchNode.Leaf(
                         "JSON_EXISTS(r.plainAttrs, '$[*]?(@.schema == \""
-                        + checked.schema().getKey() + "\")')"));
+                        + JPASQLUtils.escapeJsonPathString(checked.schema().getKey()) + "\")')"));
             }
 
             case ISNULL -> {
                 return new AttrCondQuery(false, new RealmSearchNode.Leaf(
                         "NOT JSON_EXISTS(r.plainAttrs, '$[*]?(@.schema == \""
-                        + checked.schema().getKey() + "\")')"));
+                        + JPASQLUtils.escapeJsonPathString(checked.schema().getKey()) + "\")')"));
             }
 
             default -> {
@@ -197,13 +202,10 @@ public class OracleJPARealmSearchDAO extends AbstractJPARealmSearchDAO {
                 ifPresent(pschema -> clause.append(",").append(from(pschema))));
 
         if (obs != null) {
-            obs.items.forEach(item -> {
-                String schema = StringUtils.substringBefore(item.orderBy, ' ');
-                if (StringUtils.isNotBlank(schema) && !plainSchemas.contains(schema)) {
-                    plainSchemaDAO.findById(schema).ifPresent(
-                            pschema -> clause.append(" LEFT OUTER JOIN ").append(from(pschema)).append(" ON 1=1"));
-                }
-            });
+            obs.items.stream().
+                    filter(item -> item.plainSchema != null && !plainSchemas.contains(item.plainSchema)).
+                    forEach(item -> plainSchemaDAO.findById(item.plainSchema).
+                            ifPresent(s -> clause.append(" LEFT OUTER JOIN ").append(from(s)).append(" ON 1=1")));
         }
 
         return clause.toString();

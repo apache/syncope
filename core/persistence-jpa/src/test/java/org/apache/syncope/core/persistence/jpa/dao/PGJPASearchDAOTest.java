@@ -19,10 +19,16 @@
 package org.apache.syncope.core.persistence.jpa.dao;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.Optional;
+import java.util.Set;
 import org.apache.syncope.common.lib.types.AttrSchemaType;
+import org.apache.syncope.core.persistence.api.dao.PlainSchemaDAO;
 import org.apache.syncope.core.persistence.api.dao.search.AttrCond;
 import org.apache.syncope.core.persistence.api.entity.PlainAttrValue;
 import org.apache.syncope.core.persistence.api.entity.PlainSchema;
@@ -75,29 +81,35 @@ class PGJPASearchDAOTest {
     void escapeIfString() {
         assertEquals(
                 "\"a''b\\\"c\\\\d\"",
-                PGJPAAnySearchDAO.escapeIfString("a'b\"c\\d", true));
+                JPASQLUtils.escapeIfString("a'b\"c\\d", true));
         assertEquals(
                 "a'b\"c\\d",
-                PGJPAAnySearchDAO.escapeIfString("a'b\"c\\d", false));
+                JPASQLUtils.escapeIfString("a'b\"c\\d", false));
+        assertEquals(
+                "\"x\\nWHERE 1=1 --\"",
+                JPASQLUtils.escapeIfString("x\nWHERE 1=1 --", true));
     }
 
     @Test
     void escapeForLikeRegex() {
         assertEquals(
                 "a\\)\\\"''b\\\\c",
-                PGJPAAnySearchDAO.escapeForLikeRegex("a)\"'b\\c"));
+                JPASQLUtils.escapeForLikeRegex("a)\"'b\\c"));
+        assertEquals(
+                "x\\nWHERE",
+                JPASQLUtils.escapeForLikeRegex("x\nWHERE"));
     }
 
     @Test
     void dropdownValuesAreQuotedAndEscaped() {
         assertEquals(
-                "jsonb_path_exists(testDropdown, '$[*] ? (@.stringValue == \"x''test\")')",
+                "jsonb_path_exists(\"testDropdown\", '$[*] ? (@.stringValue == \"x''test\")')",
                 anyClause(AttrSchemaType.Dropdown, AttrCond.Type.EQ, "x'test"));
         assertEquals(
-                "jsonb_path_exists(testDropdown, '$[*] ? (@.stringValue == \"42\")')",
+                "jsonb_path_exists(\"testDropdown\", '$[*] ? (@.stringValue == \"42\")')",
                 anyClause(AttrSchemaType.Dropdown, AttrCond.Type.EQ, "42"));
         assertEquals(
-                "jsonb_path_exists(testDropdown, "
+                "jsonb_path_exists(\"testDropdown\", "
                 + "'$[*] ? (@.stringValue >= \"x'') OR 1=1 --\")')",
                 anyClause(AttrSchemaType.Dropdown, AttrCond.Type.GE, "x') OR 1=1 --"));
     }
@@ -105,23 +117,42 @@ class PGJPASearchDAOTest {
     @Test
     void numericAndBooleanValuesAreNotQuotedOnlyWhenParsed() {
         assertEquals(
-                "jsonb_path_exists(testDropdown, '$[*] ? (@.longValue == 42)')",
+                "jsonb_path_exists(\"testDropdown\", '$[*] ? (@.longValue == 42)')",
                 anyClause(AttrSchemaType.Long, AttrCond.Type.EQ, "42"));
         assertEquals(
-                "jsonb_path_exists(testDropdown, '$[*] ? (@.longValue == \"4''2\")')",
+                "jsonb_path_exists(\"testDropdown\", '$[*] ? (@.longValue == \"4''2\")')",
                 anyClause(AttrSchemaType.Long, AttrCond.Type.EQ, "4'2"));
         assertEquals(
-                "jsonb_path_exists(testDropdown, '$[*] ? (@.doubleValue == 1)')",
+                "jsonb_path_exists(\"testDropdown\", '$[*] ? (@.doubleValue == 1)')",
                 anyClause(AttrSchemaType.Double, AttrCond.Type.EQ, "1"));
         assertEquals(
-                "jsonb_path_exists(testDropdown, '$[*] ? (@.doubleValue == \"1''2\")')",
+                "jsonb_path_exists(\"testDropdown\", '$[*] ? (@.doubleValue == \"1''2\")')",
                 anyClause(AttrSchemaType.Double, AttrCond.Type.EQ, "1'2"));
         assertEquals(
-                "jsonb_path_exists(testDropdown, '$[*] ? (@.booleanValue == true)')",
+                "jsonb_path_exists(\"testDropdown\", '$[*] ? (@.booleanValue == true)')",
                 anyClause(AttrSchemaType.Boolean, AttrCond.Type.EQ, "true"));
         assertEquals(
-                "jsonb_path_exists(testDropdown, '$[*] ? (@.booleanValue == \"true'' OR 1\")')",
+                "jsonb_path_exists(\"testDropdown\", '$[*] ? (@.booleanValue == \"true'' OR 1\")')",
                 anyClause(AttrSchemaType.Boolean, AttrCond.Type.EQ, "true' OR 1"));
+    }
+
+    @Test
+    void schemaKeyIsQuotedAndEscapedInFromClause() {
+        PlainSchema schema = mock(PlainSchema.class);
+        when(schema.getKey()).thenReturn("x --");
+        when(schema.getType()).thenReturn(AttrSchemaType.String);
+        when(schema.isUniqueConstraint()).thenReturn(false);
+
+        PlainSchemaDAO schemaDAO = mock(PlainSchemaDAO.class);
+        doReturn(Optional.of(schema)).when(schemaDAO).findById("x --");
+
+        PGJPAAnySearchDAO dao = new PGJPAAnySearchDAO(
+                null, null, null, null, schemaDAO, null, null, null, null);
+        String from = dao.buildFrom(Set.of(new SearchView("t", "SyncopeUser")), Set.of("x --"), null);
+
+        assertTrue(from.contains("AS \"x --\""));
+        assertFalse(from.contains("AS x --"));
+        assertTrue(from.contains("@.schema==\"x --\""));
     }
 
     @Test
