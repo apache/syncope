@@ -31,19 +31,17 @@ import org.finos.fluxnova.bpm.engine.repository.Deployment;
  * Deployment utilities.
  * <p>
  * Besides deploying the BPMN XML definition as provided, this class enforces Syncope's security requirements on it:
- * class-based implementations and shell service tasks are rejected, as Fluxnova would honor them by instantiating
+ * class-based implementations and shell tasks are rejected, as Fluxnova would honor them by instantiating
  * arbitrary classes and executing OS commands, without going through the UEL sandbox.
  * <p>
- * The shell {@code type} attribute is matched by local name in any namespace, so the legacy {@code activiti:type}
- * form as well as engine-specific prefixed forms are rejected.
+ * The shell {@code type} attribute is matched by local name on any element and in any namespace, so the legacy
+ * {@code activiti:type} form as well as engine-specific prefixed forms are rejected.
  */
 public final class FluxnovaDeployUtils {
 
     private static final XMLInputFactory XML_INPUT_FACTORY = XMLInputFactory.newInstance();
 
     private static final String CLASS_ATTRIBUTE = "class";
-
-    private static final String SERVICE_TASK_ELEMENT = "serviceTask";
 
     private static final String TYPE_ATTRIBUTE = "type";
 
@@ -69,8 +67,7 @@ public final class FluxnovaDeployUtils {
                                     + xtr.getAttributeValue(i)));
                         }
 
-                        if (SERVICE_TASK_ELEMENT.equals(elementName)
-                                && TYPE_ATTRIBUTE.equals(xtr.getAttributeLocalName(i))
+                        if (TYPE_ATTRIBUTE.equals(xtr.getAttributeLocalName(i))
                                 && SHELL_TYPE.equalsIgnoreCase(xtr.getAttributeValue(i))) {
                             throw new WorkflowException(new IllegalArgumentException(
                                     "Shell Service Tasks are not allowed"));

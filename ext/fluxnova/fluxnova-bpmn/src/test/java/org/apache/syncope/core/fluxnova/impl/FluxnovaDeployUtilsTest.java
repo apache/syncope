@@ -112,4 +112,18 @@ class FluxnovaDeployUtilsTest {
                 </definitions>"""));
         assertTrue(ex.getMessage().contains("Shell Service Tasks are not allowed"));
     }
+
+    @Test
+    void shellTaskRejectedOnOtherElements() {
+        for (String element : new String[] { "sendTask", "businessRuleTask", "messageThrowEvent", "messageEndEvent" }) {
+            WorkflowException ex = assertThrows(WorkflowException.class, () -> validate("""
+                    <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                                 xmlns:camunda="http://camunda.org/schema/1.0/bpmn">
+                      <process id="invalid" name="invalid" isExecutable="true">
+                        <%s id="shellEcho" camunda:type="shell" />
+                      </process>
+                    </definitions>""".formatted(element)), element);
+            assertTrue(ex.getMessage().contains("Shell Service Tasks are not allowed"));
+        }
+    }
 }
