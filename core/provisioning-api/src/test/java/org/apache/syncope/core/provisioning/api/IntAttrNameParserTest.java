@@ -53,7 +53,7 @@ import org.mockito.Mock;
 class IntAttrNameParserTest extends AbstractTest {
 
     private static final Map<AnyTypeKind, List<String>> ANY_FIELDS = Map.of(
-            AnyTypeKind.USER, List.of("key", "username", "uManager", "gManager"),
+            AnyTypeKind.USER, List.of("key", "username", "uManager", "gManager", "password"),
             AnyTypeKind.GROUP, List.of("key", "name", "uManager", "gManager"),
             AnyTypeKind.ANY_OBJECT, List.of("key", "name", "uManager", "gManager"));
 
@@ -299,9 +299,55 @@ class IntAttrNameParserTest extends AbstractTest {
     }
 
     @Test
+    void ownPassword() throws ParseException {
+        IntAttrName intAttrName = intAttrNameParser.parse("password", AnyTypeKind.USER);
+        assertNotNull(intAttrName);
+        assertEquals("password", intAttrName.getField());
+        assertNotNull(intAttrName.getField());
+        assertNull(intAttrName.getSchemaInfo());
+        assertNull(intAttrName.getExternalGroup());
+        assertNull(intAttrName.getMembership());
+        assertNull(intAttrName.getExternalAnyObject());
+        assertNull(intAttrName.getRelationshipInfo());
+        assertNull(intAttrName.getExternalUser());
+
+        for (AnyTypeKind kind : List.of(AnyTypeKind.GROUP, AnyTypeKind.ANY_OBJECT)) {
+            try {
+                intAttrNameParser.parse("password", kind);
+                fail("Field 'password' should not be allowed for " + kind);
+            } catch (ParseException e) {
+                assertNotNull(e);
+            }
+        }
+
+        try {
+            intAttrNameParser.parse("password");
+            fail("Field 'password' should not be allowed for realms");
+        } catch (ParseException e) {
+            assertNotNull(e);
+        }
+    }
+
+    @Test
+    void ownSensitiveField() {
+        String[] sensitiveFields = { "class", "serialVersionUID", "token", "securityAnswer",
+            "passwordHistory", "tokenExpireTime", "cipherAlgorithm", "mfa" };
+        for (AnyTypeKind kind : AnyTypeKind.values()) {
+            for (String field : sensitiveFields) {
+                try {
+                    intAttrNameParser.parse(field, kind);
+                    fail("Field '" + field + "' should not be allowed for own " + kind);
+                } catch (ParseException e) {
+                    assertNotNull(e);
+                }
+            }
+        }
+    }
+
+    @Test
     void externalUserSensitiveField() {
-        String[] sensitiveFields = { "token", "securityAnswer", "password", "passwordHistory",
-            "tokenExpireTime", "cipherAlgorithm", "mfa" };
+        String[] sensitiveFields = { "class", "serialVersionUID", "token", "securityAnswer", "password",
+            "passwordHistory", "tokenExpireTime", "cipherAlgorithm", "mfa" };
         for (String field : sensitiveFields) {
             try {
                 intAttrNameParser.parse("users[victor]." + field, AnyTypeKind.USER);
@@ -314,8 +360,8 @@ class IntAttrNameParserTest extends AbstractTest {
 
     @Test
     void externalGroupSensitiveField() {
-        String[] sensitiveFields = { "token", "securityAnswer", "password", "passwordHistory",
-            "tokenExpireTime", "cipherAlgorithm", "mfa" };
+        String[] sensitiveFields = { "class", "serialVersionUID", "token", "securityAnswer", "password",
+            "passwordHistory", "tokenExpireTime", "cipherAlgorithm", "mfa" };
         for (String field : sensitiveFields) {
             try {
                 intAttrNameParser.parse("groups[readers]." + field, AnyTypeKind.USER);
@@ -328,8 +374,8 @@ class IntAttrNameParserTest extends AbstractTest {
 
     @Test
     void externalAnyObjectSensitiveField() {
-        String[] sensitiveFields = { "token", "securityAnswer", "password", "passwordHistory",
-            "tokenExpireTime", "cipherAlgorithm", "mfa" };
+        String[] sensitiveFields = { "class", "serialVersionUID", "token", "securityAnswer", "password",
+            "passwordHistory", "tokenExpireTime", "cipherAlgorithm", "mfa" };
         for (String field : sensitiveFields) {
             try {
                 intAttrNameParser.parse("anyObjects[hp]." + field, AnyTypeKind.USER);
@@ -342,8 +388,8 @@ class IntAttrNameParserTest extends AbstractTest {
 
     @Test
     void membershipSensitiveField() {
-        String[] sensitiveFields = { "token", "securityAnswer", "password", "passwordHistory",
-            "tokenExpireTime", "cipherAlgorithm", "mfa" };
+        String[] sensitiveFields = { "class", "serialVersionUID", "token", "securityAnswer", "password",
+            "passwordHistory", "tokenExpireTime", "cipherAlgorithm", "mfa" };
         for (String field : sensitiveFields) {
             try {
                 intAttrNameParser.parse("memberships[top]." + field, AnyTypeKind.USER);
@@ -356,8 +402,8 @@ class IntAttrNameParserTest extends AbstractTest {
 
     @Test
     void relationshipSensitiveField() {
-        String[] sensitiveFields = { "token", "securityAnswer", "password", "passwordHistory",
-            "tokenExpireTime", "cipherAlgorithm", "mfa" };
+        String[] sensitiveFields = { "class", "serialVersionUID", "token", "securityAnswer", "password",
+            "passwordHistory", "tokenExpireTime", "cipherAlgorithm", "mfa" };
         for (String field : sensitiveFields) {
             try {
                 intAttrNameParser.parse("relationships[inclusion][hp]." + field, AnyTypeKind.USER);

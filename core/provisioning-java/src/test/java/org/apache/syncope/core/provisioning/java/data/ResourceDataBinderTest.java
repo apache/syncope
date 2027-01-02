@@ -18,6 +18,7 @@
  */
 package org.apache.syncope.core.provisioning.java.data;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -27,23 +28,30 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.apache.syncope.common.lib.SyncopeClientCompositeException;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.SyncopeConstants;
 import org.apache.syncope.common.lib.to.Item;
 import org.apache.syncope.common.lib.to.Mapping;
 import org.apache.syncope.common.lib.to.Provision;
 import org.apache.syncope.common.lib.to.ResourceTO;
+import org.apache.syncope.common.lib.types.AnyEntitlement;
 import org.apache.syncope.common.lib.types.AnyTypeKind;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.IdMEntitlement;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.lib.types.MappingPurpose;
 import org.apache.syncope.core.persistence.api.dao.ConnInstanceDAO;
 import org.apache.syncope.core.persistence.api.dao.ExternalResourceDAO;
 import org.apache.syncope.core.persistence.api.dao.PlainSchemaDAO;
+import org.apache.syncope.core.persistence.api.entity.EntityFactory;
 import org.apache.syncope.core.persistence.api.entity.ExternalResource;
 import org.apache.syncope.core.persistence.api.entity.PlainSchema;
 import org.apache.syncope.core.provisioning.api.data.ResourceDataBinder;
 import org.apache.syncope.core.provisioning.java.AbstractTest;
+import org.apache.syncope.core.spring.security.AuthContextUtils;
+import org.apache.syncope.core.spring.security.DelegatedAdministrationException;
 import org.apache.syncope.core.spring.security.SyncopeAuthenticationDetails;
 import org.apache.syncope.core.spring.security.SyncopeGrantedAuthority;
 import org.identityconnectors.framework.common.objects.ObjectClass;
@@ -61,7 +69,9 @@ public class ResourceDataBinderTest extends AbstractTest {
 
     @BeforeAll
     public static void setAuthContext() {
-        List<GrantedAuthority> authorities = IdMEntitlement.values().stream().
+        List<GrantedAuthority> authorities = Stream.concat(
+                Stream.concat(IdMEntitlement.values().stream(), IdRepoEntitlement.values().stream()),
+                Stream.of(AnyEntitlement.READ.getFor("PRINTER"))).
                 map(entitlement -> new SyncopeGrantedAuthority(entitlement, SyncopeConstants.ROOT_REALM)).
                 collect(Collectors.toList());
 
@@ -88,6 +98,124 @@ public class ResourceDataBinderTest extends AbstractTest {
 
     @Autowired
     private PlainSchemaDAO plainSchemaDAO;
+
+    @Autowired
+    private EntityFactory entityFactory;
+
+    private Item item(final String intAttrName, final String extAttrName, final boolean password) {
+        Item item = new Item();
+        item.setIntAttrName(intAttrName);
+        item.setExtAttrName(extAttrName);
+        item.setPassword(password);
+        item.setPurpose(MappingPurpose.PROPAGATION);
+        return item;
+    }
+
+    private ResourceTO resourceTO(final String key, final Item... items) {
+        return resourceTO(key, AnyTypeKind.USER.name(), items);
+    }
+
+    private ResourceTO resourceTO(final String key, final String anyType, final Item... items) {
+        ResourceTO resourceTO = new ResourceTO();
+        resourceTO.setKey(key);
+        resourceTO.setConnector("88a7a819-dab5-46b4-9b90-0b9769eabdb8");
+
+        Provision provisionTO = new Provision();
+        provisionTO.setAnyType(anyType);
+        provisionTO.setObjectClass(ObjectClass.ACCOUNT_NAME);
+        resourceTO.getProvisions().add(provisionTO);
+
+        Mapping mapping = new Mapping();
+        provisionTO.setMapping(mapping);
+
+        Item connObjectKeyItem = item("key", "id", false);
+        connObjectKeyItem.setConnObjectKey(true);
+        mapping.setConnObjectKeyItem(connObjectKeyItem);
+        for (Item extra : items) {
+            mapping.add(extra);
+        }
+
+        return resourceTO;
+    }
+
+    private ExternalResource newResource() {
+        ExternalResource resource = entityFactory.newEntity(ExternalResource.class);
+        resource.setConnector(connInstanceDAO.findById("88a7a819-dab5-46b4-9b90-0b9769eabdb8").orElseThrow());
+        return resource;
+    }
+
+    private SyncopeClientException invalidMapping(final ResourceTO resourceTO) {
+        SyncopeClientException e = assertThrows(
+                SyncopeClientException.class, () -> binder.update(newResource(), resourceTO));
+        if (e instanceof SyncopeClientCompositeException composite) {
+            return composite.getException(ClientExceptionType.InvalidMapping).orElseThrow(() -> e);
+        }
+        return e;
+    }
+
+    @Test
+    void ownSensitiveFieldsNotAllowed() {
+        String[] fields = { "class", "serialVersionUID", "token", "securityAnswer",
+            "passwordHistory", "tokenExpireTime", "cipherAlgorithm", "mfa" };
+        for (String field : fields) {
+            SyncopeClientException e = invalidMapping(resourceTO("resource-" + field, item(field, "ext", false)));
+            assertEquals(ClientExceptionType.InvalidMapping, e.getType());
+        }
+    }
+
+    @Test
+    void passwordMappingValidation() {
+        SyncopeClientException e = invalidMapping(
+                resourceTO("resource-password-noflag", item("password", "__PASSWORD__", false)));
+        assertEquals(ClientExceptionType.InvalidMapping, e.getType());
+
+        e = invalidMapping(resourceTO("resource-password-wrongfield", item("username", "__PASSWORD__", true)));
+        assertEquals(ClientExceptionType.InvalidMapping, e.getType());
+
+        e = invalidMapping(resourceTO(
+                "resource-password-group", AnyTypeKind.GROUP.name(), item("password", "__PASSWORD__", true)));
+        assertEquals(ClientExceptionType.InvalidMapping, e.getType());
+
+        assertDoesNotThrow(() -> binder.update(
+                newResource(), resourceTO("resource-password-valid", item("password", "__PASSWORD__", true))));
+    }
+
+    @Test
+    void allowedSchemaCheck() {
+        SyncopeClientException e = invalidMapping(resourceTO("resource-icon", item("icon", "icon", false)));
+        assertEquals(ClientExceptionType.InvalidMapping, e.getType());
+        assertTrue(e.getElements().stream().anyMatch("'icon' not allowed"::equals));
+    }
+
+    @Test
+    void externalReferencesAuthorization() {
+        List<Item> items = List.of(
+                item("users[rossini].userId", "extUser", false),
+                item("groups[root].icon", "extGroup", false),
+                item("anyObjects[HP LJ 1300n].model", "extAny", false),
+                item("memberships[root].icon", "extMembership", false),
+                item("relationships[inclusion][HP LJ 1300n].location", "extRelationship", false));
+
+        int index = 0;
+        for (Item item : items) {
+            ResourceTO resourceTO = resourceTO("resource-authorized-" + index++, item);
+            assertDoesNotThrow(() -> binder.update(newResource(), resourceTO));
+        }
+
+        List<GrantedAuthority> authorities = List.of(
+                new SyncopeGrantedAuthority(IdRepoEntitlement.USER_READ, "/odd"));
+        for (Item item : items) {
+            ResourceTO resourceTO = resourceTO("resource-unauthorized-" + index++, item);
+            assertThrows(DelegatedAdministrationException.class, () -> AuthContextUtils.callAs(
+                    SyncopeConstants.MASTER_DOMAIN,
+                    "verdi",
+                    authorities,
+                    () -> {
+                        binder.update(newResource(), resourceTO);
+                        return null;
+                    }));
+        }
+    }
 
     @Test
     public void issue42() {

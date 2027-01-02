@@ -59,7 +59,7 @@ public class IntAttrNameParser {
 
     protected static void checkSensitiveField(final String fieldName) throws ParseException {
         if (SensitiveFields.isSensitive(fieldName)) {
-            throw new ParseException("Field '" + fieldName + "' is not allowed in external references", 0);
+            throw new ParseException("Field '" + fieldName + "' is not allowed", 0);
         }
     }
 
@@ -111,6 +111,11 @@ public class IntAttrNameParser {
 
         Matcher matcher = Pattern.compile(END_PATTERN).matcher(intAttrName);
         if (!matcher.matches() && !Strings.CS.containsAny(intAttrName, RESERVED_WORDS)) {
+            if (SensitiveFields.isSensitive(intAttrName)
+                    && (!"password".equals(intAttrName) || provisionAnyTypeKind != AnyTypeKind.USER)) {
+                checkSensitiveField(intAttrName);
+            }
+
             setFieldOrSchemaName(intAttrName, provisionAnyTypeKind, result);
             return result.build();
         }
@@ -174,6 +179,7 @@ public class IntAttrNameParser {
         IntAttrName.Builder result = new IntAttrName.Builder();
 
         if (intAttrName.indexOf('.') == -1) {
+            checkSensitiveField(intAttrName);
             setFieldOrSchemaName(intAttrName, result);
         } else {
             throw new ParseException("Unparsable expression: " + intAttrName, 0);

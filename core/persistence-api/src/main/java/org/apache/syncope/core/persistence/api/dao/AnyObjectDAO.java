@@ -38,6 +38,8 @@ public interface AnyObjectDAO extends AnyDAO<AnyObject> {
 
     List<AnyObject> findByName(String name);
 
+    List<String> findKeysByName(String name);
+
     /**
      * Checks if the calling user is authorized to access the Any Object matching the provided key, under the given
      * realm.

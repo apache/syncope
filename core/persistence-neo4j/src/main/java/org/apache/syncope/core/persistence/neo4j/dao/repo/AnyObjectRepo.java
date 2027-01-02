@@ -18,6 +18,7 @@
  */
 package org.apache.syncope.core.persistence.neo4j.dao.repo;
 
+import java.util.List;
 import java.util.Optional;
 import org.apache.syncope.core.persistence.api.dao.AnyObjectDAO;
 import org.apache.syncope.core.persistence.neo4j.entity.Neo4jAnyType;
@@ -34,4 +35,8 @@ public interface AnyObjectRepo
             + "RETURN n.id")
     @Override
     Optional<String> findKey(@Param("type") String type, @Param("name") String name);
+
+    @Query("MATCH (n:" + Neo4jAnyObject.NODE + ") WHERE n.name = $name RETURN n.id")
+    @Override
+    List<String> findKeysByName(@Param("name") String name);
 }
