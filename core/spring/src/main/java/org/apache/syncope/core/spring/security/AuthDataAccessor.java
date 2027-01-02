@@ -118,6 +118,8 @@ public class AuthDataAccessor {
     protected static final Set<SyncopeGrantedAuthority> MFA_ENROLL_AUTHORITIES =
             Set.of(new SyncopeGrantedAuthority(IdRepoEntitlement.MFA_ENROLL));
 
+    protected static final Set<String> ROLE_ENTITLEMENTS_TO_BE_EXCLUDED = Set.of(IdRepoEntitlement.KEYMASTER);
+
     protected static final Set<String> BASE_MANAGER_ENTITLEMENTS = Set.of(
             IdRepoEntitlement.ANYTYPE_READ,
             IdRepoEntitlement.ANYTYPE_LIST,
@@ -192,6 +194,7 @@ public class AuthDataAccessor {
         // only roles currently assigned to the delegating user can still be exercised.
         List<? extends Role> delegatingRoles = delegating.getRoles();
         delegation.getRoles().stream().filter(delegatingRoles::contains).forEach(role -> role.getEntitlements().
+                stream().filter(entitlement -> !ROLE_ENTITLEMENTS_TO_BE_EXCLUDED.contains(entitlement)).
                 forEach(entitlement -> populateEntForRealms(
                         entForRealms, entitlement, role.getRealms().stream().map(Realm::getFullPath).toList())));
 
@@ -597,6 +600,7 @@ public class AuthDataAccessor {
 
         // Give role entitlements
         userDAO.findAllRoles(user).forEach(role -> role.getEntitlements().
+                stream().filter(e -> !ROLE_ENTITLEMENTS_TO_BE_EXCLUDED.contains(e)).
                 forEach(e -> populateEntForRealms(
                         entForRealms, e, role.getRealms().stream().map(Realm::getFullPath).toList())));
 

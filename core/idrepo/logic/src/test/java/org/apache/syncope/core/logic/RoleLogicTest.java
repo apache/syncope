@@ -28,7 +28,10 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Optional;
+import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.to.RoleTO;
+import org.apache.syncope.common.lib.types.ClientExceptionType;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
 import org.apache.syncope.core.persistence.api.dao.RoleDAO;
 import org.apache.syncope.core.persistence.api.entity.Role;
@@ -105,6 +108,28 @@ class RoleLogicTest {
         when(binder.getRoleTO(updated)).thenReturn(to);
 
         assertSame(to, logic.update(to));
+    }
+
+    @Test
+    void createRejectsKeymasterEntitlement() {
+        RoleTO to = new RoleTO();
+        to.setKey("key");
+        to.getEntitlements().add(IdRepoEntitlement.KEYMASTER);
+
+        SyncopeClientException ex = assertThrows(SyncopeClientException.class, () -> logic.create(to));
+        assertEquals(ClientExceptionType.InvalidRole, ex.getType());
+    }
+
+    @Test
+    void updateRejectsKeymasterEntitlement() {
+        RoleTO to = new RoleTO();
+        to.setKey("key");
+        to.getEntitlements().add(IdRepoEntitlement.KEYMASTER);
+        Role role = mock(Role.class);
+        doReturn(Optional.of(role)).when(roleDAO).findById("key");
+
+        SyncopeClientException ex = assertThrows(SyncopeClientException.class, () -> logic.update(to));
+        assertEquals(ClientExceptionType.InvalidRole, ex.getType());
     }
 
     @Test

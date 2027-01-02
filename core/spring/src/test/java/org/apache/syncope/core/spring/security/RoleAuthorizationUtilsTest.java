@@ -67,6 +67,14 @@ class RoleAuthorizationUtilsTest {
     }
 
     @Test
+    void roleWithKeymasterEntitlementIsNotAllowed() {
+        Role role = role(Set.of(IdRepoEntitlement.KEYMASTER), "/odd");
+        authenticate("admin");
+
+        assertFalse(RoleAuthorizationUtils.isRoleAllowed(role, "admin"));
+    }
+
+    @Test
     void roleWithinCallerAuthorizationsIsAllowed() {
         Role role = role(Set.of(IdRepoEntitlement.USER_READ), "/even/two");
         authenticate("delegated", new SyncopeGrantedAuthority(IdRepoEntitlement.USER_READ, "/even"));

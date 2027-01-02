@@ -19,6 +19,7 @@
 package org.apache.syncope.core.persistence.jpa.outer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -77,6 +78,25 @@ class XMLContentExporterTest extends AbstractTest {
                 filter(row -> row.trim().startsWith("<AccountPolicy ")).toList();
         assertEquals(2, accountPolicies.size());
 
+        checkRealms(exported);
+    }
+
+    @Test
+    void exportElementsIgnoresUnknownAndExcludedTables() throws Exception {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+
+        exporter.export(
+                SyncopeConstants.MASTER_DOMAIN,
+                100,
+                baos,
+                "Realm",
+                "(SELECT 'INJECTED' AS injected)",
+                "Realm LIMIT 0; SELECT 'INJECTED' AS injected",
+                "AuditEvent");
+
+        String exported = baos.toString(StandardCharsets.UTF_8);
+        assertFalse(exported.contains("INJECTED"));
+        assertFalse(exported.contains("<AuditEvent"));
         checkRealms(exported);
     }
 }
