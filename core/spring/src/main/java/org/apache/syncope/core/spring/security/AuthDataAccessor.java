@@ -192,6 +192,7 @@ public class AuthDataAccessor {
         // only roles currently assigned to the delegating user can still be exercised.
         List<? extends Role> delegatingRoles = delegating.getRoles();
         delegation.getRoles().stream().filter(delegatingRoles::contains).forEach(role -> role.getEntitlements().
+                stream().filter(entitlement -> !IdRepoEntitlement.KEYMASTER.equals(entitlement)).
                 forEach(entitlement -> populateEntForRealms(
                         entForRealms, entitlement, role.getRealms().stream().map(Realm::getFullPath).toList())));
 
@@ -597,6 +598,7 @@ public class AuthDataAccessor {
 
         // Give role entitlements
         userDAO.findAllRoles(user).forEach(role -> role.getEntitlements().
+                stream().filter(e -> !IdRepoEntitlement.KEYMASTER.equals(e)).
                 forEach(e -> populateEntForRealms(
                         entForRealms, e, role.getRealms().stream().map(Realm::getFullPath).toList())));
 

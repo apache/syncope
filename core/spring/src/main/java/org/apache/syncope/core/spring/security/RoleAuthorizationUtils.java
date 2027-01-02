@@ -20,6 +20,7 @@ package org.apache.syncope.core.spring.security;
 
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.core.persistence.api.entity.Realm;
 import org.apache.syncope.core.persistence.api.entity.Role;
 import org.apache.syncope.core.persistence.api.utils.RealmUtils;
@@ -35,6 +36,10 @@ public final class RoleAuthorizationUtils {
      * @return whether the caller is allowed to manage the given Role
      */
     public static boolean isRoleAllowed(final Role role, final String adminUser) {
+        if (role.getEntitlements().contains(IdRepoEntitlement.KEYMASTER)) {
+            return false;
+        }
+
         if (adminUser.equals(AuthContextUtils.getUsername())) {
             return true;
         }

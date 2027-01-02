@@ -19,6 +19,7 @@
 package org.apache.syncope.core.persistence.jpa.outer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -33,7 +34,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 @Transactional
-public class XMLContentExporterTest extends AbstractTest {
+class XMLContentExporterTest extends AbstractTest {
 
     @Autowired
     private ContentExporter exporter;
@@ -53,7 +54,7 @@ public class XMLContentExporterTest extends AbstractTest {
      * @throws Exception exception thrown when dealing with IO.
      */
     @Test
-    public void issueSYNCOPE1128() throws Exception {
+    void issueSYNCOPE1128() throws Exception {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
         exporter.export(SyncopeConstants.MASTER_DOMAIN, 100, baos);
@@ -65,7 +66,7 @@ public class XMLContentExporterTest extends AbstractTest {
     }
 
     @Test
-    public void exportElements() throws Exception {
+    void exportElements() throws Exception {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
         exporter.export(SyncopeConstants.MASTER_DOMAIN, 100, baos, "AccountPolicy", "Realm");
@@ -77,6 +78,25 @@ public class XMLContentExporterTest extends AbstractTest {
                 filter(row -> row.trim().startsWith("<AccountPolicy ")).toList();
         assertEquals(2, accountPolicies.size());
 
+        checkRealms(exported);
+    }
+
+    @Test
+    void exportElementsIgnoresUnknownAndExcludedTables() throws Exception {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+
+        exporter.export(
+                SyncopeConstants.MASTER_DOMAIN,
+                100,
+                baos,
+                "Realm",
+                "(SELECT 'INJECTED' AS injected)",
+                "Realm LIMIT 0; SELECT 'INJECTED' AS injected",
+                "AuditEvent");
+
+        String exported = baos.toString(StandardCharsets.UTF_8);
+        assertFalse(exported.contains("INJECTED"));
+        assertFalse(exported.contains("<AuditEvent"));
         checkRealms(exported);
     }
 }

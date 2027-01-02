@@ -25,7 +25,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.to.RoleTO;
+import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.core.persistence.api.dao.DuplicateException;
 import org.apache.syncope.core.persistence.api.dao.NotFoundException;
@@ -64,6 +66,12 @@ public class RoleLogic extends AbstractTransactionalLogic<RoleTO> {
     }
 
     protected void securityChecks(final RoleTO roleTO) {
+        if (roleTO.getEntitlements().contains(IdRepoEntitlement.KEYMASTER)) {
+            SyncopeClientException sce = SyncopeClientException.build(ClientExceptionType.InvalidRole);
+            sce.getElements().add(IdRepoEntitlement.KEYMASTER + " cannot be assigned to a Role");
+            throw sce;
+        }
+
         Map<String, Set<String>> callerAuthorizations = AuthContextUtils.getAuthorizations();
 
         Set<String> missingEntitlements = roleTO.getEntitlements().stream().

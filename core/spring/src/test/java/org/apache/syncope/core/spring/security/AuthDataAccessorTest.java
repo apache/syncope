@@ -19,6 +19,7 @@
 package org.apache.syncope.core.spring.security;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -221,6 +222,39 @@ class AuthDataAccessorTest {
                 Set.of(IdRepoEntitlement.USER_READ),
                 authDataAccessor.getAuthorities("delegated", "delegation-key").stream().
                         map(SyncopeGrantedAuthority::getAuthority).collect(Collectors.toSet()));
+    }
+
+    @Test
+    void keymasterEntitlementIsOnlyGrantedToAdminUser() {
+        Realm realm = mock(Realm.class);
+        when(realm.getFullPath()).thenReturn(SyncopeConstants.ROOT_REALM);
+
+        Role role = mock(Role.class);
+        when(role.getEntitlements()).thenReturn(
+                Set.of(IdRepoEntitlement.KEYMASTER, IdRepoEntitlement.USER_READ));
+        doReturn(List.of(realm)).when(role).getRealms();
+
+        User user = user("mallory");
+        when(userDAO.findAllRoles(user)).thenReturn(List.of(role));
+
+        Set<String> userEntitlements = authDataAccessor.getUserAuthorities(user).stream().
+                map(SyncopeGrantedAuthority::getAuthority).collect(Collectors.toSet());
+        assertFalse(userEntitlements.contains(IdRepoEntitlement.KEYMASTER));
+        assertTrue(userEntitlements.contains(IdRepoEntitlement.USER_READ));
+
+        User delegating = mock(User.class);
+        Delegation delegation = mock(Delegation.class);
+        doReturn(Set.of(role)).when(delegation).getRoles();
+        doReturn(List.of(role)).when(delegating).getRoles();
+
+        Set<String> delegatedEntitlements = AuthDataAccessor.getDelegatedAuthorities(delegation, delegating).
+                stream().map(SyncopeGrantedAuthority::getAuthority).collect(Collectors.toSet());
+        assertFalse(delegatedEntitlements.contains(IdRepoEntitlement.KEYMASTER));
+        assertTrue(delegatedEntitlements.contains(IdRepoEntitlement.USER_READ));
+
+        Set<String> adminEntitlements = authDataAccessor.getAuthorities("admin", null).stream().
+                map(SyncopeGrantedAuthority::getAuthority).collect(Collectors.toSet());
+        assertTrue(adminEntitlements.contains(IdRepoEntitlement.KEYMASTER));
     }
 
     @Test
