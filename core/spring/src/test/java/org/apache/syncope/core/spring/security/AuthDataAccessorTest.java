@@ -814,6 +814,35 @@ class AuthDataAccessorTest {
     @Test
     void adminUsernameGetsAllAuthorities() {
         assertContains(authDataAccessor.getAuthorities(ADMIN, null), IdRepoEntitlement.USER_READ);
+        assertContains(authDataAccessor.getAuthorities(ADMIN, null), IdRepoEntitlement.KEYMASTER);
+    }
+
+    @Test
+    void keymasterEntitlementIsOnlyGrantedToAdminUser() {
+        Realm realm = mock(Realm.class);
+        when(realm.getFullPath()).thenReturn(SyncopeConstants.ROOT_REALM);
+
+        Role role = mock(Role.class);
+        when(role.getEntitlements()).thenReturn(
+                Set.of(IdRepoEntitlement.KEYMASTER, IdRepoEntitlement.USER_READ));
+        doReturn(List.of(realm)).when(role).getRealms();
+
+        User user = user("mallory");
+        when(userDAO.findAllRoles(user)).thenReturn(List.of(role));
+
+        Set<String> userEntitlements = entitlements(authDataAccessor.getUserAuthorities(user));
+        assertFalse(userEntitlements.contains(IdRepoEntitlement.KEYMASTER));
+        assertTrue(userEntitlements.contains(IdRepoEntitlement.USER_READ));
+
+        User delegating = user("delegator");
+        Delegation delegation = mock(Delegation.class);
+        doReturn(Set.of(role)).when(delegation).getRoles();
+        doReturn(List.of(role)).when(delegating).getRoles();
+
+        Set<String> delegatedEntitlements =
+                entitlements(AuthDataAccessor.getDelegatedAuthorities(delegation, delegating));
+        assertFalse(delegatedEntitlements.contains(IdRepoEntitlement.KEYMASTER));
+        assertTrue(delegatedEntitlements.contains(IdRepoEntitlement.USER_READ));
     }
 
     @Test

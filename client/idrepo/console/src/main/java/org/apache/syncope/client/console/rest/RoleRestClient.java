@@ -27,6 +27,7 @@ import org.apache.syncope.client.console.SyncopeConsoleSession;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.to.RoleTO;
 import org.apache.syncope.common.lib.types.ClientExceptionType;
+import org.apache.syncope.common.lib.types.IdRepoEntitlement;
 import org.apache.syncope.common.rest.api.service.RoleService;
 
 /**
@@ -83,6 +84,9 @@ public class RoleRestClient extends BaseRestClient {
     }
 
     public List<String> getAllAvailableEntitlements() {
-        return SyncopeConsoleSession.get().getPlatformInfo().entitlements().stream().sorted().toList();
+        return SyncopeConsoleSession.get().getPlatformInfo().entitlements().stream().
+                filter(entitlement -> !IdRepoEntitlement.KEYMASTER.equals(entitlement)).
+                sorted().
+                toList();
     }
 }

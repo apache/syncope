@@ -409,21 +409,31 @@ public class XMLContentExporter extends AbstractXMLContentExporter {
 
         Connection conn = DataSourceUtils.getConnection(dataSource);
         try {
+            Map<String, String> availableTableNames = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            try (ResultSet rs = conn.getMetaData().getTables(null, schema, null, new String[] { "TABLE" })) {
+                while (rs.next()) {
+                    String tableName = rs.getString("TABLE_NAME");
+                    LOG.debug("Found table {}", tableName);
+                    if (isTableAllowed(tableName)) {
+                        availableTableNames.put(tableName, tableName);
+                    }
+                }
+            } catch (SQLException e) {
+                LOG.error("While getting the list of tables", e);
+            }
+
             Set<String> tableNames = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
             if (ArrayUtils.isEmpty(elements)) {
-                try (ResultSet rs = conn.getMetaData().getTables(null, schema, null, new String[] { "TABLE" })) {
-                    while (rs.next()) {
-                        String tableName = rs.getString("TABLE_NAME");
-                        LOG.debug("Found table {}", tableName);
-                        if (isTableAllowed(tableName)) {
-                            tableNames.add(tableName);
-                        }
-                    }
-                } catch (SQLException e) {
-                    LOG.error("While getting the list of tables", e);
-                }
+                tableNames.addAll(availableTableNames.values());
             } else {
-                tableNames.addAll(Stream.of(elements).toList());
+                Stream.of(elements).filter(StringUtils::isNotBlank).forEach(element -> {
+                    String tableName = availableTableNames.get(element);
+                    if (tableName == null) {
+                        LOG.warn("Table {} is not available for export, ignoring", element);
+                    } else {
+                        tableNames.add(tableName);
+                    }
+                });
             }
             LOG.debug("Tables to be exported {}", tableNames);
 
