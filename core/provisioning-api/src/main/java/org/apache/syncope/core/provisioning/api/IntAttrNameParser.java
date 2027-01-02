@@ -57,6 +57,12 @@ public class IntAttrNameParser {
     protected static final CharSequence[] RESERVED_WORDS = {
         "groups", "users", "anyObjects", "memberships", "relationships" };
 
+    protected static void checkSensitiveField(final String fieldName) throws ParseException {
+        if (SensitiveFields.isSensitive(fieldName)) {
+            throw new ParseException("Field '" + fieldName + "' is not allowed", 0);
+        }
+    }
+
     protected final PlainSchemaDAO plainSchemaDAO;
 
     protected final DerSchemaDAO derSchemaDAO;
@@ -99,19 +105,17 @@ public class IntAttrNameParser {
                 () -> Optional.ofNullable(find(fieldOrSchemaName)).ifPresent(result::withSchemaInfo));
     }
 
-    protected void checkSensitiveField(final String fieldName) throws ParseException {
-        if (SensitiveFields.VALUES.contains(fieldName)) {
-            throw new ParseException(
-                    "Field '" + fieldName + "' is not allowed in external references", 0);
-        }
-    }
-
     @Transactional(readOnly = true)
     public IntAttrName parse(final String intAttrName, final AnyTypeKind provisionAnyTypeKind) throws ParseException {
         IntAttrName.Builder result = new IntAttrName.Builder();
 
         Matcher matcher = Pattern.compile(END_PATTERN).matcher(intAttrName);
         if (!matcher.matches() && !Strings.CS.containsAny(intAttrName, RESERVED_WORDS)) {
+            if (SensitiveFields.isSensitive(intAttrName)
+                    && (!"password".equals(intAttrName) || provisionAnyTypeKind != AnyTypeKind.USER)) {
+                checkSensitiveField(intAttrName);
+            }
+
             setFieldOrSchemaName(intAttrName, provisionAnyTypeKind, result);
             return result.build();
         }
@@ -175,6 +179,7 @@ public class IntAttrNameParser {
         IntAttrName.Builder result = new IntAttrName.Builder();
 
         if (intAttrName.indexOf('.') == -1) {
+            checkSensitiveField(intAttrName);
             setFieldOrSchemaName(intAttrName, result);
         } else {
             throw new ParseException("Unparsable expression: " + intAttrName, 0);

@@ -26,12 +26,14 @@ import java.util.Set;
  */
 public final class SensitiveFields {
 
-    private SensitiveFields() {
+    private static final Set<String> VALUES = Set.of(
+            "class", "serialVersionUID", "cipherAlgorithm", "password", "passwordHistory",
+            "securityAnswer", "mfa", "token", "tokenExpireTime");
+
+    public static boolean isSensitive(final String value) {
+        return VALUES.contains(value);
     }
 
-    public static final Set<String> VALUES = Set.of(
-            "password", "passwordHistory", "securityAnswer",
-            "token", "tokenExpireTime", "cipherAlgorithm", "mfa"
-    );
-
+    private SensitiveFields() {
+    }
 }

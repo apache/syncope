@@ -51,13 +51,6 @@ public class JexlContextBuilder {
 
     protected static final Logger LOG = LoggerFactory.getLogger(JexlContextBuilder.class);
 
-    private static final Set<String> IGNORE_FIELDS = new HashSet<>(SensitiveFields.VALUES);
-
-    static {
-        IGNORE_FIELDS.add("class");
-        IGNORE_FIELDS.add("serialVersionUID");
-    }
-
     private static final Map<Class<?>, Set<Pair<PropertyDescriptor, Field>>> FIELD_CACHE =
             Collections.synchronizedMap(new HashMap<>());
 
@@ -83,7 +76,7 @@ public class JexlContextBuilder {
                 try {
                     for (PropertyDescriptor desc : Introspector.getBeanInfo(clazz).getPropertyDescriptors()) {
                         if (!desc.getName().startsWith("pc")
-                                && !IGNORE_FIELDS.contains(desc.getName())
+                                && !SensitiveFields.isSensitive(desc.getName())
                                 && !Collection.class.isAssignableFrom(desc.getPropertyType())
                                 && !Map.class.isAssignableFrom(desc.getPropertyType())
                                 && !desc.getPropertyType().isArray()) {

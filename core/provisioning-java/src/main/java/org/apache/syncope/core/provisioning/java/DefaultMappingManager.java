@@ -78,6 +78,7 @@ import org.apache.syncope.core.provisioning.api.IntAttrName;
 import org.apache.syncope.core.provisioning.api.IntAttrNameParser;
 import org.apache.syncope.core.provisioning.api.MappingManager;
 import org.apache.syncope.core.provisioning.api.PlainAttrGetter;
+import org.apache.syncope.core.provisioning.api.SensitiveFields;
 import org.apache.syncope.core.provisioning.api.data.ItemTransformer;
 import org.apache.syncope.core.provisioning.api.jexl.JexlContextBuilder;
 import org.apache.syncope.core.provisioning.api.jexl.JexlTools;
@@ -509,6 +510,16 @@ public class DefaultMappingManager implements MappingManager {
             return null;
         }
 
+        boolean passwordField = "password".equals(intAttrName.getField());
+        if (item.isPassword() && (!passwordField || !(any instanceof User))) {
+            LOG.error("Invalid password mapping item {}, ignoring", item);
+            return null;
+        }
+        if (passwordField && !item.isPassword()) {
+            LOG.error("Password field can only be mapped as password item, ignoring {}", item);
+            return null;
+        }
+
         AttrSchemaType schemaType = Optional.ofNullable(intAttrName.getSchemaInfo()).
                 filter(schemaInfo -> schemaInfo.schema() instanceof PlainSchema).
                 map(schemaInfo -> schemaInfo.schema().getType()).
@@ -598,6 +609,11 @@ public class DefaultMappingManager implements MappingManager {
             return null;
         }
 
+        if (item.isPassword()) {
+            LOG.error("Password item cannot be mapped for realms, ignoring {}", item);
+            return null;
+        }
+
         AttrSchemaType schemaType = Optional.ofNullable(intAttrName.getSchemaInfo()).
                 filter(schemaInfo -> schemaInfo.schema() instanceof PlainSchema).
                 map(schemaInfo -> schemaInfo.schema().getType()).
@@ -681,6 +697,22 @@ public class DefaultMappingManager implements MappingManager {
 
         LOG.debug("Get internal values for {} as '{}' on {}", any, item.getIntAttrName(), resource);
 
+        boolean passwordField = "password".equals(intAttrName.getField());
+        if (intAttrName.getField() != null
+                && SensitiveFields.isSensitive(intAttrName.getField()) && !passwordField) {
+
+            LOG.error("Sensitive field '{}' cannot be mapped, ignoring", intAttrName.getField());
+            return new IntValues(schemaType, List.of());
+        }
+        if (passwordField && !item.isPassword()) {
+            LOG.error("Password field can only be mapped as password item, ignoring");
+            return new IntValues(schemaType, List.of());
+        }
+        if (item.isPassword() && !passwordField) {
+            LOG.error("Password item can only be used with password field, ignoring");
+            return new IntValues(schemaType, List.of());
+        }
+
         List<Any> references = new ArrayList<>();
         if (intAttrName.getExternalGroup() == null
                 && intAttrName.getExternalAnyObject() == null
@@ -693,17 +725,24 @@ public class DefaultMappingManager implements MappingManager {
         Membership<?> membership = null;
 
         if (intAttrName.getExternalUser() != null) {
-            userDAO.findByUsername(intAttrName.getExternalUser()).ifPresentOrElse(
-                    references::add,
-                    () -> LOG.warn("Could not find user {}, ignoring", intAttrName.getExternalUser()));
+            userDAO.findKey(intAttrName.getExternalUser()).
+                    map(userDAO::authFind).
+                    ifPresentOrElse(
+                            references::add,
+                            () -> LOG.warn("Could not find user {}, ignoring", intAttrName.getExternalUser()));
         } else if (intAttrName.getExternalGroup() != null) {
-            groupDAO.findByName(intAttrName.getExternalGroup()).ifPresentOrElse(
-                    references::add,
-                    () -> LOG.warn("Could not find group {}, ignoring", intAttrName.getExternalGroup()));
+            groupDAO.findKey(intAttrName.getExternalGroup()).
+                    map(groupDAO::authFind).
+                    ifPresentOrElse(
+                            references::add,
+                            () -> LOG.warn("Could not find group {}, ignoring", intAttrName.getExternalGroup()));
         } else if (intAttrName.getExternalAnyObject() != null) {
-            references.addAll(anyObjectDAO.findByName(intAttrName.getExternalAnyObject()));
+            anyObjectDAO.findKeysByName(intAttrName.getExternalAnyObject()).stream().
+                    map(anyObjectDAO::authFind).
+                    forEach(references::add);
         } else if (intAttrName.getMembership() != null && any instanceof Groupable<?, ?, ?> groupable) {
-            membership = groupDAO.findByName(intAttrName.getMembership()).
+            membership = groupDAO.findKey(intAttrName.getMembership()).
+                    map(groupDAO::authFind).
                     flatMap(group -> groupable.getMembership(group.getKey())).
                     orElse(null);
         } else if (intAttrName.getRelationshipInfo() != null && any instanceof Relatable<?, ?> relatable) {
@@ -712,8 +751,9 @@ public class DefaultMappingManager implements MappingManager {
             if (relationshipType == null) {
                 LOG.warn("Could not find relationship type {}, ignoring", intAttrName.getRelationshipInfo().type());
             } else {
-                relationship = anyObjectDAO.findByName(
+                relationship = anyObjectDAO.findKey(
                         relationshipType.getRightEndAnyType().getKey(), intAttrName.getRelationshipInfo().anyObject()).
+                        map(anyObjectDAO::authFind).
                         flatMap(otherEnd -> relatable.getRelationship(relationshipType, otherEnd.getKey())).
                         orElse(null);
             }
@@ -876,6 +916,11 @@ public class DefaultMappingManager implements MappingManager {
             final Realm realm) {
 
         LOG.debug("Get internal values for {} as '{}' on {}", realm, item.getIntAttrName(), resource);
+
+        if (intAttrName.getField() != null && SensitiveFields.isSensitive(intAttrName.getField())) {
+            LOG.error("Sensitive field '{}' cannot be mapped, ignoring", intAttrName.getField());
+            return new IntValues(schemaType, List.of());
+        }
 
         List<PlainAttrValue> values = new ArrayList<>();
         boolean transform = true;
@@ -1058,6 +1103,22 @@ public class DefaultMappingManager implements MappingManager {
             return;
         }
 
+        boolean passwordField = "password".equals(intAttrName.getField());
+        if (intAttrName.getField() != null
+                && SensitiveFields.isSensitive(intAttrName.getField()) && !passwordField) {
+
+            LOG.error("Sensitive field '{}' cannot be mapped, ignoring", intAttrName.getField());
+            return;
+        }
+        if (passwordField && (!item.isPassword() || !(anyTO instanceof UserTO))) {
+            LOG.error("Password field can only be mapped as password item for users, ignoring {}", item);
+            return;
+        }
+        if (item.isPassword() && !passwordField) {
+            LOG.error("Password item can only be used with password field, ignoring {}", item);
+            return;
+        }
+
         if (intAttrName.getField() != null && !values.isEmpty() && values.getFirst() != null) {
             switch (intAttrName.getField()) {
                 case "password" -> {
@@ -1107,7 +1168,9 @@ public class DefaultMappingManager implements MappingManager {
                     && intAttrName.getMembership() != null) {
 
                 groupableTO = groupableRelatableTO;
-                group = groupDAO.findByName(intAttrName.getMembership()).orElse(null);
+                group = groupDAO.findKey(intAttrName.getMembership()).
+                        map(groupDAO::authFind).
+                        orElse(null);
             } else {
                 groupableTO = null;
                 group = null;
@@ -1182,6 +1245,11 @@ public class DefaultMappingManager implements MappingManager {
             intAttrName = intAttrNameParser.parse(item.getIntAttrName());
         } catch (ParseException e) {
             LOG.error("Invalid intAttrName '{}' specified, ignoring", item.getIntAttrName(), e);
+            return;
+        }
+
+        if (item.isPassword()) {
+            LOG.error("Password item cannot be mapped for realms, ignoring {}", item);
             return;
         }
 

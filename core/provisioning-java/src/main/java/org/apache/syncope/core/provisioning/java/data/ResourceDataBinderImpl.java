@@ -38,11 +38,15 @@ import org.apache.syncope.common.lib.types.ClientExceptionType;
 import org.apache.syncope.common.lib.types.ConnConfProperty;
 import org.apache.syncope.common.lib.types.MappingPurpose;
 import org.apache.syncope.common.lib.types.SchemaType;
+import org.apache.syncope.core.persistence.api.dao.AnyObjectDAO;
 import org.apache.syncope.core.persistence.api.dao.AnyTypeClassDAO;
 import org.apache.syncope.core.persistence.api.dao.AnyTypeDAO;
+import org.apache.syncope.core.persistence.api.dao.GroupDAO;
 import org.apache.syncope.core.persistence.api.dao.ImplementationDAO;
 import org.apache.syncope.core.persistence.api.dao.PlainSchemaDAO;
 import org.apache.syncope.core.persistence.api.dao.PolicyDAO;
+import org.apache.syncope.core.persistence.api.dao.RelationshipTypeDAO;
+import org.apache.syncope.core.persistence.api.dao.UserDAO;
 import org.apache.syncope.core.persistence.api.entity.AnyType;
 import org.apache.syncope.core.persistence.api.entity.AnyTypeClass;
 import org.apache.syncope.core.persistence.api.entity.ConnInstance;
@@ -81,6 +85,14 @@ public class ResourceDataBinderImpl implements ResourceDataBinder {
 
     protected final PlainSchemaDAO plainSchemaDAO;
 
+    protected final UserDAO userDAO;
+
+    protected final GroupDAO groupDAO;
+
+    protected final AnyObjectDAO anyObjectDAO;
+
+    protected final RelationshipTypeDAO relationshipTypeDAO;
+
     protected final EntityFactory entityFactory;
 
     protected final IntAttrNameParser intAttrNameParser;
@@ -95,6 +107,10 @@ public class ResourceDataBinderImpl implements ResourceDataBinder {
             final AnyTypeClassDAO anyTypeClassDAO,
             final ImplementationDAO implementationDAO,
             final PlainSchemaDAO plainSchemaDAO,
+            final UserDAO userDAO,
+            final GroupDAO groupDAO,
+            final AnyObjectDAO anyObjectDAO,
+            final RelationshipTypeDAO relationshipTypeDAO,
             final EntityFactory entityFactory,
             final IntAttrNameParser intAttrNameParser,
             final PropagationTaskExecutor propagationTaskExecutor,
@@ -105,6 +121,10 @@ public class ResourceDataBinderImpl implements ResourceDataBinder {
         this.anyTypeClassDAO = anyTypeClassDAO;
         this.implementationDAO = implementationDAO;
         this.plainSchemaDAO = plainSchemaDAO;
+        this.userDAO = userDAO;
+        this.groupDAO = groupDAO;
+        this.anyObjectDAO = anyObjectDAO;
+        this.relationshipTypeDAO = relationshipTypeDAO;
         this.entityFactory = entityFactory;
         this.intAttrNameParser = intAttrNameParser;
         this.propagationTaskExecutor = propagationTaskExecutor;
@@ -351,6 +371,28 @@ public class ResourceDataBinderImpl implements ResourceDataBinder {
         return resource;
     }
 
+    protected void checkReferencesAuthorization(final IntAttrName intAttrName) {
+        if (intAttrName.getExternalUser() != null) {
+            userDAO.findKey(intAttrName.getExternalUser()).
+                    ifPresent(userDAO::authFind);
+        } else if (intAttrName.getExternalGroup() != null) {
+            groupDAO.findKey(intAttrName.getExternalGroup()).
+                    ifPresent(groupDAO::authFind);
+        } else if (intAttrName.getExternalAnyObject() != null) {
+            anyObjectDAO.findKeysByName(intAttrName.getExternalAnyObject()).
+                    forEach(anyObjectDAO::authFind);
+        } else if (intAttrName.getMembership() != null) {
+            groupDAO.findKey(intAttrName.getMembership()).
+                    ifPresent(groupDAO::authFind);
+        } else if (intAttrName.getRelationshipInfo() != null) {
+            relationshipTypeDAO.findById(intAttrName.getRelationshipInfo().type()).
+                    ifPresent(relationshipType -> anyObjectDAO.findKey(
+                            relationshipType.getRightEndAnyType().getKey(),
+                            intAttrName.getRelationshipInfo().anyObject()).
+                            ifPresent(anyObjectDAO::authFind));
+        }
+    }
+
     protected void populateMapping(
             final Mapping mappingTO,
             final Mapping mapping,
@@ -390,8 +432,8 @@ public class ResourceDataBinderImpl implements ResourceDataBinder {
                             && intAttrName.getExternalUser() == null
                             && intAttrName.getExternalGroup() == null
                             && intAttrName.getExternalAnyObject() == null
-                            && intAttrName.getMembership() != null
-                            && intAttrName.getRelationshipInfo() != null) {
+                            && intAttrName.getMembership() == null
+                            && intAttrName.getRelationshipInfo() == null) {
 
                         switch (intAttrName.getSchemaInfo().type()) {
                             case PLAIN:
@@ -409,78 +451,89 @@ public class ResourceDataBinderImpl implements ResourceDataBinder {
                     }
 
                     if (allowed) {
-                        if (itemTO.getMandatoryCondition() != null
-                                && !jexlTools.isExpressionValid(itemTO.getMandatoryCondition())) {
+                        checkReferencesAuthorization(intAttrName);
 
-                            SyncopeClientException invalidMandatoryCondition = SyncopeClientException.build(
-                                    ClientExceptionType.InvalidValues);
-                            invalidMandatoryCondition.getElements().add(itemTO.getMandatoryCondition());
-                            scce.addException(invalidMandatoryCondition);
-                        }
+                        boolean passwordField = "password".equals(intAttrName.getField());
+                        if (passwordField && (anyTypeKind != AnyTypeKind.USER || !itemTO.isPassword())) {
+                            invalidMapping.getElements().add(
+                                    "Password field can only be mapped as password item for users");
+                        } else if (itemTO.isPassword() && !passwordField) {
+                            invalidMapping.getElements().add(
+                                    "Password item can only be used with password field");
+                        } else {
+                            if (itemTO.getMandatoryCondition() != null
+                                    && !jexlTools.isExpressionValid(itemTO.getMandatoryCondition())) {
 
-                        Item item = new Item();
-                        item.setIntAttrName(itemTO.getIntAttrName());
-                        item.setExtAttrName(itemTO.getExtAttrName());
-                        item.setPurpose(itemTO.getPurpose());
-                        item.setMandatoryCondition(itemTO.getMandatoryCondition());
-                        item.setConnObjectKey(itemTO.isConnObjectKey());
-                        item.setPassword(itemTO.isPassword());
-                        item.setPropagationJEXLTransformer(itemTO.getPropagationJEXLTransformer());
-                        item.setPullJEXLTransformer(itemTO.getPullJEXLTransformer());
-
-                        itemTO.getTransformers().forEach(key -> implementationDAO.findById(key).ifPresentOrElse(
-                                transformer -> item.getTransformers().add(transformer.getKey()),
-                                () -> LOG.debug("Invalid {} {}, ignoring...",
-                                        Implementation.class.getSimpleName(), key)));
-                        // remove all implementations not contained in the TO
-                        item.getTransformers().
-                                removeIf(implementation -> !itemTO.getTransformers().contains(implementation));
-
-                        if (item.isConnObjectKey()) {
-                            if ("password".equals(intAttrName.getField())) {
-                                invalidMapping.getElements().add(
-                                        "Password attributes cannot be set as ConnObjectKey");
+                                SyncopeClientException invalidMandatoryCondition = SyncopeClientException.build(
+                                        ClientExceptionType.InvalidValues);
+                                invalidMandatoryCondition.getElements().add(itemTO.getMandatoryCondition());
+                                scce.addException(invalidMandatoryCondition);
                             }
 
-                            mapping.setConnObjectKeyItem(item);
-                        } else {
-                            mapping.add(item);
-                        }
+                            Item item = new Item();
+                            item.setIntAttrName(itemTO.getIntAttrName());
+                            item.setExtAttrName(itemTO.getExtAttrName());
+                            item.setPurpose(itemTO.getPurpose());
+                            item.setMandatoryCondition(itemTO.getMandatoryCondition());
+                            item.setConnObjectKey(itemTO.isConnObjectKey());
+                            item.setPassword(itemTO.isPassword());
+                            item.setPropagationJEXLTransformer(itemTO.getPropagationJEXLTransformer());
+                            item.setPullJEXLTransformer(itemTO.getPullJEXLTransformer());
 
-                        if (intAttrName.getExternalGroup() != null
-                                && item.getPurpose() != MappingPurpose.PROPAGATION) {
+                            itemTO.getTransformers().forEach(key -> implementationDAO.findById(key).ifPresentOrElse(
+                                    transformer -> item.getTransformers().add(transformer.getKey()),
+                                    () -> LOG.debug("Invalid {} {}, ignoring...",
+                                            Implementation.class.getSimpleName(), key)));
+                            // remove all implementations not contained in the TO
+                            item.getTransformers().
+                                    removeIf(implementation -> !itemTO.getTransformers().contains(implementation));
 
-                            invalidMapping.getElements().add(
-                                    "Only " + MappingPurpose.PROPAGATION.name()
-                                    + " allowed when referring to groups");
-                        }
-                        if (intAttrName.getExternalAnyObject() != null
-                                && item.getPurpose() != MappingPurpose.PROPAGATION) {
+                            if (item.isConnObjectKey()) {
+                                if (passwordField) {
+                                    invalidMapping.getElements().add(
+                                            "Password attributes cannot be set as ConnObjectKey");
+                                }
 
-                            invalidMapping.getElements().add(
-                                    "Only " + MappingPurpose.PROPAGATION.name()
-                                    + " allowed when referring to any objects");
-                        }
-                        if (intAttrName.getSchemaInfo() != null
-                                && intAttrName.getSchemaInfo().type() == SchemaType.DERIVED
-                                && item.getPurpose() != MappingPurpose.PROPAGATION) {
+                                mapping.setConnObjectKeyItem(item);
+                            } else {
+                                mapping.add(item);
+                            }
 
-                            invalidMapping.getElements().add(
-                                    "Only " + MappingPurpose.PROPAGATION.name() + " allowed for derived");
-                        }
-                        if (intAttrName.getExternalUser() != null
-                                && item.getPurpose() != MappingPurpose.PROPAGATION) {
+                            if (intAttrName.getExternalGroup() != null
+                                    && item.getPurpose() != MappingPurpose.PROPAGATION) {
 
-                            invalidMapping.getElements().add(
-                                    "Only " + MappingPurpose.PROPAGATION.name()
-                                    + " allowed when referring to users");
-                        }
-                        if (intAttrName.getRelationshipInfo() != null
-                                && item.getPurpose() != MappingPurpose.PROPAGATION) {
+                                invalidMapping.getElements().add(
+                                        "Only " + MappingPurpose.PROPAGATION.name()
+                                        + " allowed when referring to groups");
+                            }
+                            if (intAttrName.getExternalAnyObject() != null
+                                    && item.getPurpose() != MappingPurpose.PROPAGATION) {
 
-                            invalidMapping.getElements().add(
-                                    "Only " + MappingPurpose.PROPAGATION.name()
-                                    + " allowed when referring to relationships");
+                                invalidMapping.getElements().add(
+                                        "Only " + MappingPurpose.PROPAGATION.name()
+                                        + " allowed when referring to any objects");
+                            }
+                            if (intAttrName.getSchemaInfo() != null
+                                    && intAttrName.getSchemaInfo().type() == SchemaType.DERIVED
+                                    && item.getPurpose() != MappingPurpose.PROPAGATION) {
+
+                                invalidMapping.getElements().add(
+                                        "Only " + MappingPurpose.PROPAGATION.name() + " allowed for derived");
+                            }
+                            if (intAttrName.getExternalUser() != null
+                                    && item.getPurpose() != MappingPurpose.PROPAGATION) {
+
+                                invalidMapping.getElements().add(
+                                        "Only " + MappingPurpose.PROPAGATION.name()
+                                        + " allowed when referring to users");
+                            }
+                            if (intAttrName.getRelationshipInfo() != null
+                                    && item.getPurpose() != MappingPurpose.PROPAGATION) {
+
+                                invalidMapping.getElements().add(
+                                        "Only " + MappingPurpose.PROPAGATION.name()
+                                        + " allowed when referring to relationships");
+                            }
                         }
                     } else {
                         LOG.error("'{}' not allowed", itemTO.getIntAttrName());
