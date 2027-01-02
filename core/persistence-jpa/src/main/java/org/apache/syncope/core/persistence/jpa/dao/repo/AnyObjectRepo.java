@@ -42,6 +42,10 @@ public interface AnyObjectRepo
     @Override
     List<AnyObject> findByName(@Param("name") String name);
 
+    @Query("SELECT e.id FROM #{#entityName} e WHERE e.name = :name")
+    @Override
+    List<String> findKeysByName(@Param("name") String name);
+
     @Query("SELECT e FROM #{#entityName} e WHERE e.id IN (:keys)")
     @Override
     List<AnyObject> findByKeys(@Param("keys") List<String> keys);

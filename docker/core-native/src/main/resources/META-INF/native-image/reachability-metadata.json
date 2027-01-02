@@ -17926,11 +17926,14 @@
           "parameterTypes": [
             "org.apache.syncope.core.persistence.api.entity.EntityFactory",
             "org.apache.syncope.core.persistence.api.dao.AnyTypeDAO",
-            "org.apache.syncope.core.persistence.api.dao.ConnInstanceDAO",
             "org.apache.syncope.core.persistence.api.dao.PolicyDAO",
             "org.apache.syncope.core.persistence.api.dao.AnyTypeClassDAO",
             "org.apache.syncope.core.persistence.api.dao.ImplementationDAO",
             "org.apache.syncope.core.persistence.api.dao.PlainSchemaDAO",
+            "org.apache.syncope.core.persistence.api.dao.UserDAO",
+            "org.apache.syncope.core.persistence.api.dao.GroupDAO",
+            "org.apache.syncope.core.persistence.api.dao.AnyObjectDAO",
+            "org.apache.syncope.core.persistence.api.dao.RelationshipTypeDAO",
             "org.apache.syncope.core.provisioning.api.IntAttrNameParser",
             "org.apache.syncope.core.provisioning.api.propagation.PropagationTaskExecutor",
             "org.apache.syncope.core.provisioning.api.jexl.JexlTools"
@@ -40484,11 +40487,14 @@
           "parameterTypes": [
             "org.apache.syncope.core.persistence.api.entity.EntityFactory",
             "org.apache.syncope.core.persistence.api.dao.AnyTypeDAO",
-            "org.apache.syncope.core.persistence.api.dao.ConnInstanceDAO",
             "org.apache.syncope.core.persistence.api.dao.PolicyDAO",
             "org.apache.syncope.core.persistence.api.dao.AnyTypeClassDAO",
             "org.apache.syncope.core.persistence.api.dao.ImplementationDAO",
             "org.apache.syncope.core.persistence.api.dao.PlainSchemaDAO",
+            "org.apache.syncope.core.persistence.api.dao.UserDAO",
+            "org.apache.syncope.core.persistence.api.dao.GroupDAO",
+            "org.apache.syncope.core.persistence.api.dao.AnyObjectDAO",
+            "org.apache.syncope.core.persistence.api.dao.RelationshipTypeDAO",
             "org.apache.syncope.core.provisioning.api.IntAttrNameParser",
             "org.apache.syncope.core.provisioning.api.propagation.PropagationTaskExecutor",
             "org.apache.syncope.core.provisioning.api.jexl.JexlTools"
