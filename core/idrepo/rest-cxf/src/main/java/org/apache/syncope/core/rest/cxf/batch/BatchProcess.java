@@ -130,58 +130,70 @@ public class BatchProcess implements Runnable {
 
     @Override
     public void run() {
+        Authentication previous = SecurityContextHolder.getContext().getAuthentication();
+
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        List<BatchResponseItem> batchResponseItems = new ArrayList<>(batchRequestItems.size());
+        try {
+            List<BatchResponseItem> batchResponseItems = new ArrayList<>(batchRequestItems.size());
 
-        batchRequestItems.forEach(reqItem -> {
-            LOG.debug("Batch Request item:\n{}", reqItem);
-
-            AbstractHTTPDestination dest = destinationRegistry.getDestinationForPath(reqItem.getRequestURI(), true);
-            if (dest == null) {
-                dest = destinationRegistry.checkRestfulRequest(reqItem.getRequestURI());
-            }
-            LOG.debug("Destination found for {}: {}", reqItem.getRequestURI(), dest);
-
-            BatchResponseItem resItem = new BatchResponseItem();
-            batchResponseItems.add(resItem);
-            if (dest == null) {
-                resItem.setStatus(HttpServletResponse.SC_NOT_FOUND);
-            } else {
-                BatchItemRequest request = new BatchItemRequest(
-                        scheme, serverName, serverPort, contextPath, servletPath, pathInfo, characterEncoding,
-                        baseURI, servletRequest, reqItem);
-                BatchItemResponse response = new BatchItemResponse();
+            batchRequestItems.forEach(reqItem -> {
+                SecurityContextHolder.getContext().setAuthentication(authentication);
                 try {
-                    dest.invoke(servletConfig, servletConfig.getServletContext(), request, response);
+                    LOG.debug("Batch Request item:\n{}", reqItem);
 
-                    resItem.setStatus(response.getStatus());
-                    resItem.setHeaders(response.getHeaders());
-                    String output = new String(response.getUnderlyingOutputStream().toByteArray());
-                    if (!output.isEmpty()) {
-                        resItem.setContent(output);
+                    AbstractHTTPDestination dest =
+                            destinationRegistry.getDestinationForPath(reqItem.getRequestURI(), true);
+                    if (dest == null) {
+                        dest = destinationRegistry.checkRestfulRequest(reqItem.getRequestURI());
+                    }
+                    LOG.debug("Destination found for {}: {}", reqItem.getRequestURI(), dest);
+
+                    BatchResponseItem resItem = new BatchResponseItem();
+                    batchResponseItems.add(resItem);
+                    if (dest == null) {
+                        resItem.setStatus(HttpServletResponse.SC_NOT_FOUND);
+                    } else {
+                        BatchItemRequest request = new BatchItemRequest(
+                                scheme, serverName, serverPort, contextPath, servletPath, pathInfo, characterEncoding,
+                                baseURI, servletRequest, reqItem);
+                        BatchItemResponse response = new BatchItemResponse();
+                        try {
+                            dest.invoke(servletConfig, servletConfig.getServletContext(), request, response);
+
+                            resItem.setStatus(response.getStatus());
+                            resItem.setHeaders(response.getHeaders());
+                            String output = new String(response.getUnderlyingOutputStream().toByteArray());
+                            if (!output.isEmpty()) {
+                                resItem.setContent(output);
+                            }
+
+                            LOG.debug("Returned:\nstatus: {}\nheaders: {}\nbody:\n{}",
+                                    response.getStatus(), response.getHeaders(), output);
+                        } catch (IOException e) {
+                            LOG.error("Invocation of {} failed", dest.getPath(), e);
+
+                            resItem.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                        }
                     }
 
-                    LOG.debug("Returned:\nstatus: {}\nheaders: {}\nbody:\n{}",
-                            response.getStatus(), response.getHeaders(), output);
-                } catch (IOException e) {
-                    LOG.error("Invocation of {} failed", dest.getPath(), e);
-
-                    resItem.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                    LOG.debug("Batch Response item:\n{}", resItem);
+                } finally {
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
                 }
-            }
+            });
 
-            LOG.debug("Batch Response item:\n{}", resItem);
-        });
+            String results = BatchPayloadGenerator.generate(batchResponseItems, JAXRSService.DOUBLE_DASH + boundary);
 
-        String results = BatchPayloadGenerator.generate(batchResponseItems, JAXRSService.DOUBLE_DASH + boundary);
-
-        batchDAO.findById(boundary).ifPresentOrElse(
-                batch -> {
-                    batch.setResults(results);
-                    batchDAO.save(batch);
-                },
-                () -> LOG.error("Could not find batch {}, cannot save results hence reporting here:\n{}",
-                        boundary, results));
+            batchDAO.findById(boundary).ifPresentOrElse(
+                    batch -> {
+                        batch.setResults(results);
+                        batchDAO.save(batch);
+                    },
+                    () -> LOG.error("Could not find batch {}, cannot save results hence reporting here:\n{}",
+                            boundary, results));
+        } finally {
+            SecurityContextHolder.getContext().setAuthentication(previous);
+        }
     }
 }

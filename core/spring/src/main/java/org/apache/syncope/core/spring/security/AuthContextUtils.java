@@ -37,6 +37,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 public final class AuthContextUtils {
 
@@ -45,6 +47,8 @@ public final class AuthContextUtils {
     private static final String PLACEHOLDER_PWD = "PLACEHOLDER_PWD";
 
     private static final String UNAUTHENTICATED = "unauthenticated";
+
+    private static final Object UPDATED_USERNAME_ORIGINAL_AUTH = new Object();
 
     public static String getUsername() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -59,6 +63,31 @@ public final class AuthContextUtils {
                 auth.getCredentials(), auth.getAuthorities());
         newAuth.setDetails(auth.getDetails());
         SecurityContextHolder.getContext().setAuthentication(newAuth);
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            Object resource = TransactionSynchronizationManager.getResource(UPDATED_USERNAME_ORIGINAL_AUTH);
+            if (resource instanceof UpdatedUsername existing) {
+                existing.current = newAuth;
+            } else {
+                UpdatedUsername state = new UpdatedUsername(auth, newAuth);
+                TransactionSynchronizationManager.bindResource(UPDATED_USERNAME_ORIGINAL_AUTH, state);
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+
+                    @Override
+                    public void afterCompletion(final int status) {
+                        Object updatedResource = TransactionSynchronizationManager.
+                                unbindResourceIfPossible(UPDATED_USERNAME_ORIGINAL_AUTH);
+                        if (status != TransactionSynchronization.STATUS_COMMITTED
+                                && updatedResource instanceof UpdatedUsername username
+                                && SecurityContextHolder.getContext().
+                                        getAuthentication() == username.current) {
+
+                            SecurityContextHolder.getContext().setAuthentication(username.original);
+                        }
+                    }
+                });
+            }
+        }
     }
 
     public static Optional<String> getDelegatedBy() {
@@ -164,5 +193,17 @@ public final class AuthContextUtils {
      * Private default constructor, for static-only classes.
      */
     private AuthContextUtils() {
+    }
+
+    private static final class UpdatedUsername {
+
+        private final Authentication original;
+
+        private Authentication current;
+
+        private UpdatedUsername(final Authentication original, final Authentication current) {
+            this.original = original;
+            this.current = current;
+        }
     }
 }

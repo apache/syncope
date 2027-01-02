@@ -44,6 +44,8 @@ import org.springframework.context.support.StaticApplicationContext;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 class AuthContextUtilsTest {
 
@@ -126,6 +128,94 @@ class AuthContextUtilsTest {
         assertEquals("pwd", updated.getCredentials());
         assertSame(details, updated.getDetails());
         assertEquals(original.getAuthorities(), updated.getAuthorities());
+    }
+
+    @Test
+    void updateUsernameRestoresOriginalOnRollback() {
+        Authentication original = authentication("bob", null);
+        SecurityContextHolder.getContext().setAuthentication(original);
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            AuthContextUtils.updateUsername("alice");
+            assertEquals("alice", AuthContextUtils.getUsername());
+
+            List<TransactionSynchronization> synchronizations =
+                    TransactionSynchronizationManager.getSynchronizations();
+            assertEquals(1, synchronizations.size());
+            synchronizations.forEach(synchronization ->
+                    synchronization.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+
+            assertSame(original, SecurityContextHolder.getContext().getAuthentication());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+            TransactionSynchronizationManager.clear();
+        }
+    }
+
+    @Test
+    void updateUsernameKeptOnCommit() {
+        Authentication original = authentication("bob", null);
+        SecurityContextHolder.getContext().setAuthentication(original);
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            AuthContextUtils.updateUsername("alice");
+
+            List<TransactionSynchronization> synchronizations =
+                    TransactionSynchronizationManager.getSynchronizations();
+            synchronizations.forEach(synchronization ->
+                    synchronization.afterCompletion(TransactionSynchronization.STATUS_COMMITTED));
+
+            assertEquals("alice", AuthContextUtils.getUsername());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+            TransactionSynchronizationManager.clear();
+        }
+    }
+
+    @Test
+    void updateUsernameRollbackDoesNotOverrideLaterAuthentication() {
+        Authentication original = authentication("bob", null);
+        SecurityContextHolder.getContext().setAuthentication(original);
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            AuthContextUtils.updateUsername("alice");
+            Authentication later = authentication("admin", null);
+            SecurityContextHolder.getContext().setAuthentication(later);
+
+            TransactionSynchronizationManager.getSynchronizations().forEach(synchronization ->
+                    synchronization.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+
+            assertSame(later, SecurityContextHolder.getContext().getAuthentication());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+            TransactionSynchronizationManager.clear();
+        }
+    }
+
+    @Test
+    void multipleUsernameUpdatesRestoreOriginalOnRollback() {
+        Authentication original = authentication("bob", null);
+        SecurityContextHolder.getContext().setAuthentication(original);
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            AuthContextUtils.updateUsername("alice");
+            AuthContextUtils.updateUsername("carol");
+
+            List<TransactionSynchronization> synchronizations =
+                    TransactionSynchronizationManager.getSynchronizations();
+            assertEquals(1, synchronizations.size());
+            synchronizations.forEach(synchronization ->
+                    synchronization.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+
+            assertSame(original, SecurityContextHolder.getContext().getAuthentication());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+            TransactionSynchronizationManager.clear();
+        }
     }
 
     @Test
